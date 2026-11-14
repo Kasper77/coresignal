@@ -1,6 +1,4 @@
-import type {
-  EditorialRepository,
-} from '@coresignal/database';
+import type { EditorialRepository } from '@coresignal/database';
 import {
   DEFAULT_EDITORIAL_MODEL,
   EDITORIAL_VALIDATION_PROMPT_VERSION,
@@ -14,9 +12,7 @@ import {
   generateEditorialDraft,
   type EditorialGenerationInput,
 } from '@coresignal/editorial';
-import type {
-  GeneratedEditorialContent,
-} from '@coresignal/domain';
+import type { GeneratedEditorialContent } from '@coresignal/domain';
 import type { Logger } from 'pino';
 
 export interface EditorialValidationCycleSummary {
@@ -47,8 +43,8 @@ function toDraft(candidate: Candidate): GeneratedEditorialContent {
     whyItMatters: candidate.whyItMatters,
     keyInsights:
       candidate.keyInsights as GeneratedEditorialContent['keyInsights'],
-    practicalTakeaways:
-      candidate.practicalTakeaways as GeneratedEditorialContent['practicalTakeaways'],
+    practicalTakeaways: candidate.practicalTakeaways as
+      GeneratedEditorialContent['practicalTakeaways'],
     originalSource:
       candidate.originalSource as GeneratedEditorialContent['originalSource'],
     wordCount: candidate.wordCount,
@@ -89,12 +85,15 @@ function generationInput(
   };
 }
 
-function regenerationFailure(error: EditorialGenerationError): EditorialValidationIssue {
+function regenerationFailure(
+  error: EditorialGenerationError,
+): EditorialValidationIssue {
   return {
     code: 'REGENERATION_FAILED',
     section: 'article',
     itemIndex: 0,
-    message: `The single permitted regeneration attempt failed: ${error.message}`,
+    message:
+      `The single permitted regeneration attempt failed: ${error.message}`,
   };
 }
 
@@ -192,7 +191,10 @@ export async function runEditorialValidationCycle(
         if (recorded) {
           summary.rejected += 1;
           logger.warn(
-            { editorialArticleId: candidate.editorialArticleId, reasons: firstResult.reasons },
+            {
+              editorialArticleId: candidate.editorialArticleId,
+              reasons: firstResult.reasons,
+            },
             'Editorial draft rejected after its single permitted regeneration',
           );
         }
@@ -226,7 +228,8 @@ export async function runEditorialValidationCycle(
             passed: false,
             reasons: {
               attempt: 1,
-              summary: 'The draft failed validation and regeneration did not produce a usable draft.',
+              summary:
+                'The draft failed validation and regeneration did not produce a usable draft.',
               issues: reasons,
             },
             validationPromptVersion: EDITORIAL_VALIDATION_PROMPT_VERSION,
@@ -235,7 +238,10 @@ export async function runEditorialValidationCycle(
         } catch (persistError) {
           summary.failed += 1;
           logger.error(
-            { err: persistError, editorialArticleId: candidate.editorialArticleId },
+            {
+              err: persistError,
+              editorialArticleId: candidate.editorialArticleId,
+            },
             'Could not persist rejection after regeneration failed',
           );
         }
