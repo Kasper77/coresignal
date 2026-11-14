@@ -1,8 +1,7 @@
 import { and, eq, isNotNull } from 'drizzle-orm';
+import type { Category, DiscoveredArticle } from '@coresignal/domain';
 import type { createDatabase } from './client.js';
 import { rawArticles, sources } from './schema.js';
-import type { Category } from '@coresignal/domain';
-import type { ParsedFeedArticle } from '@coresignal/ingestion';
 
 type Database = ReturnType<typeof createDatabase>['db'];
 
@@ -32,7 +31,7 @@ export function createIngestionRepository(db: Database) {
       );
     },
 
-    async saveArticles(sourceId: string, articles: ParsedFeedArticle[]) {
+    async saveArticles(sourceId: string, articles: DiscoveredArticle[]) {
       if (articles.length === 0) {
         return { inserted: 0, duplicates: 0 };
       }
