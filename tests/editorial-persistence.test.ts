@@ -132,7 +132,8 @@ describe.skipIf(!databaseUrl)('PostgreSQL editorial persistence', () => {
       rawArticleId,
       scoreArticle(
         {
-          title: 'Measuring replication lag and recovery in distributed systems',
+          title:
+            'Measuring replication lag and recovery in distributed systems',
           summary,
         },
         'distributed-systems',

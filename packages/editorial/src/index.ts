@@ -1,9 +1,6 @@
 import OpenAI from 'openai';
 import { z } from 'zod';
-import type {
-  Category,
-  GeneratedEditorialContent,
-} from '@coresignal/domain';
+import type { Category, GeneratedEditorialContent } from '@coresignal/domain';
 
 export const EDITORIAL_PROMPT_VERSION = 'coresignal-editorial-v1';
 export const DEFAULT_EDITORIAL_MODEL = 'gpt-6-astra';
@@ -53,9 +50,7 @@ const EditorialModelOutputSchema = z
   })
   .strict();
 
-export type EditorialModelOutput = z.infer<
-  typeof EditorialModelOutputSchema
->;
+export type EditorialModelOutput = z.infer<typeof EditorialModelOutputSchema>;
 
 export class EditorialGenerationError extends Error {
   constructor(
@@ -231,14 +226,18 @@ function buildOutputText(response: unknown): string {
   }
 
   if (envelope.status !== 'completed') {
-    const reason = envelope.incomplete_details?.reason ?? envelope.status ?? 'unknown';
+    const reason =
+      envelope.incomplete_details?.reason ?? envelope.status ?? 'unknown';
     throw new EditorialGenerationError(
       `The model response was not completed (${reason}).`,
       'INCOMPLETE_RESPONSE',
     );
   }
 
-  if (typeof envelope.output_text !== 'string' || !envelope.output_text.trim()) {
+  if (
+    typeof envelope.output_text !== 'string' ||
+    !envelope.output_text.trim()
+  ) {
     throw new EditorialGenerationError(
       'The model returned no structured editorial content.',
       'INVALID_MODEL_OUTPUT',

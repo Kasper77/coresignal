@@ -7,7 +7,8 @@ import { runEditorialCycle } from '../apps/worker/src/editorial';
 const generated: GeneratedEditorialContent = {
   headline: 'Engineering lessons from a production incident',
   category: 'distributed-systems',
-  bigIdea: 'Reliable recovery depends on measurement, rehearsal, and ownership.',
+  bigIdea:
+    'Reliable recovery depends on measurement, rehearsal, and ownership.',
   whyItMatters:
     'Teams need to understand how their systems behave under failure and establish repeatable ways to improve recovery.',
   keyInsights: [
@@ -23,7 +24,8 @@ const generated: GeneratedEditorialContent = {
     },
     {
       insight: 'Ownership needs to be clear.',
-      explanation: 'Documented responsibilities reduce uncertainty during incidents.',
+      explanation:
+        'Documented responsibilities reduce uncertainty during incidents.',
       evidenceQuote: 'documenting clear service ownership',
     },
   ],
@@ -109,9 +111,11 @@ describe('editorial generation cycle', () => {
 
   it('skips thin source summaries without invoking the model', async () => {
     const repository = {
-      listCandidatesWithoutDraft: vi.fn().mockResolvedValue([
-        { ...candidate, summary: 'Too little source material.' },
-      ]),
+      listCandidatesWithoutDraft: vi
+        .fn()
+        .mockResolvedValue([
+          { ...candidate, summary: 'Too little source material.' },
+        ]),
       saveDraft: vi.fn(),
     } as unknown as EditorialRepository;
     const generate = vi.fn().mockResolvedValue(generated);

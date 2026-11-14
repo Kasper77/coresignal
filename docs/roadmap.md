@@ -9,10 +9,10 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 | M0 — Engineering foundation                       | TypeScript monorepo, web and worker skeletons, PostgreSQL, shared domain, CI      | Complete    | [PR #1](https://github.com/Kasper77/coresignal/pull/1) |
 | M1 — RSS ingestion                                | RSS/Atom discovery, parsing, normalisation, deduplication, PostgreSQL persistence | Complete    | [PR #2](https://github.com/Kasper77/coresignal/pull/2) |
 | M2 — Article intelligence                         | Relevance scoring, ranking, candidate selection                                   | Complete    | [PR #4](https://github.com/Kasper77/coresignal/pull/4) |
-| M3 — Editorial generation                         | Structured engineering drafts with source-backed evidence and persistence         | In progress | Pending PR #5                                           |
-| M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Planned     | Not started                                             |
-| M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Planned     | Not started                                             |
-| M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | Planned     | Not started                                             |
+| M3 — Editorial generation                         | Structured engineering drafts with source-backed evidence and persistence         | In progress | Pending PR #5                                          |
+| M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Planned     | Not started                                            |
+| M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Planned     | Not started                                            |
+| M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | Planned     | Not started                                            |
 
 **Current position:** M0, M1, and M2 are merged into `main`. M3 is in progress on a short-lived feature branch. Completed milestones link to the pull request that delivered them.
 

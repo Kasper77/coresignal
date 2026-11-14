@@ -1,4 +1,7 @@
-import { createDatabase, createEditorialRepository } from '@coresignal/database';
+import {
+  createDatabase,
+  createEditorialRepository,
+} from '@coresignal/database';
 import {
   DEFAULT_EDITORIAL_MODEL,
   EDITORIAL_PROMPT_VERSION,
