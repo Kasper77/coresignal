@@ -74,8 +74,8 @@ describe('daily edition publication', () => {
 
     expect(selected.map((item) => item.editorialArticleId)).toEqual([
       'a1',
-      'a4',
       'a3',
+      'a4',
       'a5',
     ]);
     expect(new Set(selected.map((item) => item.sourceId)).size).toBe(4);
