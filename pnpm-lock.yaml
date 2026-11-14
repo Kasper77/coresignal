@@ -28,6 +28,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@coresignal/database':
+        specifier: workspace:*
+        version: link:../../packages/database
       '@coresignal/domain':
         specifier: workspace:*
         version: link:../../packages/domain
