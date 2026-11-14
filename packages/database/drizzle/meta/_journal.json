@@ -15,6 +15,13 @@
       "when": 1794685200000,
       "tag": "0001_ranking_and_feed_summary",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794692400000,
+      "tag": "0002_editorial_generation",
+      "breakpoints": true
     }
   ]
 }
