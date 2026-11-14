@@ -211,7 +211,8 @@ function isPrivateIpAddress(address: string): boolean {
     if (octets.length !== 4 || octets.some((part) => part < 0 || part > 255)) {
       return true;
     }
-    const [a, b] = octets;
+    const a = octets[0]!;
+    const b = octets[1]!;
     return (
       a === 0 ||
       a === 10 ||
