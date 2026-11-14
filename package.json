@@ -7,18 +7,19 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "dev": "pnpm --filter @coresignal/web dev",
-    "worker:dev": "pnpm --filter @coresignal/worker dev",
+    "dev": "dotenv -e .env -- pnpm --filter @coresignal/web dev",
+    "worker:dev": "dotenv -e .env -- pnpm --filter @coresignal/worker dev",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:generate": "pnpm --filter @coresignal/database db:generate",
-    "db:migrate": "pnpm --filter @coresignal/database db:migrate"
+    "db:generate": "dotenv -e .env -- pnpm --filter @coresignal/database db:generate",
+    "db:migrate": "dotenv -e .env -- pnpm --filter @coresignal/database db:migrate"
   },
   "devDependencies": {
+    "dotenv-cli": "^10.0.0",
     "eslint": "^9.36.0",
     "eslint-config-next": "^16.4.6",
     "prettier": "^3.6.2",
