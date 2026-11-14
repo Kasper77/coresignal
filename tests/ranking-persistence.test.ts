@@ -39,7 +39,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL article ranking persistence', () => {
       {
         title: 'Production authentication incident and credential rotation',
         summary:
-          'A practical security postmortem covering encryption, vulnerability mitigation, and incident response.',
+          'A practical security postmortem covering authentication, encryption, vulnerability mitigation, and incident response.',
         canonicalUrl: articleUrl,
         contentFingerprint: testId,
       },
