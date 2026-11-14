@@ -11,7 +11,7 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 | M2 — Article intelligence                         | Relevance scoring, ranking, candidate selection                                   | Complete    | [PR #4](https://github.com/Kasper77/coresignal/pull/4)                                         |
 | M3 — Editorial generation                         | Structured engineering drafts with source-backed evidence and persistence         | Complete    | [PR #5](https://github.com/Kasper77/coresignal/pull/5)                                         |
 | M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Complete    | [PR #7](https://github.com/Kasper77/coresignal/pull/7)                                         |
-| M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Complete | [PR #8](https://github.com/Kasper77/coresignal/pull/8) |
+| M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Complete    | [PR #8](https://github.com/Kasper77/coresignal/pull/8)                                         |
 | M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | Planned     | Not started                                                                                    |
 
 **Current position:** M0–M5 are complete and merged into `main`. M6 — production readiness and operations — is the next milestone. Completed milestones link to the pull request that delivered them.
