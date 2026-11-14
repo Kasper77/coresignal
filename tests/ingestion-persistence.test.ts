@@ -1,9 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { eq } from 'drizzle-orm';
 import { createDatabase } from '../packages/database/src/client';
 import { createIngestionRepository } from '../packages/database/src/ingestion-repository';
-import { rawArticles, sources } from '../packages/database/src/schema';
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -15,8 +13,9 @@ describe.skipIf(!databaseUrl)('PostgreSQL ingestion persistence', () => {
   let sourceId: string | undefined;
 
   beforeAll(async () => {
-    if (!databaseUrl)
+    if (!databaseUrl) {
       throw new Error('DATABASE_URL is required for this test.');
+    }
 
     database = createDatabase(databaseUrl);
     const repository = createIngestionRepository(database.db);
@@ -39,17 +38,20 @@ describe.skipIf(!databaseUrl)('PostgreSQL ingestion persistence', () => {
 
   afterAll(async () => {
     if (database && sourceId) {
-      await database.db
-        .delete(rawArticles)
-        .where(eq(rawArticles.sourceId, sourceId));
-      await database.db.delete(sources).where(eq(sources.id, sourceId));
+      await database.client`
+        DELETE FROM raw_articles WHERE source_id = ${sourceId}
+      `;
+      await database.client`
+        DELETE FROM sources WHERE id = ${sourceId}
+      `;
     }
     await database?.client.end({ timeout: 5 });
   });
 
   it('inserts an article once and treats the next poll as a duplicate', async () => {
-    if (!database || !sourceId)
+    if (!database || !sourceId) {
       throw new Error('Integration test setup failed.');
+    }
 
     const repository = createIngestionRepository(database.db);
     const article = {
@@ -65,16 +67,17 @@ describe.skipIf(!databaseUrl)('PostgreSQL ingestion persistence', () => {
     expect(firstInsert).toEqual({ inserted: 1, duplicates: 0 });
     expect(repeatedInsert).toEqual({ inserted: 0, duplicates: 1 });
 
-    const stored = await database.db
-      .select()
-      .from(rawArticles)
-      .where(eq(rawArticles.canonicalUrl, article.canonicalUrl));
+    const stored = await database.client`
+      SELECT source_id, title, canonical_url
+      FROM raw_articles
+      WHERE canonical_url = ${article.canonicalUrl}
+    `;
 
     expect(stored).toHaveLength(1);
     expect(stored[0]).toMatchObject({
-      sourceId,
+      source_id: sourceId,
       title: article.title,
-      canonicalUrl: article.canonicalUrl,
+      canonical_url: article.canonicalUrl,
     });
   });
 });
