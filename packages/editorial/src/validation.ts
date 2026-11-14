@@ -130,7 +130,7 @@ export interface EditorialValidationOptions {
 }
 
 function wordCount(value: string): number {
-  return value.trim().split(/\\s+/).filter(Boolean).length;
+  return value.trim().split(/\s+/).filter(Boolean).length;
 }
 
 function normalizeEvidence(value: string): string {
@@ -139,7 +139,7 @@ function normalizeEvidence(value: string): string {
     .toLocaleLowerCase('en')
     .replace(/[“”]/g, '"')
     .replace(/[‘’]/g, "'")
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -379,7 +379,7 @@ export async function validateEditorialDraft(
             '<audit_input>',
             JSON.stringify(payload),
             '</audit_input>',
-          ].join('\\n\\n'),
+          ].join('\n\n'),
         },
       ],
       max_output_tokens: 2500,
@@ -409,7 +409,7 @@ export async function validateEditorialDraft(
             '<audit_input>',
             JSON.stringify(payload),
             '</audit_input>',
-          ].join('\\n\\n'),
+          ].join('\n\n'),
         },
       ],
       max_output_tokens: 2500,
