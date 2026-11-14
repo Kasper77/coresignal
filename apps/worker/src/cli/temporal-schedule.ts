@@ -8,7 +8,6 @@ import {
   readTemporalConfig,
   temporalConnectionOptions,
 } from '../temporal/config.js';
-import { dailyEditionWorkflow } from '../temporal/workflows.js';
 
 async function main(): Promise<void> {
   const config = readTemporalConfig();
@@ -36,7 +35,7 @@ async function main(): Promise<void> {
         scheduleId,
         action: {
           type: 'startWorkflow',
-          workflowType: dailyEditionWorkflow,
+          workflowType: 'dailyEditionWorkflow',
           args: [{}],
           taskQueue: config.taskQueue,
         },
