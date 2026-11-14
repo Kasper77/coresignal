@@ -21,15 +21,13 @@ function createLogger() {
 describe('RSS ingestion cycle', () => {
   it('persists articles and reports duplicate counts', async () => {
     const repository = {
-      listEnabledSources: vi
-        .fn()
-        .mockResolvedValue([
-          {
-            id: 'source-1',
-            name: 'Example',
-            feedUrl: 'https://example.com/feed.xml',
-          },
-        ]),
+      listEnabledSources: vi.fn().mockResolvedValue([
+        {
+          id: 'source-1',
+          name: 'Example',
+          feedUrl: 'https://example.com/feed.xml',
+        },
+      ]),
       saveArticles: vi.fn().mockResolvedValue({ inserted: 1, duplicates: 2 }),
     } as unknown as IngestionRepository;
     const fetchFeed = vi.fn().mockResolvedValue([article, article, article]);
@@ -103,15 +101,13 @@ describe('RSS ingestion cycle', () => {
 
   it('fails the cycle when persistence fails', async () => {
     const repository = {
-      listEnabledSources: vi
-        .fn()
-        .mockResolvedValue([
-          {
-            id: 'source-1',
-            name: 'Example',
-            feedUrl: 'https://example.com/feed.xml',
-          },
-        ]),
+      listEnabledSources: vi.fn().mockResolvedValue([
+        {
+          id: 'source-1',
+          name: 'Example',
+          feedUrl: 'https://example.com/feed.xml',
+        },
+      ]),
       saveArticles: vi.fn().mockRejectedValue(new Error('Insert failed')),
     } as unknown as IngestionRepository;
     const fetchFeed = vi.fn().mockResolvedValue([article]);
