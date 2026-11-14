@@ -265,7 +265,9 @@ describe('editorial validation cycle', () => {
     async () => {
       const repository = mockRepository();
       const validate = vi.fn().mockResolvedValue(fail);
-      const generate = vi.fn().mockRejectedValue(new Error('OpenAI unavailable'));
+      const generate = vi
+        .fn()
+        .mockRejectedValue(new Error('OpenAI unavailable'));
 
       const result = await runEditorialValidationCycle(
         repository,
