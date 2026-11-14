@@ -30,10 +30,7 @@ export function createRankingRepository(db: Database) {
         .from(rawArticles)
         .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
         .where(
-          and(
-            eq(sources.enabled, true),
-            notInArray(rawArticles.id, scoredIds),
-          ),
+          and(eq(sources.enabled, true), notInArray(rawArticles.id, scoredIds)),
         )
         .orderBy(asc(rawArticles.discoveredAt))
         .limit(limit);
@@ -100,10 +97,7 @@ export function createRankingRepository(db: Database) {
           evaluatedAt: articleScores.evaluatedAt,
         })
         .from(articleScores)
-        .innerJoin(
-          rawArticles,
-          eq(articleScores.rawArticleId, rawArticles.id),
-        )
+        .innerJoin(rawArticles, eq(articleScores.rawArticleId, rawArticles.id))
         .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
         .where(
           and(
