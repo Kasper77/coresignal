@@ -13,7 +13,7 @@ The product curates a maximum of five high-quality articles per day. Each articl
 - `packages/domain` — shared domain types
 - `packages/database` — PostgreSQL schema and Drizzle migrations
 - `packages/ingestion` — RSS 2.0 and Atom parsing and fetching
-- `docs/` — architecture, ingestion design, and architecture decision records
+- `docs/` — architecture, delivery roadmap, ingestion design, and architecture decision records
 - `infrastructure/terraform` — planned GCP infrastructure
 
 ## Getting started
@@ -73,4 +73,4 @@ See [docs/ingestion.md](docs/ingestion.md) for the current ingestion boundary an
 - Retrieved source text is untrusted input.
 - Publishing is automatic only after independent quality checks pass.
 
-See [docs/architecture.md](docs/architecture.md), [the ADRs](docs/adr/), and [the initial roadmap](docs/roadmap.md).
+See the [delivery roadmap](docs/roadmap.md), [architecture](docs/architecture.md), and [ADRs](docs/adr/).
