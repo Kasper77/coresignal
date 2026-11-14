@@ -1,4 +1,7 @@
-import { createDatabase, createIngestionRepository } from '@coresignal/database';
+import {
+  createDatabase,
+  createIngestionRepository,
+} from '@coresignal/database';
 import pino from 'pino';
 import { runIngestionCycle } from '../ingestion.js';
 

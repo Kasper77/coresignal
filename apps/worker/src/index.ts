@@ -1,6 +1,9 @@
 import { createServer } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createDatabase, createIngestionRepository } from '@coresignal/database';
+import {
+  createDatabase,
+  createIngestionRepository,
+} from '@coresignal/database';
 import { categories } from '@coresignal/domain';
 import pino from 'pino';
 import { runIngestionCycle } from './ingestion.js';
@@ -16,7 +19,9 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error(`Invalid PORT value: ${process.env.PORT}`);
 }
 if (!Number.isInteger(ingestionIntervalMs) || ingestionIntervalMs < 10_000) {
-  throw new Error('INGESTION_INTERVAL_MS must be an integer of at least 10000.');
+  throw new Error(
+    'INGESTION_INTERVAL_MS must be an integer of at least 10000.',
+  );
 }
 
 let databaseReady = false;
@@ -32,7 +37,9 @@ const repository = database
 const server = createServer((request, response) => {
   if (request.method === 'GET' && request.url === '/healthz') {
     response.writeHead(200, { 'content-type': 'application/json' });
-    response.end(JSON.stringify({ status: 'ok', service: 'coresignal-worker' }));
+    response.end(
+      JSON.stringify({ status: 'ok', service: 'coresignal-worker' }),
+    );
     return;
   }
 

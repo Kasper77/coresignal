@@ -64,8 +64,9 @@ describe('RSS and Atom parsing', () => {
   });
 
   it('rejects malformed XML and external entity declarations', () => {
-    expect(() => parseFeed('<rss><channel></rss>', 'https://example.com/feed.xml'))
-      .toThrow(/Invalid RSS\/Atom XML/);
+    expect(() =>
+      parseFeed('<rss><channel></rss>', 'https://example.com/feed.xml'),
+    ).toThrow(/Invalid RSS\/Atom XML/);
     expect(() =>
       parseFeed(
         '<!DOCTYPE rss [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><rss/>',

@@ -15,7 +15,8 @@ describe.skipIf(!databaseUrl)('PostgreSQL ingestion persistence', () => {
   let sourceId: string | undefined;
 
   beforeAll(async () => {
-    if (!databaseUrl) throw new Error('DATABASE_URL is required for this test.');
+    if (!databaseUrl)
+      throw new Error('DATABASE_URL is required for this test.');
 
     database = createDatabase(databaseUrl);
     const repository = createIngestionRepository(database.db);
@@ -27,7 +28,9 @@ describe.skipIf(!databaseUrl)('PostgreSQL ingestion persistence', () => {
     });
 
     const registeredSources = await repository.listEnabledSources();
-    sourceId = registeredSources.find((source) => source.feedUrl === feedUrl)?.id;
+    sourceId = registeredSources.find(
+      (source) => source.feedUrl === feedUrl,
+    )?.id;
 
     if (!sourceId) {
       throw new Error('Integration test source was not registered.');
@@ -45,7 +48,8 @@ describe.skipIf(!databaseUrl)('PostgreSQL ingestion persistence', () => {
   });
 
   it('inserts an article once and treats the next poll as a duplicate', async () => {
-    if (!database || !sourceId) throw new Error('Integration test setup failed.');
+    if (!database || !sourceId)
+      throw new Error('Integration test setup failed.');
 
     const repository = createIngestionRepository(database.db);
     const article = {

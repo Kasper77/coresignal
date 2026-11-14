@@ -66,7 +66,9 @@ export function canonicalizeUrl(
       const normalizedKey = key.toLowerCase();
       if (
         normalizedKey.startsWith('utm_') ||
-        ['fbclid', 'gclid', 'mc_cid', 'mc_eid', 'ref_src'].includes(normalizedKey)
+        ['fbclid', 'gclid', 'mc_cid', 'mc_eid', 'ref_src'].includes(
+          normalizedKey,
+        )
       ) {
         url.searchParams.delete(key);
       }
@@ -155,10 +157,7 @@ function readEntry(
   return article;
 }
 
-export function parseFeed(
-  xml: string,
-  feedUrl: string,
-): ParsedFeedArticle[] {
+export function parseFeed(xml: string, feedUrl: string): ParsedFeedArticle[] {
   if (Buffer.byteLength(xml, 'utf8') > MAX_FEED_BYTES) {
     throw new Error('RSS feed exceeds the 5 MB size limit.');
   }
@@ -272,14 +271,21 @@ async function assertPublicFeedHost(url: URL): Promise<void> {
   }
 }
 
-async function fetchFeedResponse(initialUrl: URL): Promise<{ response: Response; finalUrl: URL }> {
+async function fetchFeedResponse(
+  initialUrl: URL,
+): Promise<{ response: Response; finalUrl: URL }> {
   let url = initialUrl;
 
-  for (let redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount += 1) {
+  for (
+    let redirectCount = 0;
+    redirectCount <= MAX_REDIRECTS;
+    redirectCount += 1
+  ) {
     await assertPublicFeedHost(url);
     const response = await fetch(url, {
       headers: {
-        accept: 'application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.1',
+        accept:
+          'application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.1',
         'user-agent': 'CoreSignal/0.1 RSS ingestion',
       },
       redirect: 'manual',
@@ -367,7 +373,9 @@ export async function fetchAndParseFeed(
     !contentType.includes('atom') &&
     !contentType.includes('text/plain')
   ) {
-    throw new Error(`Feed returned an unsupported content type: ${contentType}`);
+    throw new Error(
+      `Feed returned an unsupported content type: ${contentType}`,
+    );
   }
 
   const xml = await readBoundedBody(response);

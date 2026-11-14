@@ -43,6 +43,7 @@ The fingerprint is a lightweight grouping signal, not a cryptographic fingerprin
 ## Worker behaviour
 
 With `DATABASE_URL` configured, the worker:
+
 1. Loads enabled sources with feed URLs.
 2. Fetches and parses each source sequentially.
 3. Persists new metadata.

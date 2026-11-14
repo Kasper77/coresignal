@@ -21,9 +21,15 @@ function createLogger() {
 describe('RSS ingestion cycle', () => {
   it('persists articles and reports duplicate counts', async () => {
     const repository = {
-      listEnabledSources: vi.fn().mockResolvedValue([
-        { id: 'source-1', name: 'Example', feedUrl: 'https://example.com/feed.xml' },
-      ]),
+      listEnabledSources: vi
+        .fn()
+        .mockResolvedValue([
+          {
+            id: 'source-1',
+            name: 'Example',
+            feedUrl: 'https://example.com/feed.xml',
+          },
+        ]),
       saveArticles: vi.fn().mockResolvedValue({ inserted: 1, duplicates: 2 }),
     } as unknown as IngestionRepository;
     const fetchFeed = vi.fn().mockResolvedValue([article, article, article]);
@@ -32,10 +38,11 @@ describe('RSS ingestion cycle', () => {
     const summary = await runIngestionCycle(repository, logger, fetchFeed);
 
     expect(fetchFeed).toHaveBeenCalledOnce();
-    expect(repository.saveArticles).toHaveBeenCalledWith(
-      'source-1',
-      [article, article, article],
-    );
+    expect(repository.saveArticles).toHaveBeenCalledWith('source-1', [
+      article,
+      article,
+      article,
+    ]);
     expect(summary).toEqual({
       sources: 1,
       failedSources: 0,
@@ -49,12 +56,21 @@ describe('RSS ingestion cycle', () => {
   it('continues with the next source when one feed fails', async () => {
     const repository = {
       listEnabledSources: vi.fn().mockResolvedValue([
-        { id: 'source-1', name: 'Broken', feedUrl: 'https://broken.example/feed.xml' },
-        { id: 'source-2', name: 'Healthy', feedUrl: 'https://healthy.example/feed.xml' },
+        {
+          id: 'source-1',
+          name: 'Broken',
+          feedUrl: 'https://broken.example/feed.xml',
+        },
+        {
+          id: 'source-2',
+          name: 'Healthy',
+          feedUrl: 'https://healthy.example/feed.xml',
+        },
       ]),
       saveArticles: vi.fn().mockResolvedValue({ inserted: 1, duplicates: 0 }),
     } as unknown as IngestionRepository;
-    const fetchFeed = vi.fn()
+    const fetchFeed = vi
+      .fn()
       .mockRejectedValueOnce(new Error('Feed unavailable'))
       .mockResolvedValueOnce([article]);
     const logger = createLogger();
@@ -74,20 +90,28 @@ describe('RSS ingestion cycle', () => {
 
   it('fails the cycle when the source registry cannot be read', async () => {
     const repository = {
-      listEnabledSources: vi.fn().mockRejectedValue(new Error('Database unavailable')),
+      listEnabledSources: vi
+        .fn()
+        .mockRejectedValue(new Error('Database unavailable')),
       saveArticles: vi.fn(),
     } as unknown as IngestionRepository;
 
-    await expect(
-      runIngestionCycle(repository, createLogger()),
-    ).rejects.toThrow('Database unavailable');
+    await expect(runIngestionCycle(repository, createLogger())).rejects.toThrow(
+      'Database unavailable',
+    );
   });
 
   it('fails the cycle when persistence fails', async () => {
     const repository = {
-      listEnabledSources: vi.fn().mockResolvedValue([
-        { id: 'source-1', name: 'Example', feedUrl: 'https://example.com/feed.xml' },
-      ]),
+      listEnabledSources: vi
+        .fn()
+        .mockResolvedValue([
+          {
+            id: 'source-1',
+            name: 'Example',
+            feedUrl: 'https://example.com/feed.xml',
+          },
+        ]),
       saveArticles: vi.fn().mockRejectedValue(new Error('Insert failed')),
     } as unknown as IngestionRepository;
     const fetchFeed = vi.fn().mockResolvedValue([article]);

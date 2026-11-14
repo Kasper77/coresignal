@@ -1,5 +1,8 @@
 import { categories, type Category } from '@coresignal/domain';
-import { createDatabase, createIngestionRepository } from '@coresignal/database';
+import {
+  createDatabase,
+  createIngestionRepository,
+} from '@coresignal/database';
 
 function readArguments(args: string[]): Map<string, string> {
   const values = new Map<string, string>();
