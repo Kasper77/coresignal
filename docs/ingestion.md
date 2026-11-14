@@ -2,9 +2,9 @@
 
 ## Current slice
 
-This vertical slice turns registered RSS 2.0 and Atom feeds into durable `raw_articles` metadata.
+This vertical slice turns operator-registered RSS 2.0 and Atom feeds into durable article metadata and publisher-provided feed summaries in PostgreSQL.
 
-It intentionally does not fetch full article pages, rank stories, generate editorial summaries, or publish editions. The worker polls feeds immediately at startup and then waits for `INGESTION_INTERVAL_MS` (15 minutes by default). Temporal orchestration is a later slice.
+It intentionally does not fetch full article pages, rank stories, generate editorial summaries, or publish editions. Temporal orchestration is a later slice.
 
 ## Source registration
 
@@ -31,22 +31,22 @@ Allowed categories are `distributed-systems`, `cybersecurity`, and `software-arc
 - Normalises article links by removing fragments and common tracking parameters while retaining meaningful query parameters.
 - Ignores entries without a title or usable HTTP(S) article link.
 - Deduplicates repeated canonical URLs within a single feed response.
-
-Only feed metadata is stored: title, canonical URL, author, publication timestamp, and a SHA-256 fingerprint derived from the normalised title and publication date. Article body content is not stored by this slice.
+- Extracts RSS description/content-encoded fields and Atom summary/content fields as publisher-provided feed summaries. HTML markup is reduced to plain text and the stored summary is capped at 6,000 characters.
 
 ## Persistence and idempotency
 
-`raw_articles.canonical_url` has a unique database constraint. Inserts use `ON CONFLICT DO NOTHING`, so replaying a feed does not create duplicate rows. The repository reports how many entries were inserted and how many were already present.
+`raw_articles.canonical_url` has a unique database constraint. Inserts use conflict-safe persistence, so replaying a feed does not create duplicate rows. The repository reports how many entries were inserted and how many were already present.
 
-The fingerprint is a lightweight grouping signal, not a cryptographic fingerprint of article-body content. Canonical URL is the authoritative duplicate key for this slice.
+Only feed metadata is stored: title, canonical URL, author, publication timestamp, a SHA-256 fingerprint derived from the normalised title and publication date, and the publisher-provided feed summary when available. Full article-page content is not fetched or stored by this slice.
+
+The fingerprint is a lightweight grouping signal, not a cryptographic fingerprint of full article-body content. Canonical URL is the authoritative duplicate key.
 
 ## Worker behaviour
 
 With `DATABASE_URL` configured, the worker:
-
 1. Loads enabled sources with feed URLs.
 2. Fetches and parses each source sequentially.
-3. Persists new metadata.
+3. Persists new metadata and fills a missing summary when the feed later provides one.
 4. Logs per-source counts and continues when an individual feed fails.
 5. Repeats after the configured polling interval.
 
