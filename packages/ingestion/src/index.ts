@@ -116,7 +116,7 @@ function readSummary(entry: XmlRecord, format: 'rss' | 'atom'): string | undefin
     );
 
   const plainText = decoded
-    .replace(/<(script|style|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<(script|style|noscript)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
