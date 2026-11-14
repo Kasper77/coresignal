@@ -37,7 +37,7 @@ const EditorialModelOutputSchema = z
           .strict(),
       )
       .min(3)
-      .max(5),
+      .max(3),
     practicalTakeaways: z
       .array(
         z
@@ -49,7 +49,7 @@ const EditorialModelOutputSchema = z
           .strict(),
       )
       .min(3)
-      .max(5),
+      .max(3),
   })
   .strict();
 
@@ -81,6 +81,8 @@ const EDITORIAL_JSON_SCHEMA = {
     whyItMatters: { type: 'string' },
     keyInsights: {
       type: 'array',
+      minItems: 3,
+      maxItems: 3,
       items: {
         type: 'object',
         additionalProperties: false,
@@ -94,6 +96,8 @@ const EDITORIAL_JSON_SCHEMA = {
     },
     practicalTakeaways: {
       type: 'array',
+      minItems: 3,
+      maxItems: 3,
       items: {
         type: 'object',
         additionalProperties: false,
@@ -123,8 +127,8 @@ const SYSTEM_PROMPT = [
   'Do not invent examples, quotations, benchmarks, incidents, or practical advice. If the source does not support a useful article, say so by refusing to fabricate content; the application will reject unsupported output.',
   'Aim for 400–700 words when the source supports that depth, but prefer a shorter faithful summary over padding.',
   'Always stay below 1,000 words. Use concise explanations and explain technical jargon for a broad engineering audience.',
-  'Return at least three key insights and at least three actionable takeaways, each directly grounded in the source.',
-  'For every insight and takeaway, provide an exact evidenceQuote copied from the source text, exactly four words. Since there are at least six anchors, this keeps total quoted text below 25 words. Quotes are private provenance anchors, not material to reproduce or display in the article.',
+  'Return exactly three key insights and exactly three actionable takeaways, each directly grounded in the source.',
+  'For every insight and takeaway, provide an exact evidenceQuote copied from the source text, exactly four words. The six anchors total 24 quoted words, keeping the total below the 25-word source quotation limit. Quotes are private provenance anchors, not material to reproduce or display in the article.',
   'Keep quotations short. Do not copy source passages into the headline, big idea, explanations, or actions.',
   'Output only the requested structured fields. Do not include the source URL or invent attribution; the application adds source metadata.',
 ].join(' ');
