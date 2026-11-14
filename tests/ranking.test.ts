@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_WEIGHTS,
   SCORING_VERSION,
+  classifyCategory,
+  rankArticle,
   scoreArticle,
   selectCandidates,
   type ArticleScore,
@@ -81,6 +83,42 @@ describe('article scoring', () => {
     const architecture = scoreArticle(article, 'software-architecture');
 
     expect(security.relevance).toBeGreaterThan(architecture.relevance);
+  });
+
+  it('classifies from article content and uses the source category only as a fallback', () => {
+    expect(
+      classifyCategory(
+        {
+          title: 'Mitigating authentication vulnerabilities',
+          summary: 'A guide to encryption, exploits, credential rotation, and zero trust.',
+        },
+        ['distributed-systems'],
+      ),
+    ).toBe('cybersecurity');
+
+    expect(
+      classifyCategory(
+        { title: 'An engineering story', summary: 'A general team update.' },
+        ['distributed-systems'],
+      ),
+    ).toBe('distributed-systems');
+  });
+
+  it('ranks a complete article with its inferred category and scoring version', () => {
+    const result = rankArticle({
+      id: 'article-1',
+      sourceId: 'source-1',
+      sourceName: 'Security engineering',
+      categories: ['distributed-systems'],
+      title: 'Postmortem: fixing a production authentication vulnerability',
+      canonicalUrl: 'https://example.com/security-postmortem',
+      contentFingerprint: 'fingerprint-1',
+      summary: 'A practical guide to credential rotation, encryption, and incident response.',
+    });
+
+    expect(result.score.category).toBe('cybersecurity');
+    expect(result.score.scoringVersion).toBe(SCORING_VERSION);
+    expect(result.score.rationale.relevance.length).toBeGreaterThan(0);
   });
 
   it('supports custom weights and rejects invalid weight configurations', () => {
