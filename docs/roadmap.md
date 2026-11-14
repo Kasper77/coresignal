@@ -8,13 +8,13 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 | ------------------------------------------------- | --------------------------------------------------------------------------------- | -------- | ------------------------------------------------------ |
 | M0 — Engineering foundation                       | TypeScript monorepo, web and worker skeletons, PostgreSQL, shared domain, CI      | Complete | [PR #1](https://github.com/Kasper77/coresignal/pull/1) |
 | M1 — RSS ingestion                                | RSS/Atom discovery, parsing, normalisation, deduplication, PostgreSQL persistence | Complete | [PR #2](https://github.com/Kasper77/coresignal/pull/2) |
-| M2 — Article intelligence                         | Relevance scoring, ranking, candidate selection                                   | Next     | Not started                                            |
+| M2 — Article intelligence                         | Relevance scoring, ranking, candidate selection                                   | Complete | [PR #4](https://github.com/Kasper77/coresignal/pull/4) |
 | M3 — Editorial generation                         | Original, structured engineering summaries                                        | Planned  | Not started                                            |
 | M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Planned  | Not started                                            |
 | M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Planned  | Not started                                            |
 | M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | Planned  | Not started                                            |
 
-**Current position:** M0 and M1 are merged into `main`. M2 is the next vertical slice. Completed milestones link to the pull request that delivered them; planned milestones receive a PR link when their implementation is merged.
+**Current position:** M0, M1, and M2 are complete and merged into `main`. M3 — Editorial generation — is the next vertical slice. Completed milestones link to the pull request that delivered them.
 
 ## Milestone details
 
@@ -50,31 +50,28 @@ This slice stores feed metadata; it does not scrape full article pages or genera
 
 ### M2 — Article intelligence and ranking
 
-**Status:** Next
+**Status:** Complete · [Implementation: PR #4](https://github.com/Kasper77/coresignal/pull/4)
 
-Turn the raw article pool into a ranked set of editorial candidates.
+Implemented a deterministic, explainable baseline that turns ingested articles into ranked editorial candidates:
 
-Planned scope:
+- Retain bounded publisher-provided RSS/Atom summaries for ranking; full article pages are not fetched.
+- Infer the article category from its title and feed summary, using the source's configured categories as a fallback.
+- Score relevance (30%), practical applicability (25%), novelty (20%), technical depth (15%), and industry impact (10%).
+- Persist each dimension, weighted total, rationale, category, evaluation timestamp, and scoring version.
+- Upsert evaluations by article and scoring version so a run does not create duplicate score rows.
+- Select candidates deterministically, suppress duplicate fingerprints, apply source/category caps, and enforce a minimum score.
+- Provide `pnpm rank:once` and the configurable `RANKING_MINIMUM_SCORE` threshold.
+- Add parser/scoring/selection tests and a PostgreSQL-backed score-persistence test.
+- Document a human-reviewable seed evaluation set and a calibration process in [ranking evaluation](ranking-evaluation.md).
 
-- Define a deterministic scoring contract and persist each evaluation, including the model/rule version where applicable.
-- Implement the initial weighted scoring model from [the architecture decision](architecture.md#editorial-ranking):
-  - Relevance: 30%
-  - Practical applicability: 25%
-  - Novelty/originality: 20%
-  - Technical depth: 15%
-  - Industry impact: 10%
-- Make thresholds and scoring weights configurable rather than burying them in worker code.
-- Build a small, labelled evaluation dataset so ranking quality can be reviewed and calibrated.
-- Select ranked candidates while suppressing duplicate or near-duplicate stories and avoiding excessive concentration by source or category.
+**Acceptance criteria met:**
 
-**Acceptance criteria:**
-
-- The same input and scoring configuration produce the same score and ordering.
-- Every evaluation is traceable to its input article and scoring version.
+- Identical input and scoring configuration produce identical scores and ordering.
+- Evaluations are traceable to the source article, rationale, and scoring version.
 - Candidate selection is deterministic, explainable, and covered by tests.
-- A labelled evaluation set can be used to inspect ranking quality before enabling automatic downstream processing.
+- PostgreSQL integration tests verify score persistence, versioned upsert behaviour, and retrieval.
 
-The weights are starting hypotheses, not assumed-to-be-correct truths. We should calibrate them against the labelled dataset.
+**Known limitations:** heuristic-v1 uses only titles and publisher-provided feed summaries. Novelty is a lexical proxy, not semantic novelty detection. The seed evaluation set is small and needs calibration with real feed examples before ranking becomes a hard editorial gate.
 
 ### M3 — Editorial generation
 

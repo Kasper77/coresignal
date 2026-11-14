@@ -1,4 +1,4 @@
-import { and, eq, isNotNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Category, DiscoveredArticle } from '@coresignal/domain';
 import type { createDatabase } from './client.js';
 import { rawArticles, sources } from './schema.js';
@@ -41,19 +41,40 @@ export function createIngestionRepository(db: Database) {
         canonicalUrl: article.canonicalUrl,
         title: article.title,
         contentFingerprint: article.contentFingerprint,
+        ...(article.summary ? { feedSummary: article.summary } : {}),
         ...(article.author ? { author: article.author } : {}),
         ...(article.publishedAt ? { publishedAt: article.publishedAt } : {}),
       }));
 
-      const inserted = await db
+      const existingRows = await db
+        .select({ canonicalUrl: rawArticles.canonicalUrl })
+        .from(rawArticles)
+        .where(
+          inArray(
+            rawArticles.canonicalUrl,
+            rows.map((row) => row.canonicalUrl),
+          ),
+        );
+      const existingUrls = new Set(existingRows.map((row) => row.canonicalUrl));
+
+      const affected = await db
         .insert(rawArticles)
         .values(rows)
-        .onConflictDoNothing({ target: rawArticles.canonicalUrl })
+        .onConflictDoUpdate({
+          target: rawArticles.canonicalUrl,
+          set: {
+            feedSummary: sql`COALESCE(${rawArticles.feedSummary}, EXCLUDED.feed_summary)`,
+          },
+        })
         .returning({ canonicalUrl: rawArticles.canonicalUrl });
 
+      const inserted = affected.filter(
+        (row) => !existingUrls.has(row.canonicalUrl),
+      ).length;
+
       return {
-        inserted: inserted.length,
-        duplicates: rows.length - inserted.length,
+        inserted,
+        duplicates: rows.length - inserted,
       };
     },
 

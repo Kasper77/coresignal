@@ -74,6 +74,9 @@ importers:
       '@coresignal/ingestion':
         specifier: workspace:*
         version: link:../../packages/ingestion
+      '@coresignal/ranking':
+        specifier: workspace:*
+        version: link:../../packages/ranking
       drizzle-orm:
         specifier: ^0.44.5
         version: 0.44.7(postgres@3.4.9)
@@ -96,6 +99,9 @@ importers:
       '@coresignal/domain':
         specifier: workspace:*
         version: link:../domain
+      '@coresignal/ranking':
+        specifier: workspace:*
+        version: link:../ranking
       drizzle-orm:
         specifier: ^0.44.5
         version: 0.44.7(postgres@3.4.9)
@@ -127,6 +133,19 @@ importers:
       fast-xml-parser:
         specifier: ^5.12.1
         version: 5.12.1
+    devDependencies:
+      '@types/node':
+        specifier: ^22.18.6
+        version: 22.20.5
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
+  packages/ranking:
+    dependencies:
+      '@coresignal/domain':
+        specifier: workspace:*
+        version: link:../domain
     devDependencies:
       '@types/node':
         specifier: ^22.18.6

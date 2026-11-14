@@ -7,6 +7,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -41,6 +42,7 @@ export const rawArticles = pgTable(
       .references(() => sources.id),
     canonicalUrl: text('canonical_url').notNull().unique(),
     title: text('title').notNull(),
+    feedSummary: text('feed_summary'),
     author: text('author'),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     discoveredAt: timestamp('discovered_at', { withTimezone: true })
@@ -73,21 +75,36 @@ export const editorialArticles = pgTable('editorial_articles', {
     .defaultNow(),
 });
 
-export const articleScores = pgTable('article_scores', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  rawArticleId: uuid('raw_article_id')
-    .notNull()
-    .references(() => rawArticles.id),
-  relevance: integer('relevance').notNull(),
-  practicalApplicability: integer('practical_applicability').notNull(),
-  novelty: integer('novelty').notNull(),
-  technicalDepth: integer('technical_depth').notNull(),
-  industryImpact: integer('industry_impact').notNull(),
-  total: integer('total').notNull(),
-  evaluatedAt: timestamp('evaluated_at', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const articleScores = pgTable(
+  'article_scores',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    rawArticleId: uuid('raw_article_id')
+      .notNull()
+      .references(() => rawArticles.id),
+    category: categoryEnum('category').notNull(),
+    relevance: integer('relevance').notNull(),
+    practicalApplicability: integer('practical_applicability').notNull(),
+    novelty: integer('novelty').notNull(),
+    technicalDepth: integer('technical_depth').notNull(),
+    industryImpact: integer('industry_impact').notNull(),
+    total: integer('total').notNull(),
+    scoringVersion: varchar('scoring_version', { length: 64 })
+      .notNull()
+      .default('heuristic-v1'),
+    rationale: jsonb('rationale'),
+    evaluatedAt: timestamp('evaluated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('article_scores_article_version_unique').on(
+      table.rawArticleId,
+      table.scoringVersion,
+    ),
+    index('article_scores_total_idx').on(table.total),
+  ],
+);
 
 export const publications = pgTable('publications', {
   id: uuid('id').defaultRandom().primaryKey(),

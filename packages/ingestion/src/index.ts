@@ -96,6 +96,38 @@ function readAuthor(entry: XmlRecord): string | undefined {
   return readText(author);
 }
 
+function readSummary(
+  entry: XmlRecord,
+  format: 'rss' | 'atom',
+): string | undefined {
+  const raw =
+    format === 'rss'
+      ? (entry.encoded ?? entry.description ?? entry.content)
+      : (entry.content ?? entry.summary);
+  const source = readText(raw);
+  if (!source) return undefined;
+
+  const decoded = source
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&#(\d+);/g, (_, value: string) =>
+      String.fromCodePoint(Number.parseInt(value, 10)),
+    );
+
+  const plainText = decoded
+    .replace(/<(script|style|noscript)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 6000);
+
+  return plainText || undefined;
+}
+
 function readRssLink(entry: XmlRecord): string | undefined {
   const link = readText(entry.link);
   if (link) return link;
@@ -138,6 +170,7 @@ function readEntry(
     entry.pubDate ?? entry.published ?? entry.updated ?? entry.date,
   );
   const author = readAuthor(entry);
+  const summary = readSummary(entry, format);
   const fingerprintInput = [
     title.toLocaleLowerCase('en').replace(/\s+/g, ' ').trim(),
     publishedAt?.toISOString().slice(0, 10) ?? '',
@@ -152,6 +185,7 @@ function readEntry(
   };
 
   if (author) article.author = author;
+  if (summary) article.summary = summary;
   if (publishedAt) article.publishedAt = publishedAt;
 
   return article;

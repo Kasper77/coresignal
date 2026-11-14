@@ -1,0 +1,6 @@
+{
+  "id": "0001-ranking-and-feed-summary",
+  "prevId": "0000-initial-schema",
+  "version": "7",
+  "dialect": "postgresql"
+}
