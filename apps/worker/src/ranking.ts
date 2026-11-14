@@ -1,8 +1,7 @@
-import type { Category } from '@coresignal/domain';
 import type { RankingRepository } from '@coresignal/database';
 import {
   SCORING_VERSION,
-  scoreArticle,
+  rankArticle,
   selectCandidates,
   type ArticleScore,
   type RankedCandidate,
@@ -23,40 +22,54 @@ export async function runRankingCycle(
     batchSize?: number;
     minimumScore?: number;
     candidateLimit?: number;
+    maxArticles?: number;
   } = {},
 ): Promise<RankingSummary & { candidates: RankedCandidate[] }> {
   const batchSize = options.batchSize ?? 200;
   const minimumScore = options.minimumScore ?? 45;
-  const candidateLimit = options.candidateLimit ?? 5;
-
-  const unscored = await repository.listUnscoredArticles(
-    SCORING_VERSION,
-    batchSize,
-  );
+  const candidateLimit = options.candidateLimit ?? 20;
+  const maxArticles = options.maxArticles ?? 5000;
 
   let newlyScored = 0;
   let skippedWithoutCategory = 0;
 
-  for (const article of unscored) {
-    const category = article.categories[0] as Category | undefined;
-    if (!category) {
-      skippedWithoutCategory += 1;
-      logger.warn(
-        { articleId: article.id, sourceId: article.sourceId },
-        'Article skipped because its source has no editorial category',
-      );
-      continue;
+  // Continue in bounded batches so a one-shot run processes the full backlog.
+  while (newlyScored + skippedWithoutCategory < maxArticles) {
+    const remaining = maxArticles - newlyScored - skippedWithoutCategory;
+    const batch = await repository.listUnscoredArticles(
+      SCORING_VERSION,
+      Math.min(batchSize, remaining),
+    );
+    if (batch.length === 0) break;
+
+    for (const article of batch) {
+      if (article.categories.length === 0) {
+        skippedWithoutCategory += 1;
+        logger.warn(
+          { articleId: article.id, sourceId: article.sourceId },
+          'Article skipped because its source has no editorial category',
+        );
+        continue;
+      }
+
+      const ranked = rankArticle({
+        id: article.id,
+        sourceId: article.sourceId,
+        sourceName: article.sourceName,
+        categories: article.categories,
+        title: article.title,
+        canonicalUrl: article.canonicalUrl,
+        contentFingerprint: article.contentFingerprint,
+        ...(article.summary ? { summary: article.summary } : {}),
+        ...(article.author ? { author: article.author } : {}),
+        ...(article.publishedAt ? { publishedAt: article.publishedAt } : {}),
+      });
+
+      await repository.saveScore(article.id, ranked.score);
+      newlyScored += 1;
     }
 
-    const score = scoreArticle(
-      article.summary
-        ? { title: article.title, summary: article.summary }
-        : { title: article.title },
-      category,
-    );
-
-    await repository.saveScore(article.id, score);
-    newlyScored += 1;
+    if (batch.length < Math.min(batchSize, remaining)) break;
   }
 
   const rows = await repository.listRankedCandidates(
