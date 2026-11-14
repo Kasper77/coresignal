@@ -113,9 +113,15 @@ export function createEditorialRepository(db: Database) {
           validationAttempts: editorialArticles.validationAttempts,
         })
         .from(editorialArticles)
-        .innerJoin(rawArticles, eq(editorialArticles.rawArticleId, rawArticles.id))
+        .innerJoin(
+          rawArticles,
+          eq(editorialArticles.rawArticleId, rawArticles.id),
+        )
         .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
-        .innerJoin(articleScores, eq(articleScores.rawArticleId, rawArticles.id))
+        .innerJoin(
+          articleScores,
+          eq(articleScores.rawArticleId, rawArticles.id),
+        )
         .where(
           and(
             eq(editorialArticles.status, 'draft'),
