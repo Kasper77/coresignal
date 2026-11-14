@@ -1,0 +1,16 @@
+import { describe, expect, it } from 'vitest';
+import { categories } from '../packages/domain/src/index';
+
+describe('CoreSignal domain', () => {
+  it('defines the three supported editorial categories', () => {
+    expect(categories).toEqual([
+      'distributed-systems',
+      'cybersecurity',
+      'software-architecture',
+    ]);
+  });
+
+  it('does not duplicate category identifiers', () => {
+    expect(new Set(categories).size).toBe(categories.length);
+  });
+});
