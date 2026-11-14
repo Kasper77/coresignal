@@ -160,7 +160,10 @@ export interface EditorialValidationResult {
 export class EditorialValidationError extends Error {
   constructor(
     message: string,
-    readonly code: 'MODEL_REFUSAL' | 'INCOMPLETE_RESPONSE' | 'INVALID_MODEL_OUTPUT',
+    readonly code:
+      | 'MODEL_REFUSAL'
+      | 'INCOMPLETE_RESPONSE'
+      | 'INVALID_MODEL_OUTPUT',
   ) {
     super(message);
     this.name = 'EditorialValidationError';
@@ -241,7 +244,10 @@ function deterministicIssues(
     draft.bigIdea,
     draft.whyItMatters,
     ...draft.keyInsights.flatMap((item) => [item.insight, item.explanation]),
-    ...draft.practicalTakeaways.flatMap((item) => [item.action, item.rationale]),
+    ...draft.practicalTakeaways.flatMap((item) => [
+      item.action,
+      item.rationale,
+    ]),
   ].join(' ');
   const actualWordCount = wordCount(content);
   if (
@@ -381,7 +387,10 @@ function responseText(response: unknown): string {
     );
   }
 
-  if (typeof envelope.output_text !== 'string' || !envelope.output_text.trim()) {
+  if (
+    typeof envelope.output_text !== 'string' ||
+    !envelope.output_text.trim()
+  ) {
     throw new EditorialValidationError(
       'The validator returned no structured decision.',
       'INVALID_MODEL_OUTPUT',
