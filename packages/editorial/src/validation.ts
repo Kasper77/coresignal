@@ -161,9 +161,7 @@ export class EditorialValidationError extends Error {
   constructor(
     message: string,
     readonly code:
-      | 'MODEL_REFUSAL'
-      | 'INCOMPLETE_RESPONSE'
-      | 'INVALID_MODEL_OUTPUT',
+      'MODEL_REFUSAL' | 'INCOMPLETE_RESPONSE' | 'INVALID_MODEL_OUTPUT',
   ) {
     super(message);
     this.name = 'EditorialValidationError';
@@ -200,12 +198,9 @@ function deterministicIssues(
         code: 'INVALID_STRUCTURE',
         section: 'article',
         itemIndex: 0,
-        message:
-          `The persisted draft does not match the editorial content schema: ${
-            draftResult.error.issues
-              .map((issue) => issue.message)
-              .join('; ')
-          }`,
+        message: `The persisted draft does not match the editorial content schema: ${draftResult.error.issues
+          .map((issue) => issue.message)
+          .join('; ')}`,
       },
     ];
   }

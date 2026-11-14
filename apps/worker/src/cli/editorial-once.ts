@@ -23,19 +23,15 @@ async function main(): Promise<void> {
   try {
     const repository = createEditorialRepository(db);
     const logger = pino({ level: process.env.LOG_LEVEL ?? 'info' });
-    const generation = await runEditorialCycle(
-      repository,
-      logger,
-      {
-        apiKey,
-        model,
-        minimumScore: Number.parseInt(
-          process.env.RANKING_MINIMUM_SCORE ?? '45',
-          10,
-        ),
-        limit: Number.parseInt(process.env.EDITORIAL_BATCH_SIZE ?? '5', 10),
-      },
-    );
+    const generation = await runEditorialCycle(repository, logger, {
+      apiKey,
+      model,
+      minimumScore: Number.parseInt(
+        process.env.RANKING_MINIMUM_SCORE ?? '45',
+        10,
+      ),
+      limit: Number.parseInt(process.env.EDITORIAL_BATCH_SIZE ?? '5', 10),
+    });
 
     const validation = await runEditorialValidationCycle(repository, logger, {
       apiKey,

@@ -41,8 +41,8 @@ function toDraft(candidate: Candidate): GeneratedEditorialContent {
     whyItMatters: candidate.whyItMatters,
     keyInsights:
       candidate.keyInsights as GeneratedEditorialContent['keyInsights'],
-    practicalTakeaways: candidate.practicalTakeaways as
-      GeneratedEditorialContent['practicalTakeaways'],
+    practicalTakeaways:
+      candidate.practicalTakeaways as GeneratedEditorialContent['practicalTakeaways'],
     originalSource:
       candidate.originalSource as GeneratedEditorialContent['originalSource'],
     wordCount: candidate.wordCount,
