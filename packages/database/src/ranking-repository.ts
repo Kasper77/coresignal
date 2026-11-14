@@ -29,7 +29,12 @@ export function createRankingRepository(db: Database) {
         })
         .from(rawArticles)
         .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
-        .where(and(eq(sources.enabled, true), notInArray(rawArticles.id, scoredIds)))
+        .where(
+          and(
+            eq(sources.enabled, true),
+            notInArray(rawArticles.id, scoredIds),
+          ),
+        )
         .orderBy(asc(rawArticles.discoveredAt))
         .limit(limit);
     },
