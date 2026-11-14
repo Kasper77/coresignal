@@ -38,6 +38,12 @@ Initial score weights are hypotheses to calibrate against a hand-labelled evalua
 
 Scores are 0–100. Selection must also enforce topic/source diversity and duplicate suppression. Five is a hard daily maximum, not a target.
 
+## Daily editions and public delivery
+
+The publication worker selects only editorial articles in the `validated` state and above the ranking threshold. It chooses at most five, preferring category and publisher diversity while preserving score ordering within equal diversity. A daily edition is represented by publication rows sharing a UTC edition date; each article can be published only once. Publication is transactional and guarded by a per-date advisory lock so concurrent or repeated runs cannot create duplicate positions or partial editions.
+
+The public Next.js application reads only rows whose editorial status is `published`. The home page shows the latest edition; dated edition pages and an archive provide navigation; individual article pages display the editorial content and original-source attribution. The original publisher remains the authoritative source.
+
 ## Workflow boundaries
 
 1. **Ingestion:** discover enabled sources, fetch permitted feeds, normalize items, fingerprint/deduplicate, persist.
