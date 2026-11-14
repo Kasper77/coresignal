@@ -10,9 +10,14 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 }
 
 const server = createServer((request, response) => {
-  if (request.method === 'GET' && (request.url === '/healthz' || request.url === '/readyz')) {
+  if (
+    request.method === 'GET' &&
+    (request.url === '/healthz' || request.url === '/readyz')
+  ) {
     response.writeHead(200, { 'content-type': 'application/json' });
-    response.end(JSON.stringify({ status: 'ok', service: 'coresignal-worker' }));
+    response.end(
+      JSON.stringify({ status: 'ok', service: 'coresignal-worker' }),
+    );
     return;
   }
 

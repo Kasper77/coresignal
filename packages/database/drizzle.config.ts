@@ -5,6 +5,8 @@ export default defineConfig({
   out: './drizzle',
   dialect: 'postgresql',
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? 'postgresql://coresignal:coresignal@localhost:5432/coresignal',
+    url:
+      process.env.DATABASE_URL ??
+      'postgresql://coresignal:coresignal@localhost:5432/coresignal',
   },
 });
