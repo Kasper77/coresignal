@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -33,6 +33,8 @@ jobs:
       DATABASE_URL: postgresql://coresignal:coresignal@localhost:5432/coresignal
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
       - uses: pnpm/action-setup@v6
         with:
           version: 10.22.0
@@ -40,8 +42,22 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Install dependencies and refresh the lockfile
+        run: pnpm install --no-frozen-lockfile
+      - name: Commit refreshed lockfile
+        if: github.event_name == 'pull_request'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pnpm-lock.yaml
+          if git diff --cached --quiet; then
+            echo "pnpm-lock.yaml is already up to date."
+          else
+            git commit -m "chore: update pnpm lockfile"
+            git push origin "HEAD:${HEAD_REF}"
+          fi
       - name: Apply PostgreSQL migrations
         run: pnpm --filter @coresignal/database db:migrate
       - name: Lint

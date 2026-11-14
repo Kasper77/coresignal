@@ -4,17 +4,17 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 
 ## Current status
 
-| Milestone                                         | Scope                                                                             | Status   | Implementation                                         |
-| ------------------------------------------------- | --------------------------------------------------------------------------------- | -------- | ------------------------------------------------------ |
-| M0 — Engineering foundation                       | TypeScript monorepo, web and worker skeletons, PostgreSQL, shared domain, CI      | Complete | [PR #1](https://github.com/Kasper77/coresignal/pull/1) |
-| M1 — RSS ingestion                                | RSS/Atom discovery, parsing, normalisation, deduplication, PostgreSQL persistence | Complete | [PR #2](https://github.com/Kasper77/coresignal/pull/2) |
-| M2 — Article intelligence                         | Relevance scoring, ranking, candidate selection                                   | Complete | [PR #4](https://github.com/Kasper77/coresignal/pull/4) |
-| M3 — Editorial generation                         | Original, structured engineering summaries                                        | Planned  | Not started                                            |
-| M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Planned  | Not started                                            |
-| M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Planned  | Not started                                            |
-| M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | Planned  | Not started                                            |
+| Milestone                                         | Scope                                                                             | Status      | Implementation                                         |
+| ------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------ |
+| M0 — Engineering foundation                       | TypeScript monorepo, web and worker skeletons, PostgreSQL, shared domain, CI      | Complete    | [PR #1](https://github.com/Kasper77/coresignal/pull/1) |
+| M1 — RSS ingestion                                | RSS/Atom discovery, parsing, normalisation, deduplication, PostgreSQL persistence | Complete    | [PR #2](https://github.com/Kasper77/coresignal/pull/2) |
+| M2 — Article intelligence                         | Relevance scoring, ranking, candidate selection                                   | Complete    | [PR #4](https://github.com/Kasper77/coresignal/pull/4) |
+| M3 — Editorial generation                         | Structured engineering drafts with source-backed evidence and persistence         | In progress | Pending PR #5                                           |
+| M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Planned     | Not started                                             |
+| M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Planned     | Not started                                             |
+| M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | Planned     | Not started                                             |
 
-**Current position:** M0, M1, and M2 are complete and merged into `main`. M3 — Editorial generation — is the next vertical slice. Completed milestones link to the pull request that delivered them.
+**Current position:** M0, M1, and M2 are merged into `main`. M3 is in progress on a short-lived feature branch. Completed milestones link to the pull request that delivered them.
 
 ## Milestone details
 
@@ -75,18 +75,24 @@ Implemented a deterministic, explainable baseline that turns ingested articles i
 
 ### M3 — Editorial generation
 
-**Status:** Planned
+**Status:** In progress · Pending PR #5
 
-Generate the CoreSignal article from a selected candidate and its permitted source material.
+Generate an original CoreSignal article from a ranked candidate and its permitted publisher-provided feed summary.
 
-Planned scope:
+Implemented in this slice:
 
-- Integrate the OpenAI API behind an application-owned editorial interface.
+- Integrate the OpenAI Responses API using strict Structured Outputs and an application-owned editorial interface.
 - Version prompts and record the model/prompt configuration used for each draft.
-- Produce original summaries in English, ideally 400–700 words and always under 1,000.
-- Follow the agreed editorial structure: headline, big idea, why it matters, key insights, practical takeaways, and original-source attribution.
-- Include at least three practical takeaways grounded in the source.
-- Preserve technical nuance and treat retrieved source content as untrusted input.
+- Produce the agreed structure: headline, big idea, why it matters, key insights, practical takeaways, and original-source attribution.
+- Require at least three insights and three practical takeaways.
+- Require exact four-word evidence anchors for every insight and takeaway; anchors are checked against the source summary and are provenance metadata, not displayed quotations.
+- Treat retrieved source text as untrusted data and explicitly reject unsupported evidence.
+- Persist drafts in PostgreSQL with model, prompt version, and status.
+- Make draft persistence idempotent per source article and prompt version.
+- Provide `pnpm editorial:once` for a bounded local generation cycle.
+- Cover generation, refusal/incomplete responses, evidence validation, orchestration, and PostgreSQL persistence with tests.
+
+The generator targets 400–700 words, with an application limit of 1,000 words. It currently requires at least 100 words of publisher-provided feed summary before attempting generation.
 
 ### M4 — Independent editorial quality gates
 
@@ -97,7 +103,7 @@ Prevent weak or unsafe generated content from reaching publication.
 Planned scope:
 
 - Validate the editorial schema, length, required sections, and minimum takeaways.
-- Check source attribution and that claims and takeaways are supported by the permitted source material.
+- Independently check source attribution and that claims and takeaways are supported by the permitted source material.
 - Detect malformed, incomplete, duplicate, or materially inaccurate drafts.
 - Apply bounded retry behaviour (at most one regeneration attempt initially).
 - Persist pass/fail outcomes and machine-readable rejection reasons.

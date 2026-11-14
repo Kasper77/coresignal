@@ -19,6 +19,7 @@ source.
 - `packages/ingestion` — RSS 2.0 and Atom parsing and fetching
 - `packages/ranking` — deterministic, versioned article scoring and candidate
   selection
+- `packages/editorial` — OpenAI-backed structured editorial generation
 - `docs/` — architecture, delivery roadmap, ranking evaluation, ingestion
   design, and ADRs
 - `infrastructure/terraform` — planned GCP infrastructure
@@ -85,6 +86,19 @@ summaries only. Its five dimensions are relevance (30%), practical applicability
 score stores its dimension breakdown, matched-signal rationale, and scoring
 version. The default candidate threshold is 45; override it with
 `RANKING_MINIMUM_SCORE`.
+
+Generate editorial drafts for the highest-ranked eligible candidates:
+
+```bash
+pnpm editorial:once
+```
+
+Set `OPENAI_API_KEY` in `.env`; optionally set `OPENAI_MODEL` and
+`EDITORIAL_BATCH_SIZE`. Generation uses only publisher-provided feed summaries
+with at least 100 words, does not fetch full article pages, and skips summaries
+that are too short. Drafts are stored in PostgreSQL and are idempotent per
+article and prompt version. Evidence anchors are checked against the source
+summary; they are retained as provenance metadata and are not meant for display.
 
 The ranker is a transparent baseline, not an AI assessment of the full article.
 Use [the ranking evaluation set](docs/ranking-evaluation.md) to review false
