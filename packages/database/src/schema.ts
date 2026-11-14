@@ -14,6 +14,12 @@ import {
 import { categories } from '@coresignal/domain';
 
 export const categoryEnum = pgEnum('category', categories);
+export const editorialStatusEnum = pgEnum('editorial_status', [
+  'draft',
+  'validated',
+  'rejected',
+  'published',
+]);
 
 export const sources = pgTable('sources', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -55,25 +61,40 @@ export const rawArticles = pgTable(
   (table) => [index('raw_articles_source_id_idx').on(table.sourceId)],
 );
 
-export const editorialArticles = pgTable('editorial_articles', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  rawArticleId: uuid('raw_article_id')
-    .notNull()
-    .references(() => rawArticles.id),
-  headline: text('headline').notNull(),
-  category: categoryEnum('category').notNull(),
-  bigIdea: text('big_idea').notNull(),
-  whyItMatters: text('why_it_matters').notNull(),
-  keyInsights: jsonb('key_insights').notNull(),
-  practicalTakeaways: jsonb('practical_takeaways').notNull(),
-  originalSource: jsonb('original_source').notNull(),
-  wordCount: integer('word_count').notNull(),
-  readingTimeMinutes: integer('reading_time_minutes').notNull(),
-  promptVersion: varchar('prompt_version', { length: 64 }).notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const editorialArticles = pgTable(
+  'editorial_articles',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    rawArticleId: uuid('raw_article_id')
+      .notNull()
+      .references(() => rawArticles.id),
+    headline: text('headline').notNull(),
+    category: categoryEnum('category').notNull(),
+    bigIdea: text('big_idea').notNull(),
+    whyItMatters: text('why_it_matters').notNull(),
+    keyInsights: jsonb('key_insights').notNull(),
+    practicalTakeaways: jsonb('practical_takeaways').notNull(),
+    originalSource: jsonb('original_source').notNull(),
+    wordCount: integer('word_count').notNull(),
+    readingTimeMinutes: integer('reading_time_minutes').notNull(),
+    promptVersion: varchar('prompt_version', { length: 64 }).notNull(),
+    model: varchar('model', { length: 128 }).notNull(),
+    status: editorialStatusEnum('status').notNull().default('draft'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('editorial_articles_article_prompt_unique').on(
+      table.rawArticleId,
+      table.promptVersion,
+    ),
+    index('editorial_articles_status_created_idx').on(
+      table.status,
+      table.createdAt,
+    ),
+  ],
+);
 
 export const articleScores = pgTable(
   'article_scores',
