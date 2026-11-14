@@ -12,7 +12,9 @@ import {
   EDITORIAL_PROMPT_VERSION,
   EDITORIAL_VALIDATION_PROMPT_VERSION,
 } from '../packages/editorial/src/index';
-import { SCORING_VERSION, scoreArticle } from '../packages/ranking/src/index';
+import { scoreArticle } from '../packages/ranking/src/index';
+import type { Logger } from 'pino';
+import { runPublicationCycle } from '../apps/worker/src/publication';
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -219,23 +221,41 @@ describe.skipIf(!databaseUrl)('PostgreSQL daily publication', () => {
       category: 'distributed-systems',
     });
 
-    const first = await publication.publishEdition(testDay, [
-      editorialArticleId,
-    ]);
-    expect(first.created).toBe(true);
-    expect(first.edition?.articles).toHaveLength(1);
-    expect(first.edition?.articles[0]).toMatchObject({
+    const logger = {
+      info: () => undefined,
+      warn: () => undefined,
+      error: () => undefined,
+    } as unknown as Logger;
+    const editionDate = testDay.toISOString().slice(0, 10);
+    const first = await runPublicationCycle(publication, logger, {
+      editionDate,
+      minimumScore: 0,
+      candidateLimit: 20,
+    });
+    expect(first).toMatchObject({
+      editionDate,
+      candidatesFound: expect.any(Number),
+      selected: 1,
+      created: true,
+      articleCount: 1,
+    });
+
+    const edition = await publication.getEdition(testDay);
+    expect(edition?.articles).toHaveLength(1);
+    expect(edition?.articles[0]).toMatchObject({
       id: editorialArticleId,
       headline: draft.headline,
       position: 1,
       originalSource: draft.originalSource,
     });
 
-    const repeated = await publication.publishEdition(testDay, [
-      editorialArticleId,
-    ]);
+    const repeated = await runPublicationCycle(publication, logger, {
+      editionDate,
+      minimumScore: 0,
+      candidateLimit: 20,
+    });
     expect(repeated.created).toBe(false);
-    expect(repeated.edition?.articles).toHaveLength(1);
+    expect(repeated.articleCount).toBe(1);
 
     const latest = await publication.getLatestEdition();
     expect(latest?.articles[0]?.id).toBe(editorialArticleId);
@@ -266,6 +286,5 @@ describe.skipIf(!databaseUrl)('PostgreSQL daily publication', () => {
     ).toBe(testDay.toISOString());
 
     expect(await publication.listEditionDates(10)).toContainEqual(testDay);
-    expect(SCORING_VERSION).toBeTruthy();
   });
 });
