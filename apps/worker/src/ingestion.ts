@@ -30,31 +30,35 @@ export async function runIngestionCycle(
   };
 
   for (const source of sources) {
+    let articles: ParsedFeedArticle[];
     try {
-      const articles = await fetchFeed(source.feedUrl);
-      const result = await repository.saveArticles(source.id, articles);
-
-      summary.discovered += articles.length;
-      summary.inserted += result.inserted;
-      summary.duplicates += result.duplicates;
-
-      logger.info(
-        {
-          sourceId: source.id,
-          sourceName: source.name,
-          discovered: articles.length,
-          inserted: result.inserted,
-          duplicates: result.duplicates,
-        },
-        'RSS source ingested',
-      );
+      articles = await fetchFeed(source.feedUrl);
     } catch (error) {
       summary.failedSources += 1;
       logger.warn(
         { err: error, sourceId: source.id, sourceName: source.name },
-        'RSS source ingestion failed',
+        'RSS source fetch failed',
       );
+      continue;
     }
+
+    // Persistence errors fail the cycle so readiness does not report healthy
+    // when discovered articles cannot be stored.
+    const result = await repository.saveArticles(source.id, articles);
+    summary.discovered += articles.length;
+    summary.inserted += result.inserted;
+    summary.duplicates += result.duplicates;
+
+    logger.info(
+      {
+        sourceId: source.id,
+        sourceName: source.name,
+        discovered: articles.length,
+        inserted: result.inserted,
+        duplicates: result.duplicates,
+      },
+      'RSS source ingested',
+    );
   }
 
   logger.info(summary, 'RSS ingestion cycle completed');
