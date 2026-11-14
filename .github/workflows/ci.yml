@@ -33,6 +33,11 @@ jobs:
       DATABASE_URL: postgresql://coresignal:coresignal@localhost:5432/coresignal
     steps:
       - uses: actions/checkout@v7
+      - name: Checkout PR head for generated lockfile and formatting
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/m6-temporal-daily-workflow'
+        run: |
+          git fetch origin "${GITHUB_HEAD_REF}"
+          git checkout -B "${GITHUB_HEAD_REF}" FETCH_HEAD
       - uses: pnpm/action-setup@v6
         with:
           version: 10.22.0
