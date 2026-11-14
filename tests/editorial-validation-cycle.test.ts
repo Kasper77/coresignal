@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { EditorialRepository } from '../packages/database/src/editorial-repository';
+import type {
+  EditorialRepository,
+} from '../packages/database/src/editorial-repository';
 import type { GeneratedEditorialContent } from '../packages/domain/src/index';
-import type { EditorialValidationResult } from '../packages/editorial/src/validation';
+import type {
+  EditorialValidationResult,
+} from '../packages/editorial/src/validation';
 import type { Logger } from 'pino';
 import { runEditorialValidationCycle } from '../apps/worker/src/editorial-validation';
 
@@ -139,14 +143,25 @@ describe('editorial validation cycle', () => {
     expect(validate).toHaveBeenCalledOnce();
     expect(generate).not.toHaveBeenCalled();
     expect(repository.completeValidation).toHaveBeenCalledWith(
-      expect.objectContaining({ passed: true, editorialArticleId: 'editorial-1' }),
+      expect.objectContaining({
+        passed: true,
+        editorialArticleId: 'editorial-1',
+      }),
     );
-    expect(result).toMatchObject({ validated: 1, rejected: 0, regenerated: 0, failed: 0 });
+    expect(result).toMatchObject({
+      validated: 1,
+      rejected: 0,
+      regenerated: 0,
+      failed: 0,
+    });
   });
 
   it('regenerates once and validates the revised draft', async () => {
     const repository = mockRepository();
-    const validate = vi.fn().mockResolvedValueOnce(fail).mockResolvedValueOnce(pass);
+    const validate = vi
+      .fn()
+      .mockResolvedValueOnce(fail)
+      .mockResolvedValueOnce(pass);
     const generate = vi.fn().mockResolvedValue({
       ...draft,
       headline: 'Revised engineering lessons from a regional recovery exercise',
@@ -167,10 +182,17 @@ describe('editorial validation cycle', () => {
     expect(repository.completeValidation).toHaveBeenCalledWith(
       expect.objectContaining({ passed: true }),
     );
-    expect(result).toMatchObject({ validated: 1, regenerated: 1, rejected: 0, failed: 0 });
+    expect(result).toMatchObject({
+      validated: 1,
+      regenerated: 1,
+      rejected: 0,
+      failed: 0,
+    });
   });
 
-  it('rejects the draft when the single regeneration still fails validation', async () => {
+  it(
+    'rejects the draft when the single regeneration still fails validation',
+    async () => {
     const repository = mockRepository();
     const validate = vi.fn().mockResolvedValue(fail);
     const generate = vi.fn().mockResolvedValue(draft);
@@ -186,8 +208,13 @@ describe('editorial validation cycle', () => {
     expect(repository.completeValidation).toHaveBeenCalledWith(
       expect.objectContaining({ passed: false }),
     );
-    expect(result).toMatchObject({ rejected: 1, regenerated: 1, validated: 0 });
-  });
+    expect(result).toMatchObject({
+      rejected: 1,
+      regenerated: 1,
+      validated: 0,
+    });
+    },
+  );
 
   it('never regenerates a draft that has already used its retry', async () => {
     const repository = mockRepository([{ ...candidate, validationAttempts: 1 }]);
@@ -208,7 +235,9 @@ describe('editorial validation cycle', () => {
     expect(result.rejected).toBe(1);
   });
 
-  it('leaves a draft pending when the validator service is unavailable', async () => {
+  it(
+    'leaves a draft pending when the validator service is unavailable',
+    async () => {
     const repository = mockRepository();
     const validate = vi.fn().mockRejectedValue(new Error('validator unavailable'));
 
@@ -221,9 +250,12 @@ describe('editorial validation cycle', () => {
     expect(repository.saveRetryDraft).not.toHaveBeenCalled();
     expect(repository.completeValidation).not.toHaveBeenCalled();
     expect(result.failed).toBe(1);
-  });
+    },
+  );
 
-  it('does not reject a draft when a regeneration infrastructure call fails', async () => {
+  it(
+    'does not reject a draft when a regeneration infrastructure call fails',
+    async () => {
     const repository = mockRepository();
     const validate = vi.fn().mockResolvedValue(fail);
     const generate = vi.fn().mockRejectedValue(new Error('OpenAI unavailable'));
@@ -237,5 +269,6 @@ describe('editorial validation cycle', () => {
     expect(repository.saveRetryDraft).not.toHaveBeenCalled();
     expect(repository.completeValidation).not.toHaveBeenCalled();
     expect(result.failed).toBe(1);
-  });
+    },
+  );
 });
