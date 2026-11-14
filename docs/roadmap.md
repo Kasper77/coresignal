@@ -4,17 +4,17 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 
 ## Current status
 
-| Milestone                                         | Scope                                                                             | Status      | Implementation                                                                                 |
-| ------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
-| M0 — Engineering foundation                       | TypeScript monorepo, web and worker skeletons, PostgreSQL, shared domain, CI      | Complete    | [PR #1](https://github.com/Kasper77/coresignal/pull/1)                                         |
-| M1 — RSS ingestion                                | RSS/Atom discovery, parsing, normalisation, deduplication, PostgreSQL persistence | Complete    | [PR #2](https://github.com/Kasper77/coresignal/pull/2)                                         |
-| M2 — Article intelligence                         | Relevance scoring, ranking, candidate selection                                   | Complete    | [PR #4](https://github.com/Kasper77/coresignal/pull/4)                                         |
-| M3 — Editorial generation                         | Structured engineering drafts with source-backed evidence and persistence         | Complete    | [PR #5](https://github.com/Kasper77/coresignal/pull/5)                                         |
-| M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Complete    | [PR #7](https://github.com/Kasper77/coresignal/pull/7)                                         |
-| M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | In progress | [Branch: feat/daily-editions](https://github.com/Kasper77/coresignal/tree/feat/daily-editions) |
-| M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | Planned     | Not started                                                                                    |
+| Milestone                                         | Scope                                                                             | Status   | Implementation                                         |
+| ------------------------------------------------- | --------------------------------------------------------------------------------- | -------- | ------------------------------------------------------ |
+| M0 — Engineering foundation                       | TypeScript monorepo, web and worker skeletons, PostgreSQL, shared domain, CI      | Complete | [PR #1](https://github.com/Kasper77/coresignal/pull/1) |
+| M1 — RSS ingestion                                | RSS/Atom discovery, parsing, normalisation, deduplication, PostgreSQL persistence | Complete | [PR #2](https://github.com/Kasper77/coresignal/pull/2) |
+| M2 — Article intelligence                         | Relevance scoring, ranking, candidate selection                                   | Complete | [PR #4](https://github.com/Kasper77/coresignal/pull/4) |
+| M3 — Editorial generation                         | Structured engineering drafts with source-backed evidence and persistence         | Complete | [PR #5](https://github.com/Kasper77/coresignal/pull/5) |
+| M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Complete | [PR #7](https://github.com/Kasper77/coresignal/pull/7) |
+| M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Complete | [PR #8](https://github.com/Kasper77/coresignal/pull/8) |
+| M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | Planned  | Not started                                            |
 
-**Current position:** M0–M4 are complete and merged into `main`. M5 is in progress on `feat/daily-editions`; its first vertical slice covers publication selection, idempotent persistence, and the public reading path. Completed milestones link to the pull request that delivered them.
+**Current position:** M0–M5 are complete and merged into `main`. M6 — production readiness and operations — is the next milestone. Completed milestones link to the pull request that delivered them.
 
 ## Milestone details
 
@@ -111,25 +111,22 @@ Implemented in this slice:
 
 ### M5 — Daily editions and public reading experience
 
-**Status:** In progress · [Branch: feat/daily-editions](https://github.com/Kasper77/coresignal/tree/feat/daily-editions)
+**Status:** Complete · [Implementation: PR #8](https://github.com/Kasper77/coresignal/pull/8)
 
 Turn validated editorial articles into the daily CoreSignal publication.
 
-Implemented in the current vertical slice:
+Implemented:
 
 - Select only validated articles above the configured ranking threshold.
 - Select at most five articles and prefer category and publisher diversity without lowering the quality threshold.
-- Persist publication positions with a database uniqueness constraint and an advisory transaction lock per edition date.
+- Persist publication positions with a database uniqueness constraint and a per-edition advisory transaction lock.
 - Make repeat publication for an existing date a no-op.
-- Add the `pnpm publish:once` command, with an optional `EDITION_DATE` override.
+- Add the `pnpm publish:once` command, with an optional `EDITION_DATE` UTC override.
 - Render the latest edition, dated editions, an archive, and individual article pages from PostgreSQL.
-- Present original-source attribution and a direct publisher link; provenance anchors are not displayed.
+- Present original-source attribution and a direct publisher link; provenance anchors remain internal.
+- Cover selection, publication idempotency, and PostgreSQL-backed public read queries with tests.
 
-Remaining before M5 is complete:
-
-- Pass CI and PostgreSQL integration tests on the branch.
-- Run the first real publication cycle against the configured local database and inspect the public site.
-- Confirm the daily scheduling and operating workflow before treating publication as unattended.
+Operational boundary: publication is currently an explicit one-off command. Durable daily scheduling, deployment, and production operations are part of M6. Run `pnpm publish:once` against a configured local database to populate and inspect the site.
 
 Search can start with PostgreSQL full-text search. Vector search is deferred until there is evidence that it materially improves discovery.
 
