@@ -8,6 +8,7 @@
     "ingest:once": "tsx src/cli/ingest-once.ts",
     "source:add": "tsx src/cli/add-source.ts",
     "rank:once": "tsx src/cli/rank-once.ts",
+    "editorial:once": "tsx src/cli/editorial-once.ts",
     "build": "tsc --noEmit",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit"
@@ -15,6 +16,7 @@
   "dependencies": {
     "@coresignal/database": "workspace:*",
     "@coresignal/domain": "workspace:*",
+    "@coresignal/editorial": "workspace:*",
     "@coresignal/ingestion": "workspace:*",
     "@coresignal/ranking": "workspace:*",
     "drizzle-orm": "^0.44.5",
