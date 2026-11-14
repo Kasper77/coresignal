@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, chore/stabilise-sprint-one]
   pull_request:
 
 permissions:
@@ -21,6 +21,12 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
+      - name: Export generated lockfile
+        run: |
+          echo "LOCKFILE_BASE64_BEGIN"
+          base64 -w0 pnpm-lock.yaml
+          echo
+          echo "LOCKFILE_BASE64_END"
       - name: Lint
         run: pnpm lint
       - name: Typecheck
