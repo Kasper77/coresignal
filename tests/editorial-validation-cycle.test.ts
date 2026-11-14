@@ -159,8 +159,8 @@ describe('editorial validation cycle', () => {
     );
 
     expect(generate).toHaveBeenCalledOnce();
-    expect(generate.mock.calls[0]?.[0].correctionFeedback).toContain(
-      expect.stringContaining('UNSUPPORTED_CLAIM'),
+    expect(generate.mock.calls[0]?.[0].correctionFeedback).toEqual(
+      expect.arrayContaining([expect.stringContaining('UNSUPPORTED_CLAIM')]),
     );
     expect(repository.saveRetryDraft).toHaveBeenCalledOnce();
     expect(validate).toHaveBeenCalledTimes(2);
