@@ -204,6 +204,33 @@ export function scoreArticle(
   };
 }
 
+export function classifyCategory(
+  article: Pick<DiscoveredArticle, 'title' | 'summary'>,
+  sourceCategories: Category[],
+): Category {
+  const text = normalise([article.title, article.summary ?? ''].join(' '));
+  const candidates = (Object.keys(CATEGORY_SIGNALS) as Category[]).map((category) => ({
+    category,
+    matches: findSignals(text, CATEGORY_SIGNALS[category]).length,
+    sourcePrior: sourceCategories.includes(category) ? 0.25 : 0,
+  }));
+  candidates.sort((left, right) =>
+    right.matches + right.sourcePrior - (left.matches + left.sourcePrior) ||
+    left.category.localeCompare(right.category),
+  );
+  const winner = candidates[0];
+  if (winner && winner.matches > 0) return winner.category;
+  return sourceCategories[0] ?? 'software-architecture';
+}
+
+export function rankArticle(
+  article: RankingInput,
+  weights: ScoringWeights = DEFAULT_WEIGHTS,
+): RankedCandidate {
+  const category = classifyCategory(article, article.categories);
+  return { ...article, id: article.id, score: scoreArticle(article, category, weights) };
+}
+
 export interface CandidateSelectionOptions {
   limit?: number;
   minimumScore?: number;
