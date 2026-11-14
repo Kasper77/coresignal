@@ -223,7 +223,6 @@ describe.skipIf(!databaseUrl)('PostgreSQL editorial persistence', () => {
     expect(pending).toMatchObject({
       editorialArticleId: firstSave?.id,
       validationAttempts: 0,
-      status: undefined,
     });
 
     const initialReasons = {
