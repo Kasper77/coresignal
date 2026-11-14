@@ -28,13 +28,13 @@ PostgreSQL remains the system of record. Search begins with PostgreSQL full-text
 
 Initial score weights are hypotheses to calibrate against a hand-labelled evaluation set:
 
-| Dimension | Weight |
-| --- | ---: |
-| Relevance | 30% |
-| Practical applicability | 25% |
-| Novelty/originality | 20% |
-| Technical depth | 15% |
-| Industry impact | 10% |
+| Dimension               | Weight |
+| ----------------------- | -----: |
+| Relevance               |    30% |
+| Practical applicability |    25% |
+| Novelty/originality     |    20% |
+| Technical depth         |    15% |
+| Industry impact         |    10% |
 
 Scores are 0–100. Selection must also enforce topic/source diversity and duplicate suppression. Five is a hard daily maximum, not a target.
 
