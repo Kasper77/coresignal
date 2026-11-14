@@ -16,15 +16,18 @@ export interface Source {
   pollingIntervalMinutes: number;
 }
 
-export interface RawArticle {
-  id: string;
-  sourceId: string;
-  canonicalUrl: string;
+export interface DiscoveredArticle {
   title: string;
+  canonicalUrl: string;
+  contentFingerprint: string;
   author?: string;
   publishedAt?: Date;
+}
+
+export interface RawArticle extends DiscoveredArticle {
+  id: string;
+  sourceId: string;
   discoveredAt: Date;
-  contentFingerprint: string;
 }
 
 export interface EditorialArticle {

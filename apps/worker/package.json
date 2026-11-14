@@ -5,12 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
+    "ingest:once": "tsx src/cli/ingest-once.ts",
+    "source:add": "tsx src/cli/add-source.ts",
     "build": "tsc --noEmit",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@coresignal/database": "workspace:*",
     "@coresignal/domain": "workspace:*",
+    "@coresignal/ingestion": "workspace:*",
+    "drizzle-orm": "^0.44.5",
     "pino": "^9.5.0"
   },
   "devDependencies": {
