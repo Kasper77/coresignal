@@ -14,7 +14,7 @@ A TypeScript-first modular monorepo contains independently deployed web and work
 - **Worker:** Node.js background process for ingestion and editorial workflows.
 - **Domain:** Shared business types and invariants.
 - **Database:** PostgreSQL is the source of truth; Drizzle manages schema and migrations.
-- **Workflow orchestration:** Temporal Cloud will coordinate durable ingestion, editorial, and edition workflows when those capabilities are implemented.
+- **Workflow orchestration:** Temporal coordinates the daily pipeline through durable Workflows and Activities; Temporal Schedules trigger daily editions. Temporal Cloud is the intended production service.
 - **AI:** OpenAI API is used behind an application-owned editorial interface. Prompts are versioned; generated output is validated independently.
 - **Hosting:** Google Cloud Run for web and workers; Cloud SQL for PostgreSQL. Terraform defines infrastructure.
 
@@ -50,7 +50,7 @@ The public Next.js application reads only rows whose editorial status is `publis
 2. **Editorial processing:** score candidates, generate drafts above threshold, validate structure/factual support/attribution/length, retry at most once, then accept or reject with reasons.
 3. **Daily edition:** select the strongest eligible articles, cap at five, enforce diversity, and publish idempotently.
 
-Temporal owns durable orchestration and retry state; business rules remain in domain/application modules. In production, workers must run as continuously available Cloud Run instances (not scale to zero while expected to poll Temporal task queues).
+Temporal owns durable orchestration, workflow history, Activity timeouts, and retry state; business rules remain in domain/application modules. The daily workflow runs ingestion, ranking, generation, validation, and publication as separate Activities. The Schedule defaults to 06:00 UTC, uses a 24-hour catch-up window, and skips a scheduled run while the previous edition is still active. In production, the worker must remain available to poll its task queue; Cloud Run must use instance-based CPU allocation and a minimum instance count rather than scale to zero.
 
 ## Trust, rights, and safety
 
