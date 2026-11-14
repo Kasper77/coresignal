@@ -63,7 +63,7 @@ export async function runEditorialCycle(
   for (const candidate of candidates) {
     if (
       !candidate.summary ||
-      candidate.summary.trim().split(/\\s+/).filter(Boolean).length <
+      candidate.summary.trim().split(/\s+/).filter(Boolean).length <
         MIN_SOURCE_WORDS
     ) {
       summary.skippedInsufficientSource += 1;
