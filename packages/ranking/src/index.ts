@@ -259,7 +259,7 @@ function calculateWeightedTotal(
     (sum, value) => sum + value,
     0,
   );
-  if (totalWeight <= 0 || Object.values(weights).some((value) => value < 0)) {
+  if (totalWeight <= 0 || Object.values(weights).some((value) => !Number.isFinite(value) || value < 0)) {
     throw new Error(
       'Scoring weights must be non-negative and have a positive sum.',
     );
