@@ -128,18 +128,27 @@ export const articleScores = pgTable(
   ],
 );
 
-export const publications = pgTable('publications', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  editorialArticleId: uuid('editorial_article_id')
-    .notNull()
-    .unique()
-    .references(() => editorialArticles.id),
-  editionDate: timestamp('edition_date', { withTimezone: true }).notNull(),
-  position: integer('position').notNull(),
-  publishedAt: timestamp('published_at', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const publications = pgTable(
+  'publications',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    editorialArticleId: uuid('editorial_article_id')
+      .notNull()
+      .unique()
+      .references(() => editorialArticles.id),
+    editionDate: timestamp('edition_date', { withTimezone: true }).notNull(),
+    position: integer('position').notNull(),
+    publishedAt: timestamp('published_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('publications_edition_position_unique').on(
+      table.editionDate,
+      table.position,
+    ),
+  ],
+);
 
 export const editorialEvaluations = pgTable('editorial_evaluations', {
   id: uuid('id').defaultRandom().primaryKey(),
