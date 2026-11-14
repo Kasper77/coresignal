@@ -12,9 +12,9 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 | M3 — Editorial generation                         | Structured engineering drafts with source-backed evidence and persistence         | Complete | [PR #5](https://github.com/Kasper77/coresignal/pull/5) |
 | M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Complete | [PR #7](https://github.com/Kasper77/coresignal/pull/7) |
 | M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Complete | [PR #8](https://github.com/Kasper77/coresignal/pull/8) |
-| M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | Planned  | Not started                                            |
+| M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | In progress | [PR #10](https://github.com/Kasper77/coresignal/pull/10) |
 
-**Current position:** M0–M5 are complete and merged into `main`. M6 — production readiness and operations — is the next milestone. Completed milestones link to the pull request that delivered them.
+**Current position:** M0–M5 are complete and merged into `main`. M6 is in progress; its first slice adds durable daily workflow orchestration. Completed milestones link to the pull request that delivered them.
 
 ## Milestone details
 
@@ -132,15 +132,22 @@ Search can start with PostgreSQL full-text search. Vector search is deferred unt
 
 ### M6 — Production readiness and operations
 
-**Status:** Planned
+**Status:** In progress · [Implementation: PR #10](https://github.com/Kasper77/coresignal/pull/10)
 
 Move from a working product slice to a dependable operated service.
 
-Planned scope:
+Implemented in the first M6 slice:
 
-- Introduce Temporal Cloud for durable ingestion, editorial, and edition workflows, with idempotent activities and bounded retries.
+- Add a Temporal daily pipeline workflow with separate ingestion, ranking, editorial generation, validation, and publication Activities.
+- Apply explicit Activity timeouts and bounded exponential retries while keeping business rules in the existing application services.
+- Add a long-running Temporal worker with database/Temporal startup checks, liveness/readiness endpoints, and graceful shutdown.
+- Add a workflow-start command and a Temporal Schedule command (default 06:00 UTC, 24-hour catch-up window, SKIP overlap policy).
+- Document Temporal runtime configuration and operator procedures.
+
+Remaining M6 scope:
+
 - Provision GCP infrastructure using Terraform.
-- Deploy the web and worker to Cloud Run and PostgreSQL to Cloud SQL.
+- Deploy the web and Temporal worker to Cloud Run and PostgreSQL to Cloud SQL.
 - Configure service identities, secrets, networking, backups, and environment separation.
 - Ensure worker capacity and billing settings support the chosen workflow execution model.
 - Add OpenTelemetry traces, metrics, structured logs, operational dashboards, and actionable alerts.
