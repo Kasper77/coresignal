@@ -6,7 +6,6 @@ import {
   EDITORIAL_VALIDATION_PROMPT_VERSION,
   EditorialGenerationError,
   validateEditorialDraft,
-  EditorialValidationError,
   type EditorialValidationInput,
   type EditorialValidationIssue,
   type EditorialValidationResult,
