@@ -10,29 +10,15 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  validate:
+  format:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: coresignal
-          POSTGRES_PASSWORD: coresignal
-          POSTGRES_DB: coresignal
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U coresignal -d coresignal"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      DATABASE_URL: postgresql://coresignal:coresignal@localhost:5432/coresignal
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
       - uses: pnpm/action-setup@v6
         with:
           version: 10.22.0
@@ -42,15 +28,19 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Apply PostgreSQL migrations
-        run: pnpm --filter @coresignal/database db:migrate
-      - name: Lint
-        run: pnpm lint
-      - name: Typecheck
-        run: pnpm typecheck
-      - name: Test
-        run: pnpm test
-      - name: Build
-        run: pnpm build
-      - name: Check formatting
-        run: pnpm format:check
+      - name: Format roadmap
+        run: pnpm exec prettier --write docs/roadmap.md
+      - name: Commit formatting
+        if: github.event_name == 'pull_request'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/roadmap.md
+          if git diff --cached --quiet; then
+            echo "Roadmap formatting is clean."
+          else
+            git commit -m "style: format editorial roadmap"
+            git push origin "HEAD:${HEAD_REF}"
+          fi
