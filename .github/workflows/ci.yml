@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   validate:
@@ -33,11 +33,6 @@ jobs:
       DATABASE_URL: postgresql://coresignal:coresignal@localhost:5432/coresignal
     steps:
       - uses: actions/checkout@v7
-      - name: Checkout PR head for generated lockfile and formatting
-        if: github.event_name == 'pull_request' && github.head_ref == 'feat/m6-temporal-daily-workflow'
-        run: |
-          git fetch origin "${GITHUB_HEAD_REF}"
-          git checkout -B "${GITHUB_HEAD_REF}" FETCH_HEAD
       - uses: pnpm/action-setup@v6
         with:
           version: 10.22.0
@@ -46,39 +41,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - name: Install dependencies
-        run: |
-          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] && [ "${GITHUB_HEAD_REF}" = "feat/m6-temporal-daily-workflow" ]; then
-            pnpm install --no-frozen-lockfile
-          else
-            pnpm install --frozen-lockfile
-          fi
-      - name: Format Temporal implementation
-        if: github.event_name == 'pull_request' && github.head_ref == 'feat/m6-temporal-daily-workflow'
-        run: |
-          pnpm exec prettier --write \
-            pnpm-lock.yaml README.md package.json \
-            apps/worker/package.json apps/worker/src/temporal \
-            apps/worker/src/cli/temporal-worker.ts \
-            apps/worker/src/cli/temporal-start.ts \
-            apps/worker/src/cli/temporal-schedule.ts \
-            docs/architecture.md docs/roadmap.md docs/operations-temporal.md \
-            docs/adr/0008-temporal-daily-schedule.md tests/temporal-config.test.ts
-      - name: Commit dependency lockfile and formatting
-        if: github.event_name == 'pull_request' && github.head_ref == 'feat/m6-temporal-daily-workflow'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pnpm-lock.yaml .env.example README.md package.json \
-            apps/worker/package.json apps/worker/src/temporal \
-            apps/worker/src/cli/temporal-worker.ts \
-            apps/worker/src/cli/temporal-start.ts \
-            apps/worker/src/cli/temporal-schedule.ts \
-            docs/architecture.md docs/roadmap.md docs/operations-temporal.md \
-            docs/adr/0008-temporal-daily-schedule.md tests/temporal-config.test.ts
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: update Temporal SDK lockfile and formatting"
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
-          fi
+        run: pnpm install --frozen-lockfile
       - name: Apply PostgreSQL migrations
         run: pnpm --filter @coresignal/database db:migrate
       - name: Lint
