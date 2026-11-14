@@ -40,7 +40,7 @@ async function main(): Promise<void> {
     const validation = await runEditorialValidationCycle(repository, logger, {
       apiKey,
       model,
-      validatorModel: process.env.OPENAI_VALIDATION_MODEL ?? model,
+      validatorModel: process.env.OPENAI_VALIDATION_MODEL || model,
       limit: Number.parseInt(
         process.env.EDITORIAL_VALIDATION_BATCH_SIZE ??
           process.env.EDITORIAL_BATCH_SIZE ??
