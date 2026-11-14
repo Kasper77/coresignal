@@ -124,7 +124,7 @@ const SYSTEM_PROMPT = [
   'Aim for 400–700 words when the source supports that depth, but prefer a shorter faithful summary over padding.',
   'Always stay below 1,000 words. Use concise explanations and explain technical jargon for a broad engineering audience.',
   'Return at least three key insights and at least three actionable takeaways, each directly grounded in the source.',
-  'For every insight and takeaway, provide an exact evidenceQuote copied from the source text, between 4 and 25 words. Quotes are provenance anchors, not material to reproduce in the article.',
+  'For every insight and takeaway, provide an exact evidenceQuote copied from the source text, exactly four words. Since there are at least six anchors, this keeps total quoted text below 25 words. Quotes are private provenance anchors, not material to reproduce or display in the article.',
   'Keep quotations short. Do not copy source passages into the headline, big idea, explanations, or actions.',
   'Output only the requested structured fields. Do not include the source URL or invent attribution; the application adds source metadata.',
 ].join(' ');
@@ -157,9 +157,9 @@ function validateEvidenceQuotes(
     const normalizedQuote = normalizeEvidence(quote);
     const quoteWords = wordCount(normalizedQuote);
 
-    if (quoteWords < 4 || quoteWords > 25) {
+    if (quoteWords !== 4) {
       throw new EditorialGenerationError(
-        'Each evidence quote must contain between 4 and 25 words.',
+        'Each evidence quote must contain exactly four words.',
         'UNSUPPORTED_EVIDENCE',
       );
     }
