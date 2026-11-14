@@ -22,7 +22,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:generate": "dotenv -e .env -- pnpm --filter @coresignal/database db:generate",
-    "db:migrate": "dotenv -e .env -- pnpm --filter @coresignal/database db:migrate"
+    "db:migrate": "dotenv -e .env -- pnpm --filter @coresignal/database db:migrate",
+    "workflow:worker": "dotenv -e .env -- pnpm --filter @coresignal/worker workflow:worker",
+    "workflow:start": "dotenv -e .env -- pnpm --filter @coresignal/worker workflow:start",
+    "workflow:schedule": "dotenv -e .env -- pnpm --filter @coresignal/worker workflow:schedule"
   },
   "devDependencies": {
     "dotenv-cli": "^10.0.0",

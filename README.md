@@ -21,7 +21,7 @@ source.
   selection
 - `packages/editorial` — OpenAI-backed structured editorial generation
 - `docs/` — architecture, delivery roadmap, ranking evaluation, ingestion
-  design, and ADRs
+  design, operational guidance, and ADRs
 - `infrastructure/terraform` — planned GCP infrastructure
 
 ## Getting started
@@ -124,6 +124,35 @@ otherwise the current UTC date is used. Only validated drafts are eligible.
 The public site reads published editions from PostgreSQL. It provides the latest
 edition at `/`, an archive at `/archive`, dated editions at `/editions/YYYY-MM-DD`,
 and individual articles at `/articles/{id}`.
+
+## Durable daily pipeline
+
+M6 adds Temporal orchestration around the existing ingestion, ranking, editorial,
+validation, and publication services. Start a Temporal worker in a separate
+long-running process:
+
+```bash
+pnpm workflow:worker
+```
+
+Start one pipeline for the current UTC date (or set `EDITION_DATE` to choose a
+date):
+
+```bash
+pnpm workflow:start
+```
+
+Register the daily Temporal Schedule (default 06:00 UTC):
+
+```bash
+pnpm workflow:schedule
+```
+
+Configure `TEMPORAL_ADDRESS` and `TEMPORAL_NAMESPACE`; Temporal Cloud also
+requires `TEMPORAL_API_KEY`. The worker requires `DATABASE_URL` and
+`OPENAI_API_KEY`, and exposes `/healthz` and `/readyz` on `PORT`.
+See [Temporal operations](docs/operations-temporal.md) for schedule, retry,
+readiness, and shutdown behavior.
 
 The ranker is a transparent baseline, not an AI assessment of the full article.
 Use [the ranking evaluation set](docs/ranking-evaluation.md) to review false
