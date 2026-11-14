@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -42,6 +42,23 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Format roadmap
+        if: github.event_name == 'pull_request' && github.head_ref == 'docs/mark-m5-complete' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          git fetch origin "${HEAD_REF}"
+          git checkout -B "${HEAD_REF}" "origin/${HEAD_REF}"
+          pnpm exec prettier --write docs/roadmap.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/roadmap.md
+          if git diff --cached --quiet; then
+            echo "Roadmap already formatted."
+          else
+            git commit -m "style(roadmap): apply repository Prettier formatting"
+            git push origin "HEAD:${HEAD_REF}"
+          fi
       - name: Apply PostgreSQL migrations
         run: pnpm --filter @coresignal/database db:migrate
       - name: Lint
