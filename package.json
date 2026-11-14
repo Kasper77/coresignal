@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "dotenv -e .env -- pnpm --filter @coresignal/web dev",
     "worker:dev": "dotenv -e .env -- pnpm --filter @coresignal/worker dev",
+    "source:add": "dotenv -e .env -- pnpm --filter @coresignal/worker source:add --",
+    "ingest:once": "dotenv -e .env -- pnpm --filter @coresignal/worker ingest:once",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
