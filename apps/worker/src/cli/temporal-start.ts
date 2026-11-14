@@ -1,7 +1,6 @@
 import { Client, Connection } from '@temporalio/client';
 import { parseEditionDate } from '../publication.js';
 import { readTemporalConfig, temporalConnectionOptions } from '../temporal/config.js';
-import { dailyEditionWorkflow } from '../temporal/workflows.js';
 
 async function main(): Promise<void> {
   const config = readTemporalConfig();
@@ -22,7 +21,7 @@ async function main(): Promise<void> {
       namespace: config.namespace,
     });
     const workflowId = `coresignal-daily-edition-${editionDate}`;
-    const handle = await client.workflow.start(dailyEditionWorkflow, {
+    const handle = await client.workflow.start('dailyEditionWorkflow', {
       taskQueue: config.taskQueue,
       workflowId,
       args: [{ editionDate }],
