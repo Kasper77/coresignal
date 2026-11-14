@@ -154,6 +154,26 @@ requires `TEMPORAL_API_KEY`. The worker requires `DATABASE_URL` and
 See [Temporal operations](docs/operations-temporal.md) for schedule, retry,
 readiness, and shutdown behavior.
 
+## Container images
+
+Build the production web and Temporal worker images from the repository root:
+
+```bash
+docker build --file apps/web/Dockerfile --tag coresignal-web:local .
+docker build --file apps/worker/Dockerfile --tag coresignal-worker:local .
+```
+
+The web image uses Next.js standalone output and listens on port 8080. The
+worker image runs as the non-root `node` user, listens on port 8080 for
+health checks, and requires `DATABASE_URL`, `OPENAI_API_KEY`,
+`TEMPORAL_ADDRESS`, and `TEMPORAL_NAMESPACE` at runtime. Both images expose
+`/healthz`; the web image's `/readyz` checks PostgreSQL, while the worker's
+`/readyz` reports readiness after PostgreSQL and Temporal are connected and
+the worker starts polling.
+
+CI builds both images but does not push them to a registry. Registry publishing,
+Cloud Run deployment, and production resources remain a later M6 step.
+
 The ranker is a transparent baseline, not an AI assessment of the full article.
 Use [the ranking evaluation set](docs/ranking-evaluation.md) to review false
 positives and false negatives before relying on it for editorial decisions.
