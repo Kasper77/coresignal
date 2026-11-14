@@ -21,6 +21,7 @@ if (!Number.isInteger(ingestionIntervalMs) || ingestionIntervalMs < 10_000) {
 
 let databaseReady = false;
 let shuttingDown = false;
+let ingestionTask: Promise<void> | undefined;
 const shutdownController = new AbortController();
 const databaseUrl = process.env.DATABASE_URL;
 const database = databaseUrl ? createDatabase(databaseUrl) : undefined;
@@ -61,11 +62,8 @@ server.listen(port, '0.0.0.0', () => {
   logger.info({ port, categories }, 'CoreSignal worker is listening');
 
   if (repository) {
-    logger.info(
-      { ingestionIntervalMs },
-      'RSS ingestion loop starting',
-    );
-    void ingestionLoop();
+    logger.info({ ingestionIntervalMs }, 'RSS ingestion loop starting');
+    ingestionTask = ingestionLoop();
   } else {
     logger.warn(
       'DATABASE_URL is not configured; RSS ingestion is disabled and readiness remains false.',
@@ -108,6 +106,10 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
   shuttingDown = true;
   logger.info({ signal }, 'Worker shutting down');
   shutdownController.abort();
+
+  if (ingestionTask) {
+    await ingestionTask;
+  }
 
   await new Promise<void>((resolve) => {
     server.close((error) => {
