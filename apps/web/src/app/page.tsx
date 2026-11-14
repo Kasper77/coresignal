@@ -82,7 +82,8 @@ export default async function HomePage() {
           </div>
           {edition ? (
             <p className="text-sm text-slate-400">
-              {formatEditionDate(edition.editionDate)} · {edition.articles.length}{' '}
+              {formatEditionDate(edition.editionDate)} ·{' '}
+              {edition.articles.length}{' '}
               {edition.articles.length === 1 ? 'article' : 'articles'}
             </p>
           ) : null}
@@ -147,7 +148,8 @@ export default async function HomePage() {
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 py-6 text-sm text-slate-500">
         <span>
-          © {new Date().getFullYear()} CoreSignal. Independent engineering curation.
+          © {new Date().getFullYear()} CoreSignal. Independent engineering
+          curation.
         </span>
         <Link href="/archive" className="transition hover:text-slate-300">
           Browse editions

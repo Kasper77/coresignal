@@ -42,9 +42,7 @@ describe('daily edition publication', () => {
     expect(() => parseEditionDate('2026-02-30')).toThrow(
       'not a valid calendar date',
     );
-    expect(() => parseEditionDate('14-11-2026')).toThrow(
-      'YYYY-MM-DD',
-    );
+    expect(() => parseEditionDate('14-11-2026')).toThrow('YYYY-MM-DD');
   });
 
   it('never selects more than five articles', () => {

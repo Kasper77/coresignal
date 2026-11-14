@@ -4,15 +4,15 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 
 ## Current status
 
-| Milestone                                         | Scope                                                                             | Status   | Implementation                                         |
-| ------------------------------------------------- | --------------------------------------------------------------------------------- | -------- | ------------------------------------------------------ |
-| M0 — Engineering foundation                       | TypeScript monorepo, web and worker skeletons, PostgreSQL, shared domain, CI      | Complete | [PR #1](https://github.com/Kasper77/coresignal/pull/1) |
-| M1 — RSS ingestion                                | RSS/Atom discovery, parsing, normalisation, deduplication, PostgreSQL persistence | Complete | [PR #2](https://github.com/Kasper77/coresignal/pull/2) |
-| M2 — Article intelligence                         | Relevance scoring, ranking, candidate selection                                   | Complete | [PR #4](https://github.com/Kasper77/coresignal/pull/4) |
-| M3 — Editorial generation                         | Structured engineering drafts with source-backed evidence and persistence         | Complete | [PR #5](https://github.com/Kasper77/coresignal/pull/5) |
-| M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Complete | [PR #7](https://github.com/Kasper77/coresignal/pull/7) |
+| Milestone                                         | Scope                                                                             | Status      | Implementation                                                                                 |
+| ------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
+| M0 — Engineering foundation                       | TypeScript monorepo, web and worker skeletons, PostgreSQL, shared domain, CI      | Complete    | [PR #1](https://github.com/Kasper77/coresignal/pull/1)                                         |
+| M1 — RSS ingestion                                | RSS/Atom discovery, parsing, normalisation, deduplication, PostgreSQL persistence | Complete    | [PR #2](https://github.com/Kasper77/coresignal/pull/2)                                         |
+| M2 — Article intelligence                         | Relevance scoring, ranking, candidate selection                                   | Complete    | [PR #4](https://github.com/Kasper77/coresignal/pull/4)                                         |
+| M3 — Editorial generation                         | Structured engineering drafts with source-backed evidence and persistence         | Complete    | [PR #5](https://github.com/Kasper77/coresignal/pull/5)                                         |
+| M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Complete    | [PR #7](https://github.com/Kasper77/coresignal/pull/7)                                         |
 | M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | In progress | [Branch: feat/daily-editions](https://github.com/Kasper77/coresignal/tree/feat/daily-editions) |
-| M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | Planned  | Not started                                            |
+| M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | Planned     | Not started                                                                                    |
 
 **Current position:** M0–M4 are complete and merged into `main`. M5 is in progress on `feat/daily-editions`; its first vertical slice covers publication selection, idempotent persistence, and the public reading path. Completed milestones link to the pull request that delivered them.
 

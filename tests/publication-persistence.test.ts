@@ -19,7 +19,8 @@ const databaseUrl = process.env.DATABASE_URL;
 describe.skipIf(!databaseUrl)('PostgreSQL daily publication', () => {
   const testId = randomUUID();
   const sourceUrl = 'https://publication.integration.test/source/' + testId;
-  const feedUrl = 'https://publication.integration.test/feed/' + testId + '.xml';
+  const feedUrl =
+    'https://publication.integration.test/feed/' + testId + '.xml';
   const articleUrl = 'https://publication.integration.test/articles/' + testId;
   const testDay = new Date(
     Date.UTC(
@@ -141,7 +142,8 @@ describe.skipIf(!databaseUrl)('PostgreSQL daily publication', () => {
       rawArticleId,
       scoreArticle(
         {
-          title: 'Measuring replication lag and recovery in distributed systems',
+          title:
+            'Measuring replication lag and recovery in distributed systems',
           summary,
         },
         'distributed-systems',
@@ -210,11 +212,12 @@ describe.skipIf(!databaseUrl)('PostgreSQL daily publication', () => {
     const publication = createPublicationRepository(database.db);
     const candidates = await publication.listCandidatesForEdition(0, 20);
 
-    expect(candidates.find((item) => item.editorialArticleId === editorialArticleId))
-      .toMatchObject({
-        editorialArticleId,
-        category: 'distributed-systems',
-      });
+    expect(
+      candidates.find((item) => item.editorialArticleId === editorialArticleId),
+    ).toMatchObject({
+      editorialArticleId,
+      category: 'distributed-systems',
+    });
 
     const first = await publication.publishEdition(testDay, [
       editorialArticleId,
@@ -258,9 +261,9 @@ describe.skipIf(!databaseUrl)('PostgreSQL daily publication', () => {
     `;
     expect(publishedRows).toHaveLength(1);
     expect(publishedRows[0]?.position).toBe(1);
-    expect(new Date(publishedRows[0]?.edition_date as string).toISOString()).toBe(
-      testDay.toISOString(),
-    );
+    expect(
+      new Date(publishedRows[0]?.edition_date as string).toISOString(),
+    ).toBe(testDay.toISOString());
 
     expect(await publication.listEditionDates(10)).toContainEqual(testDay);
     expect(SCORING_VERSION).toBeTruthy();

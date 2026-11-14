@@ -1,13 +1,4 @@
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  gte,
-  max,
-  notInArray,
-  sql,
-} from 'drizzle-orm';
+import { and, asc, desc, eq, gte, max, notInArray, sql } from 'drizzle-orm';
 import type {
   Category,
   EditorialKeyInsight,
@@ -72,8 +63,7 @@ function toPublishedArticle(row: PublishedArticleRow): PublishedArticle {
   return {
     ...row,
     keyInsights: row.keyInsights as EditorialKeyInsight[],
-    practicalTakeaways:
-      row.practicalTakeaways as EditorialPracticalTakeaway[],
+    practicalTakeaways: row.practicalTakeaways as EditorialPracticalTakeaway[],
     originalSource: row.originalSource as EditorialSource,
   };
 }
@@ -289,9 +279,7 @@ export function createPublicationRepository(db: Database) {
           const [alreadyPublished] = await tx
             .select({ id: publications.id })
             .from(publications)
-            .where(
-              eq(publications.editorialArticleId, editorialArticleId),
-            )
+            .where(eq(publications.editorialArticleId, editorialArticleId))
             .limit(1);
 
           if (alreadyPublished) continue;

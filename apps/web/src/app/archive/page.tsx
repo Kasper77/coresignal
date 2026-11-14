@@ -50,9 +50,7 @@ export default async function ArchivePage() {
                   className="flex items-center justify-between gap-4 py-5 transition hover:text-blue-200"
                 >
                   <span className="font-medium">{formatEditionDate(date)}</span>
-                  <span className="text-sm text-slate-500">
-                    View edition →
-                  </span>
+                  <span className="text-sm text-slate-500">View edition →</span>
                 </Link>
               );
             })}

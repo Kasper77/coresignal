@@ -83,8 +83,7 @@ function toPublishedArticle(row: PublishedArticleRow): PublishedArticle {
   return {
     ...row,
     keyInsights: row.keyInsights as EditorialKeyInsight[],
-    practicalTakeaways:
-      row.practicalTakeaways as EditorialPracticalTakeaway[],
+    practicalTakeaways: row.practicalTakeaways as EditorialPracticalTakeaway[],
     originalSource: row.originalSource as EditorialSource,
   };
 }
@@ -116,10 +115,7 @@ async function getEditionFromDatabase(
       editorialArticles,
       eq(publications.editorialArticleId, editorialArticles.id),
     )
-    .innerJoin(
-      rawArticles,
-      eq(editorialArticles.rawArticleId, rawArticles.id),
-    )
+    .innerJoin(rawArticles, eq(editorialArticles.rawArticleId, rawArticles.id))
     .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
     .where(
       and(
@@ -155,9 +151,7 @@ export async function getEdition(
   const editionDate = parseEditionDate(dateValue);
   if (!editionDate) return null;
 
-  return withDatabase((db) =>
-    getEditionFromDatabase(db, editionDate),
-  );
+  return withDatabase((db) => getEditionFromDatabase(db, editionDate));
 }
 
 export async function getEditionDates(): Promise<Date[]> {

@@ -1,4 +1,7 @@
-import type { PublicationCandidate, PublicationRepository } from '@coresignal/database';
+import type {
+  PublicationCandidate,
+  PublicationRepository,
+} from '@coresignal/database';
 import type { Logger } from 'pino';
 
 export interface PublicationCycleSummary {
@@ -56,9 +59,7 @@ export function selectEditionCandidates(
         return rightPublishedAt - leftPublishedAt;
       }
 
-      return left.editorialArticleId.localeCompare(
-        right.editorialArticleId,
-      );
+      return left.editorialArticleId.localeCompare(right.editorialArticleId);
     });
 
     const next = remaining.shift();
@@ -69,10 +70,7 @@ export function selectEditionCandidates(
       next.category,
       (categoryCounts.get(next.category) ?? 0) + 1,
     );
-    sourceCounts.set(
-      next.sourceId,
-      (sourceCounts.get(next.sourceId) ?? 0) + 1,
-    );
+    sourceCounts.set(next.sourceId, (sourceCounts.get(next.sourceId) ?? 0) + 1);
   }
 
   return selected;

@@ -61,14 +61,18 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         </section>
 
         <section className="mt-12">
-          <h2 className="text-2xl font-semibold tracking-tight">Why it matters</h2>
+          <h2 className="text-2xl font-semibold tracking-tight">
+            Why it matters
+          </h2>
           <p className="mt-4 text-base leading-8 text-slate-300">
             {article.whyItMatters}
           </p>
         </section>
 
         <section className="mt-12">
-          <h2 className="text-2xl font-semibold tracking-tight">Key insights</h2>
+          <h2 className="text-2xl font-semibold tracking-tight">
+            Key insights
+          </h2>
           <div className="mt-6 space-y-8">
             {article.keyInsights.map((item, index) => (
               <div key={index}>
