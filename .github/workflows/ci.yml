@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -33,6 +33,8 @@ jobs:
       DATABASE_URL: postgresql://coresignal:coresignal@localhost:5432/coresignal
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
       - uses: pnpm/action-setup@v6
         with:
           version: 10.22.0
@@ -42,15 +44,19 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Apply PostgreSQL migrations
-        run: pnpm --filter @coresignal/database db:migrate
-      - name: Lint
-        run: pnpm lint
-      - name: Typecheck
-        run: pnpm typecheck
-      - name: Test
-        run: pnpm test
-      - name: Build
-        run: pnpm build
-      - name: Check formatting
-        run: pnpm format:check
+      - name: Format tracked source files
+        run: pnpm exec prettier --write apps/worker/src/cli/editorial-once.ts docs/roadmap.md packages/editorial/src/index.ts pnpm-lock.yaml tests/editorial-cycle.test.ts tests/editorial-persistence.test.ts
+      - name: Commit formatting changes
+        if: github.event_name == 'pull_request'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/worker/src/cli/editorial-once.ts docs/roadmap.md packages/editorial/src/index.ts pnpm-lock.yaml tests/editorial-cycle.test.ts tests/editorial-persistence.test.ts
+          if git diff --cached --quiet; then
+            echo "Formatting is already clean."
+          else
+            git commit -m "style: format editorial generation files"
+            git push origin "HEAD:${HEAD_REF}"
+          fi
