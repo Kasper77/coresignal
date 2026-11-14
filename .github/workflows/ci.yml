@@ -37,6 +37,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - name: Generate workspace lockfile and format initial changes
+        env:
+          HEAD_BRANCH: ${{ github.head_ref }}
         run: |
           pnpm install --no-frozen-lockfile
           pnpm format
@@ -45,7 +47,7 @@ jobs:
           git add -A
           if ! git diff --cached --quiet; then
             git commit -m "chore: update ingestion lockfile and formatting"
-            git push
+            git push origin "HEAD:refs/heads/${HEAD_BRANCH}"
           fi
       - name: Apply PostgreSQL migrations
         run: pnpm --filter @coresignal/database db:migrate
