@@ -14,7 +14,7 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 | M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Complete    | [PR #8](https://github.com/Kasper77/coresignal/pull/8)   |
 | M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | In progress | [PR #10](https://github.com/Kasper77/coresignal/pull/10) |
 
-**Current position:** M0–M5 are complete and merged into `main`. M6 is in progress; its first slice adds durable daily workflow orchestration. Completed milestones link to the pull request that delivered them.
+**Current position:** M0–M5 are complete and merged into `main`. M6 is in progress with durable daily orchestration and production container packaging. Completed milestones link to the pull request that delivered them.
 
 ## Milestone details
 
@@ -136,13 +136,20 @@ Search can start with PostgreSQL full-text search. Vector search is deferred unt
 
 Move from a working product slice to a dependable operated service.
 
-Implemented in the first M6 slice:
+Implemented in the first M6 slice · [Temporal orchestration: PR #10](https://github.com/Kasper77/coresignal/pull/10):
 
 - Add a Temporal daily pipeline workflow with separate ingestion, ranking, editorial generation, validation, and publication Activities.
 - Apply explicit Activity timeouts and bounded exponential retries while keeping business rules in the existing application services.
 - Add a long-running Temporal worker with database/Temporal startup checks, liveness/readiness endpoints, and graceful shutdown.
 - Add a workflow-start command and a Temporal Schedule command (default 06:00 UTC, 24-hour catch-up window, SKIP overlap policy).
 - Document Temporal runtime configuration and operator procedures.
+
+Implemented in the second M6 slice · [Container packaging: PR #11](https://github.com/Kasper77/coresignal/pull/11):
+
+- Add a production Next.js standalone web image and a separate non-root Temporal worker image.
+- Include web liveness/readiness endpoints; readiness verifies PostgreSQL connectivity.
+- Keep runtime credentials outside image layers and environment files out of Docker build contexts.
+- Add CI container builds for both images; they are built but not pushed to a registry.
 
 Remaining M6 scope:
 
