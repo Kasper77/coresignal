@@ -89,7 +89,7 @@ const draft: GeneratedEditorialContent = {
       action: 'Document clear ownership for recovery.',
       rationale:
         'Document clear ownership for critical service recovery and make recovery steps available to on-call engineers. The source links service ownership with a more predictable response.',
-      evidenceQuote: 'document clear ownership for',
+      evidenceQuote: 'defining service ownership and',
     },
   ],
   originalSource: {
