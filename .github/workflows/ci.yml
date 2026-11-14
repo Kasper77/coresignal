@@ -6,7 +6,7 @@ on:
   pull_request:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -21,12 +21,15 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
-      - name: Export generated lockfile
+      - name: Commit generated lockfile when missing
         run: |
-          echo "LOCKFILE_BASE64_BEGIN"
-          base64 -w0 pnpm-lock.yaml
-          echo
-          echo "LOCKFILE_BASE64_END"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pnpm-lock.yaml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: add generated pnpm lockfile"
+            git push
+          fi
       - name: Lint
         run: pnpm lint
       - name: Typecheck
