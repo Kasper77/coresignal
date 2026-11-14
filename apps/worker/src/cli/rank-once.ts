@@ -9,16 +9,12 @@ async function main(): Promise<void> {
   const { client, db } = createDatabase(databaseUrl);
   try {
     const logger = pino({ level: process.env.LOG_LEVEL ?? 'info' });
-    const result = await runRankingCycle(
-      createRankingRepository(db),
-      logger,
-      {
-        minimumScore: Number.parseInt(
-          process.env.RANKING_MINIMUM_SCORE ?? '45',
-          10,
-        ),
-      },
-    );
+    const result = await runRankingCycle(createRankingRepository(db), logger, {
+      minimumScore: Number.parseInt(
+        process.env.RANKING_MINIMUM_SCORE ?? '45',
+        10,
+      ),
+    });
 
     console.info(
       JSON.stringify(

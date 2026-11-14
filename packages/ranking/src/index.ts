@@ -51,59 +51,184 @@ export const DEFAULT_WEIGHTS: ScoringWeights = {
 
 export const CATEGORY_SIGNALS: Record<Category, string[]> = {
   'distributed-systems': [
-    'distributed', 'consensus', 'replication', 'partition', 'availability',
-    'consistency', 'latency', 'database', 'messaging', 'queue', 'streaming',
-    'kafka', 'cassandra', 'sharding', 'failover', 'microservice',
-    'microservices', 'scaling', 'resilience', 'reliability',
+    'distributed',
+    'consensus',
+    'replication',
+    'partition',
+    'availability',
+    'consistency',
+    'latency',
+    'database',
+    'messaging',
+    'queue',
+    'streaming',
+    'kafka',
+    'cassandra',
+    'sharding',
+    'failover',
+    'microservice',
+    'microservices',
+    'scaling',
+    'resilience',
+    'reliability',
   ],
   cybersecurity: [
-    'security', 'vulnerability', 'exploit', 'attack', 'threat', 'malware',
-    'ransomware', 'encryption', 'authentication', 'authorization', 'identity',
-    'credential', 'zero-day', 'zero day', 'breach', 'patch', 'cve-',
-    'supply chain', 'tls', 'cryptography',
+    'security',
+    'vulnerability',
+    'exploit',
+    'attack',
+    'threat',
+    'malware',
+    'ransomware',
+    'encryption',
+    'authentication',
+    'authorization',
+    'identity',
+    'credential',
+    'zero-day',
+    'zero day',
+    'breach',
+    'patch',
+    'cve-',
+    'supply chain',
+    'tls',
+    'cryptography',
   ],
   'software-architecture': [
-    'architecture', 'architectural', 'design', 'system design', 'api',
-    'interface', 'modular', 'monolith', 'microservice', 'microservices',
-    'event-driven', 'event driven', 'domain-driven', 'domain driven',
-    'refactor', 'design pattern', 'codebase', 'abstraction', 'service boundary',
+    'architecture',
+    'architectural',
+    'design',
+    'system design',
+    'api',
+    'interface',
+    'modular',
+    'monolith',
+    'microservice',
+    'microservices',
+    'event-driven',
+    'event driven',
+    'domain-driven',
+    'domain driven',
+    'refactor',
+    'design pattern',
+    'codebase',
+    'abstraction',
+    'service boundary',
   ],
 };
 
 const UNIVERSAL_ENGINEERING_SIGNALS = [
-  'software', 'engineering', 'production', 'system', 'developer', 'platform',
-  'infrastructure', 'performance', 'testing', 'deployment', 'observability',
+  'software',
+  'engineering',
+  'production',
+  'system',
+  'developer',
+  'platform',
+  'infrastructure',
+  'performance',
+  'testing',
+  'deployment',
+  'observability',
   'monitoring',
 ];
 
 const PRACTICAL_SIGNALS = [
-  'how to', 'step-by-step', 'step by step', 'guide', 'implement',
-  'implementation', 'migrate', 'migration', 'deploy', 'configure',
-  'configuration', 'benchmark', 'example', 'checklist', 'runbook',
-  'troubleshoot', 'debug', 'measure', 'compare', 'build', 'design',
-  'recommend', 'lessons learned',
+  'how to',
+  'step-by-step',
+  'step by step',
+  'guide',
+  'implement',
+  'implementation',
+  'migrate',
+  'migration',
+  'deploy',
+  'configure',
+  'configuration',
+  'benchmark',
+  'example',
+  'checklist',
+  'runbook',
+  'troubleshoot',
+  'debug',
+  'measure',
+  'compare',
+  'build',
+  'design',
+  'recommend',
+  'lessons learned',
 ];
 
 const NOVELTY_SIGNALS = [
-  'lessons learned', 'case study', 'postmortem', 'incident report',
-  'experiment', 'we built', 'what we learned', 'trade-off', 'tradeoff',
-  'unexpected', 'under the hood', 'internals', 'new approach', 'rethinking',
+  'lessons learned',
+  'case study',
+  'postmortem',
+  'incident report',
+  'experiment',
+  'we built',
+  'what we learned',
+  'trade-off',
+  'tradeoff',
+  'unexpected',
+  'under the hood',
+  'internals',
+  'new approach',
+  'rethinking',
   'at scale',
 ];
 
 const TECHNICAL_SIGNALS = [
-  'algorithm', 'architecture', 'consensus', 'protocol', 'transaction',
-  'concurrency', 'parallelism', 'throughput', 'latency', 'cache', 'index',
-  'partition', 'encryption', 'token', 'scheduler', 'kernel', 'runtime',
-  'compiler', 'database', 'replication', 'consistency', 'serialization',
-  'benchmark', 'kubernetes', 'container', 'tls', 'http', 'grpc', 'sql',
+  'algorithm',
+  'architecture',
+  'consensus',
+  'protocol',
+  'transaction',
+  'concurrency',
+  'parallelism',
+  'throughput',
+  'latency',
+  'cache',
+  'index',
+  'partition',
+  'encryption',
+  'token',
+  'scheduler',
+  'kernel',
+  'runtime',
+  'compiler',
+  'database',
+  'replication',
+  'consistency',
+  'serialization',
+  'benchmark',
+  'kubernetes',
+  'container',
+  'tls',
+  'http',
+  'grpc',
+  'sql',
 ];
 
 const IMPACT_SIGNALS = [
-  'production', 'outage', 'incident', 'breach', 'critical', 'enterprise',
-  'millions', 'billion', 'global', 'regulation', 'compliance', 'supply chain',
-  'customer impact', 'downtime', 'availability', 'reliability', 'cost',
-  'scale', 'scaling', 'resilience',
+  'production',
+  'outage',
+  'incident',
+  'breach',
+  'critical',
+  'enterprise',
+  'millions',
+  'billion',
+  'global',
+  'regulation',
+  'compliance',
+  'supply chain',
+  'customer impact',
+  'downtime',
+  'availability',
+  'reliability',
+  'cost',
+  'scale',
+  'scaling',
+  'resilience',
 ];
 
 function normalise(text: string): string {
@@ -124,12 +249,20 @@ function scoreFromSignals(
 }
 
 function calculateWeightedTotal(
-  dimensions: Omit<ArticleScore, 'category' | 'total' | 'scoringVersion' | 'rationale'>,
+  dimensions: Omit<
+    ArticleScore,
+    'category' | 'total' | 'scoringVersion' | 'rationale'
+  >,
   weights: ScoringWeights,
 ): number {
-  const totalWeight = Object.values(weights).reduce((sum, value) => sum + value, 0);
+  const totalWeight = Object.values(weights).reduce(
+    (sum, value) => sum + value,
+    0,
+  );
   if (totalWeight <= 0 || Object.values(weights).some((value) => value < 0)) {
-    throw new Error('Scoring weights must be non-negative and have a positive sum.');
+    throw new Error(
+      'Scoring weights must be non-negative and have a positive sum.',
+    );
   }
 
   const weighted =
@@ -184,7 +317,9 @@ export function scoreArticle(
       ...categorySignals.map((signal) => `Category signal: ${signal}`),
       ...universalSignals.map((signal) => `Engineering signal: ${signal}`),
     ],
-    practicalApplicability: practicalSignals.map((signal) => `Practical signal: ${signal}`),
+    practicalApplicability: practicalSignals.map(
+      (signal) => `Practical signal: ${signal}`,
+    ),
     novelty: [
       ...noveltySignals.map((signal) => `Novelty signal: ${signal}`),
       ...(hasQuantitativeEvidence ? ['Contains quantitative evidence'] : []),
@@ -192,7 +327,9 @@ export function scoreArticle(
     technicalDepth: [
       ...technicalSignals.map((signal) => `Technical signal: ${signal}`),
       ...(hasQuantitativeEvidence ? ['Contains quantitative evidence'] : []),
-      ...(hasCodeOrConfig ? ['Contains code or technology-specific detail'] : []),
+      ...(hasCodeOrConfig
+        ? ['Contains code or technology-specific detail']
+        : []),
     ],
     industryImpact: impactSignals.map((signal) => `Impact signal: ${signal}`),
   };
@@ -211,14 +348,17 @@ export function classifyCategory(
   sourceCategories: Category[],
 ): Category {
   const text = normalise([article.title, article.summary ?? ''].join(' '));
-  const candidates = (Object.keys(CATEGORY_SIGNALS) as Category[]).map((category) => ({
-    category,
-    matches: findSignals(text, CATEGORY_SIGNALS[category]).length,
-    sourcePrior: sourceCategories.includes(category) ? 0.25 : 0,
-  }));
-  candidates.sort((left, right) =>
-    right.matches + right.sourcePrior - (left.matches + left.sourcePrior) ||
-    left.category.localeCompare(right.category),
+  const candidates = (Object.keys(CATEGORY_SIGNALS) as Category[]).map(
+    (category) => ({
+      category,
+      matches: findSignals(text, CATEGORY_SIGNALS[category]).length,
+      sourcePrior: sourceCategories.includes(category) ? 0.25 : 0,
+    }),
+  );
+  candidates.sort(
+    (left, right) =>
+      right.matches + right.sourcePrior - (left.matches + left.sourcePrior) ||
+      left.category.localeCompare(right.category),
   );
   const winner = candidates[0];
   if (winner && winner.matches > 0) return winner.category;
@@ -230,7 +370,11 @@ export function rankArticle(
   weights: ScoringWeights = DEFAULT_WEIGHTS,
 ): RankedCandidate {
   const category = classifyCategory(article, article.categories);
-  return { ...article, id: article.id, score: scoreArticle(article, category, weights) };
+  return {
+    ...article,
+    id: article.id,
+    score: scoreArticle(article, category, weights),
+  };
 }
 
 export interface CandidateSelectionOptions {
@@ -261,8 +405,7 @@ export function selectCandidates(
     }
 
     const dateDifference =
-      (right.publishedAt?.getTime() ?? 0) -
-      (left.publishedAt?.getTime() ?? 0);
+      (right.publishedAt?.getTime() ?? 0) - (left.publishedAt?.getTime() ?? 0);
     if (dateDifference !== 0) return dateDifference;
 
     return left.canonicalUrl.localeCompare(right.canonicalUrl);

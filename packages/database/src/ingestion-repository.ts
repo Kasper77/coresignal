@@ -55,9 +55,7 @@ export function createIngestionRepository(db: Database) {
             rows.map((row) => row.canonicalUrl),
           ),
         );
-      const existingUrls = new Set(
-        existingRows.map((row) => row.canonicalUrl),
-      );
+      const existingUrls = new Set(existingRows.map((row) => row.canonicalUrl));
 
       const affected = await db
         .insert(rawArticles)

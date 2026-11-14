@@ -96,7 +96,10 @@ function readAuthor(entry: XmlRecord): string | undefined {
   return readText(author);
 }
 
-function readSummary(entry: XmlRecord, format: 'rss' | 'atom'): string | undefined {
+function readSummary(
+  entry: XmlRecord,
+  format: 'rss' | 'atom',
+): string | undefined {
   const raw =
     format === 'rss'
       ? (entry.encoded ?? entry.description ?? entry.content)

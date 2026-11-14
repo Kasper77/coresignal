@@ -1,11 +1,7 @@
 import { and, asc, desc, eq, gte, notInArray } from 'drizzle-orm';
 import type { ArticleScore } from '@coresignal/ranking';
 import type { createDatabase } from './client.js';
-import {
-  articleScores,
-  rawArticles,
-  sources,
-} from './schema.js';
+import { articleScores, rawArticles, sources } from './schema.js';
 
 type Database = ReturnType<typeof createDatabase>['db'];
 
