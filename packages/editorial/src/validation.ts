@@ -1,10 +1,11 @@
 import OpenAI from 'openai';
 import { z } from 'zod';
-import type { GeneratedEditorialContent } from '@coresignal/domain';
+import { categories, type GeneratedEditorialContent } from '@coresignal/domain';
 
 export const EDITORIAL_VALIDATION_PROMPT_VERSION = 'coresignal-validation-v1';
 
 const validationCodes = [
+  'INVALID_STRUCTURE',
   'UNSUPPORTED_CLAIM',
   'UNSUPPORTED_TAKEAWAY',
   'MISLEADING_CLAIM',
@@ -23,6 +24,49 @@ const validationSections = [
   'practicalTakeaway',
   'sourceAttribution',
 ] as const;
+
+const EditorialDraftShapeSchema = z
+  .object({
+    headline: z.string().trim().min(8).max(140),
+    category: z.enum(categories),
+    bigIdea: z.string().trim().min(30).max(1200),
+    whyItMatters: z.string().trim().min(50).max(1800),
+    keyInsights: z
+      .array(
+        z
+          .object({
+            insight: z.string().trim().min(15).max(300),
+            explanation: z.string().trim().min(30).max(700),
+            evidenceQuote: z.string().trim().min(10).max(300),
+          })
+          .strict(),
+      )
+      .length(3),
+    practicalTakeaways: z
+      .array(
+        z
+          .object({
+            action: z.string().trim().min(15).max(300),
+            rationale: z.string().trim().min(30).max(700),
+            evidenceQuote: z.string().trim().min(10).max(300),
+          })
+          .strict(),
+      )
+      .length(3),
+    originalSource: z
+      .object({
+        title: z.string().min(1),
+        publisher: z.string().min(1),
+        author: z.string().optional(),
+        url: z.string().url(),
+      })
+      .strict(),
+    wordCount: z.number().int().positive(),
+    readingTimeMinutes: z.number().int().positive(),
+    model: z.string().min(1),
+    promptVersion: z.string().min(1),
+  })
+  .strict();
 
 const EditorialValidationIssueSchema = z
   .object({
@@ -146,7 +190,20 @@ function normalizeEvidence(value: string): string {
 function deterministicIssues(
   input: EditorialValidationInput,
 ): EditorialValidationIssue[] {
-  const { draft } = input;
+  const draftResult = EditorialDraftShapeSchema.safeParse(input.draft);
+  if (!draftResult.success) {
+    return [
+      {
+        code: 'INVALID_STRUCTURE',
+        section: 'article',
+        itemIndex: 0,
+        message: `The persisted draft does not match the editorial content schema: ${draftResult.error.issues
+          .map((issue) => issue.message)
+          .join('; ')}`,
+      },
+    ];
+  }
+  const draft = draftResult.data;
   const reasons: EditorialValidationIssue[] = [];
   const add = (
     code: EditorialValidationIssue['code'],
