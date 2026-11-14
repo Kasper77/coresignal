@@ -13,7 +13,7 @@ async function main(): Promise<void> {
   if (!apiKey) throw new Error('OPENAI_API_KEY is required.');
 
   const model = process.env.OPENAI_MODEL ?? DEFAULT_EDITORIAL_MODEL;
-  const validatorModel = process.env.OPENAI_VALIDATION_MODEL ?? model;
+  const validatorModel = process.env.OPENAI_VALIDATION_MODEL || model;
   const limit = Number.parseInt(
     process.env.EDITORIAL_VALIDATION_BATCH_SIZE ?? '5',
     10,
