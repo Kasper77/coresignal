@@ -9,6 +9,7 @@ import {
 import { SCORING_VERSION } from '@coresignal/ranking';
 import pino from 'pino';
 import { runEditorialCycle } from '../editorial.js';
+import { runEditorialValidationCycle } from '../editorial-validation.js';
 
 async function main(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
@@ -20,9 +21,11 @@ async function main(): Promise<void> {
   const { client, db } = createDatabase(databaseUrl);
 
   try {
-    const result = await runEditorialCycle(
-      createEditorialRepository(db),
-      pino({ level: process.env.LOG_LEVEL ?? 'info' }),
+    const repository = createEditorialRepository(db);
+    const logger = pino({ level: process.env.LOG_LEVEL ?? 'info' });
+    const generation = await runEditorialCycle(
+      repository,
+      logger,
       {
         apiKey,
         model,
@@ -34,10 +37,23 @@ async function main(): Promise<void> {
       },
     );
 
+    const validation = await runEditorialValidationCycle(repository, logger, {
+      apiKey,
+      model,
+      validatorModel: process.env.OPENAI_VALIDATION_MODEL ?? model,
+      limit: Number.parseInt(
+        process.env.EDITORIAL_VALIDATION_BATCH_SIZE ??
+          process.env.EDITORIAL_BATCH_SIZE ??
+          '5',
+        10,
+      ),
+    });
+
     console.info(
       JSON.stringify(
         {
-          ...result,
+          generation,
+          validation,
           model,
           promptVersion: EDITORIAL_PROMPT_VERSION,
           scoringVersion: SCORING_VERSION,
