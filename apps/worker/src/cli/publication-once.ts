@@ -16,7 +16,9 @@ async function main(): Promise<void> {
       createPublicationRepository(db),
       logger,
       {
-        editionDate: process.env.EDITION_DATE,
+        ...(process.env.EDITION_DATE?.trim()
+          ? { editionDate: process.env.EDITION_DATE.trim() }
+          : {}),
         minimumScore: Number.parseInt(
           process.env.RANKING_MINIMUM_SCORE ?? '45',
           10,
