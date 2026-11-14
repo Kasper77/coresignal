@@ -31,6 +31,7 @@ export interface ArticleScore {
 }
 
 export interface RankingInput extends DiscoveredArticle {
+  id: string;
   sourceId: string;
   sourceName: string;
   categories: Category[];
