@@ -19,7 +19,7 @@ export const sources = pgTable('sources', {
   name: varchar('name', { length: 255 }).notNull(),
   url: text('url').notNull().unique(),
   feedUrl: text('feed_url'),
-  categories: categoryEnum('primary_category').array().notNull(),
+  categories: categoryEnum('categories').array().notNull(),
   enabled: boolean('enabled').notNull().default(true),
   pollingIntervalMinutes: integer('polling_interval_minutes').notNull().default(60),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
