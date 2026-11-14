@@ -3,14 +3,12 @@ import {
   DEFAULT_EDITORIAL_MODEL,
   EDITORIAL_VALIDATION_PROMPT_VERSION,
   EditorialGenerationError,
+  generateEditorialDraft,
   validateEditorialDraft,
+  type EditorialGenerationInput,
   type EditorialValidationInput,
   type EditorialValidationIssue,
   type EditorialValidationResult,
-} from '@coresignal/editorial';
-import {
-  generateEditorialDraft,
-  type EditorialGenerationInput,
 } from '@coresignal/editorial';
 import type { GeneratedEditorialContent } from '@coresignal/domain';
 import type { Logger } from 'pino';
@@ -92,8 +90,7 @@ function regenerationFailure(
     code: 'REGENERATION_FAILED',
     section: 'article',
     itemIndex: 0,
-    message:
-      `The single permitted regeneration attempt failed: ${error.message}`,
+    message: `The single permitted regeneration attempt failed: ${error.message}`,
   };
 }
 
