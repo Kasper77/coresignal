@@ -1,9 +1,11 @@
-import { and, desc, eq, gte, notInArray } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, notInArray } from 'drizzle-orm';
 import type { GeneratedEditorialContent } from '@coresignal/domain';
+import { SCORING_VERSION } from '@coresignal/ranking';
 import type { createDatabase } from './client.js';
 import {
   articleScores,
   editorialArticles,
+  editorialEvaluations,
   rawArticles,
   sources,
 } from './schema.js';
@@ -84,6 +86,126 @@ export function createEditorialRepository(db: Database) {
         });
 
       return saved ?? null;
+    },
+
+    async listDraftsPendingValidation(limit = 5) {
+      return db
+        .select({
+          editorialArticleId: editorialArticles.id,
+          rawArticleId: rawArticles.id,
+          title: rawArticles.title,
+          summary: rawArticles.feedSummary,
+          canonicalUrl: rawArticles.canonicalUrl,
+          author: rawArticles.author,
+          sourceName: sources.name,
+          score: articleScores.total,
+          headline: editorialArticles.headline,
+          category: editorialArticles.category,
+          bigIdea: editorialArticles.bigIdea,
+          whyItMatters: editorialArticles.whyItMatters,
+          keyInsights: editorialArticles.keyInsights,
+          practicalTakeaways: editorialArticles.practicalTakeaways,
+          originalSource: editorialArticles.originalSource,
+          wordCount: editorialArticles.wordCount,
+          readingTimeMinutes: editorialArticles.readingTimeMinutes,
+          model: editorialArticles.model,
+          promptVersion: editorialArticles.promptVersion,
+          validationAttempts: editorialArticles.validationAttempts,
+        })
+        .from(editorialArticles)
+        .innerJoin(
+          rawArticles,
+          eq(editorialArticles.rawArticleId, rawArticles.id),
+        )
+        .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
+        .innerJoin(
+          articleScores,
+          eq(articleScores.rawArticleId, rawArticles.id),
+        )
+        .where(
+          and(
+            eq(editorialArticles.status, 'draft'),
+            eq(articleScores.scoringVersion, SCORING_VERSION),
+          ),
+        )
+        .orderBy(asc(editorialArticles.createdAt))
+        .limit(limit);
+    },
+
+    async saveRetryDraft(input: {
+      editorialArticleId: string;
+      rawArticleId: string;
+      draft: GeneratedEditorialContent;
+      reasons: unknown;
+      validationPromptVersion: string;
+    }) {
+      return db.transaction(async (tx) => {
+        const [updated] = await tx
+          .update(editorialArticles)
+          .set({
+            headline: input.draft.headline,
+            category: input.draft.category,
+            bigIdea: input.draft.bigIdea,
+            whyItMatters: input.draft.whyItMatters,
+            keyInsights: input.draft.keyInsights,
+            practicalTakeaways: input.draft.practicalTakeaways,
+            originalSource: input.draft.originalSource,
+            wordCount: input.draft.wordCount,
+            readingTimeMinutes: input.draft.readingTimeMinutes,
+            model: input.draft.model,
+            promptVersion: input.draft.promptVersion,
+            validationAttempts: 1,
+          })
+          .where(
+            and(
+              eq(editorialArticles.id, input.editorialArticleId),
+              eq(editorialArticles.status, 'draft'),
+              eq(editorialArticles.validationAttempts, 0),
+            ),
+          )
+          .returning({ id: editorialArticles.id });
+
+        if (!updated) return false;
+
+        await tx.insert(editorialEvaluations).values({
+          rawArticleId: input.rawArticleId,
+          passed: false,
+          reasons: input.reasons,
+          promptVersion: input.validationPromptVersion,
+        });
+        return true;
+      });
+    },
+
+    async completeValidation(input: {
+      editorialArticleId: string;
+      rawArticleId: string;
+      passed: boolean;
+      reasons: unknown;
+      validationPromptVersion: string;
+    }) {
+      return db.transaction(async (tx) => {
+        const [updated] = await tx
+          .update(editorialArticles)
+          .set({ status: input.passed ? 'validated' : 'rejected' })
+          .where(
+            and(
+              eq(editorialArticles.id, input.editorialArticleId),
+              eq(editorialArticles.status, 'draft'),
+            ),
+          )
+          .returning({ id: editorialArticles.id });
+
+        if (!updated) return false;
+
+        await tx.insert(editorialEvaluations).values({
+          rawArticleId: input.rawArticleId,
+          passed: input.passed,
+          reasons: input.reasons,
+          promptVersion: input.validationPromptVersion,
+        });
+        return true;
+      });
     },
   };
 }

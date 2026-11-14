@@ -8,7 +8,10 @@ import {
 } from '../packages/database/src/index';
 import type { GeneratedEditorialContent } from '../packages/domain/src/index';
 import { SCORING_VERSION, scoreArticle } from '../packages/ranking/src/index';
-import { EDITORIAL_PROMPT_VERSION } from '../packages/editorial/src/index';
+import {
+  EDITORIAL_PROMPT_VERSION,
+  EDITORIAL_VALIDATION_PROMPT_VERSION,
+} from '../packages/editorial/src/index';
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -143,6 +146,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL editorial persistence', () => {
 
   afterAll(async () => {
     if (database && rawArticleId) {
+      await database.client`DELETE FROM editorial_evaluations WHERE raw_article_id = ${rawArticleId}`;
       await database.client`DELETE FROM editorial_articles WHERE raw_article_id = ${rawArticleId}`;
       await database.client`DELETE FROM article_scores WHERE raw_article_id = ${rawArticleId}`;
       await database.client`DELETE FROM raw_articles WHERE id = ${rawArticleId}`;
@@ -211,5 +215,89 @@ describe.skipIf(!databaseUrl)('PostgreSQL editorial persistence', () => {
       1000,
     );
     expect(afterSave.some((item) => item.id === rawArticleId)).toBe(false);
+
+    const pendingValidation = await editorial.listDraftsPendingValidation(10);
+    const pending = pendingValidation.find(
+      (item) => item.rawArticleId === rawArticleId,
+    );
+    expect(pending).toMatchObject({
+      editorialArticleId: firstSave?.id,
+      validationAttempts: 0,
+    });
+
+    const initialReasons = {
+      attempt: 1,
+      summary: 'A reviewer found a claim requiring correction.',
+      issues: [
+        {
+          code: 'UNSUPPORTED_CLAIM',
+          section: 'bigIdea',
+          itemIndex: 0,
+          message: 'The source does not support the causal statement.',
+        },
+      ],
+    };
+    const retrySaved = await editorial.saveRetryDraft({
+      editorialArticleId: firstSave!.id,
+      rawArticleId,
+      draft,
+      reasons: initialReasons,
+      validationPromptVersion: EDITORIAL_VALIDATION_PROMPT_VERSION,
+    });
+    expect(retrySaved).toBe(true);
+
+    const pendingAfterRetry = await editorial.listDraftsPendingValidation(10);
+    expect(
+      pendingAfterRetry.find((item) => item.rawArticleId === rawArticleId),
+    ).toMatchObject({ validationAttempts: 1 });
+
+    const completed = await editorial.completeValidation({
+      editorialArticleId: firstSave!.id,
+      rawArticleId,
+      passed: true,
+      reasons: {
+        attempt: 2,
+        summary: 'The revised draft passed validation.',
+        issues: [],
+      },
+      validationPromptVersion: EDITORIAL_VALIDATION_PROMPT_VERSION,
+    });
+    expect(completed).toBe(true);
+
+    const duplicateCompletion = await editorial.completeValidation({
+      editorialArticleId: firstSave!.id,
+      rawArticleId,
+      passed: true,
+      reasons: { attempt: 2, issues: [] },
+      validationPromptVersion: EDITORIAL_VALIDATION_PROMPT_VERSION,
+    });
+    expect(duplicateCompletion).toBe(false);
+
+    const finalState = await database.client`
+      SELECT status, validation_attempts
+      FROM editorial_articles
+      WHERE id = ${firstSave!.id}
+    `;
+    expect(finalState[0]).toMatchObject({
+      status: 'validated',
+      validation_attempts: 1,
+    });
+
+    const evaluations = await database.client`
+      SELECT passed, prompt_version
+      FROM editorial_evaluations
+      WHERE raw_article_id = ${rawArticleId}
+      ORDER BY evaluated_at ASC
+    `;
+    expect(evaluations).toHaveLength(2);
+    expect(evaluations[0]).toMatchObject({
+      passed: false,
+      prompt_version: EDITORIAL_VALIDATION_PROMPT_VERSION,
+    });
+    expect(evaluations[1]).toMatchObject({
+      passed: true,
+      prompt_version: EDITORIAL_VALIDATION_PROMPT_VERSION,
+    });
+    expect(await editorial.listDraftsPendingValidation(10)).toHaveLength(0);
   });
 });

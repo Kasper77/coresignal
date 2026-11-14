@@ -13,6 +13,7 @@
     "ingest:once": "dotenv -e .env -- pnpm --filter @coresignal/worker ingest:once",
     "rank:once": "dotenv -e .env -- pnpm --filter @coresignal/worker rank:once",
     "editorial:once": "dotenv -e .env -- pnpm --filter @coresignal/worker editorial:once",
+    "validate:once": "dotenv -e .env -- pnpm --filter @coresignal/worker validate:once",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",

@@ -16,6 +16,7 @@ export interface EditorialGenerationInput {
   score: number;
   summary: string;
   author?: string;
+  correctionFeedback?: string[];
 }
 
 const EditorialModelOutputSchema = z
@@ -271,6 +272,14 @@ export async function generateEditorialDraft(
     '<source_summary>',
     input.summary,
     '</source_summary>',
+    ...(input.correctionFeedback?.length
+      ? [
+          'An independent review of an earlier draft found the following issues. Correct them only where the source material supports the correction.',
+          '<review_feedback>',
+          input.correctionFeedback.map((item) => `- ${item}`).join('\n'),
+          '</review_feedback>',
+        ]
+      : []),
   ].join('\n\n');
 
   let response: unknown;
@@ -379,3 +388,5 @@ export async function generateEditorialDraft(
     promptVersion: EDITORIAL_PROMPT_VERSION,
   };
 }
+
+export * from './validation.js';

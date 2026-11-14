@@ -93,12 +93,22 @@ Generate editorial drafts for the highest-ranked eligible candidates:
 pnpm editorial:once
 ```
 
-Set `OPENAI_API_KEY` in `.env`; optionally set `OPENAI_MODEL` and
-`EDITORIAL_BATCH_SIZE`. Generation uses only publisher-provided feed summaries
-with at least 100 words, does not fetch full article pages, and skips summaries
-that are too short. Drafts are stored in PostgreSQL and are idempotent per
-article and prompt version. Evidence anchors are checked against the source
-summary; they are retained as provenance metadata and are not meant for display.
+Set `OPENAI_API_KEY` in `.env`; optionally set `OPENAI_MODEL`,
+`OPENAI_VALIDATION_MODEL`, and `EDITORIAL_BATCH_SIZE`. Generation uses only
+publisher-provided feed summaries with at least 100 words, does not fetch full
+article pages, and skips summaries that are too short. Drafts are stored in
+PostgreSQL and are idempotent per article and prompt version. Evidence anchors
+are checked against the source summary; they are retained as provenance
+metadata and are not meant for display.
+
+The editorial command then runs independent quality gates: deterministic checks
+for required sections, length, source attribution, duplicate content, and exact
+evidence anchors, followed by a separate model review of factual support and
+takeaway actionability. A failed draft gets at most one regeneration attempt.
+Only drafts that pass validation move to `validated`; failed drafts move to
+`rejected`. If the validator service is unavailable, the draft remains pending
+and cannot be published. Run `pnpm validate:once` to validate drafts generated
+before these quality gates were introduced.
 
 The ranker is a transparent baseline, not an AI assessment of the full article.
 Use [the ranking evaluation set](docs/ranking-evaluation.md) to review false
