@@ -80,6 +80,7 @@ export const editorialArticles = pgTable(
     promptVersion: varchar('prompt_version', { length: 64 }).notNull(),
     model: varchar('model', { length: 128 }).notNull(),
     status: editorialStatusEnum('status').notNull().default('draft'),
+    validationAttempts: integer('validation_attempts').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
