@@ -1,29 +1,72 @@
-import {
-  createDatabase,
-  createPublicationRepository,
-} from '@coresignal/database';
+import { and, asc, desc, eq, max } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
 import type {
-  PublishedArticle,
-  PublishedEdition,
-  PublicationRepository,
-} from '@coresignal/database';
+  Category,
+  EditorialKeyInsight,
+  EditorialPracticalTakeaway,
+  EditorialSource,
+} from '@coresignal/domain';
+import * as schema from '../../../../packages/database/src/schema';
 
-async function withRepository<T>(
-  action: (repository: PublicationRepository) => Promise<T>,
+const { editorialArticles, publications, rawArticles, sources } = schema;
+
+function createWebDatabase(connectionString: string) {
+  const client = postgres(connectionString, { prepare: false });
+  const db = drizzle(client, { schema });
+  return { client, db };
+}
+
+type Database = ReturnType<typeof createWebDatabase>['db'];
+
+export interface PublishedArticle {
+  id: string;
+  position: number;
+  headline: string;
+  category: Category;
+  bigIdea: string;
+  whyItMatters: string;
+  keyInsights: EditorialKeyInsight[];
+  practicalTakeaways: EditorialPracticalTakeaway[];
+  originalSource: EditorialSource;
+  wordCount: number;
+  readingTimeMinutes: number;
+  sourceName: string;
+  canonicalUrl: string;
+  editionDate: Date;
+  publishedAt: Date;
+}
+
+export interface PublishedEdition {
+  editionDate: Date;
+  articles: PublishedArticle[];
+}
+
+type PublishedArticleRow = Omit<
+  PublishedArticle,
+  'keyInsights' | 'practicalTakeaways' | 'originalSource'
+> & {
+  keyInsights: unknown;
+  practicalTakeaways: unknown;
+  originalSource: unknown;
+};
+
+async function withDatabase<T>(
+  action: (db: Database) => Promise<T>,
 ): Promise<T | null> {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) return null;
 
-  const { client, db } = createDatabase(databaseUrl);
+  const { client, db } = createWebDatabase(databaseUrl);
   try {
-    return await action(createPublicationRepository(db));
+    return await action(db);
   } finally {
     await client.end({ timeout: 5 });
   }
 }
 
 function parseEditionDate(value: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return null;
 
   const date = new Date(`${value}T00:00:00.000Z`);
   if (
@@ -36,8 +79,74 @@ function parseEditionDate(value: string): Date | null {
   return date;
 }
 
+function toPublishedArticle(row: PublishedArticleRow): PublishedArticle {
+  return {
+    ...row,
+    keyInsights: row.keyInsights as EditorialKeyInsight[],
+    practicalTakeaways:
+      row.practicalTakeaways as EditorialPracticalTakeaway[],
+    originalSource: row.originalSource as EditorialSource,
+  };
+}
+
+async function getEditionFromDatabase(
+  db: Database,
+  editionDate: Date,
+): Promise<PublishedEdition | null> {
+  const rows = await db
+    .select({
+      id: editorialArticles.id,
+      position: publications.position,
+      headline: editorialArticles.headline,
+      category: editorialArticles.category,
+      bigIdea: editorialArticles.bigIdea,
+      whyItMatters: editorialArticles.whyItMatters,
+      keyInsights: editorialArticles.keyInsights,
+      practicalTakeaways: editorialArticles.practicalTakeaways,
+      originalSource: editorialArticles.originalSource,
+      wordCount: editorialArticles.wordCount,
+      readingTimeMinutes: editorialArticles.readingTimeMinutes,
+      sourceName: sources.name,
+      canonicalUrl: rawArticles.canonicalUrl,
+      editionDate: publications.editionDate,
+      publishedAt: publications.publishedAt,
+    })
+    .from(publications)
+    .innerJoin(
+      editorialArticles,
+      eq(publications.editorialArticleId, editorialArticles.id),
+    )
+    .innerJoin(
+      rawArticles,
+      eq(editorialArticles.rawArticleId, rawArticles.id),
+    )
+    .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
+    .where(
+      and(
+        eq(publications.editionDate, editionDate),
+        eq(editorialArticles.status, 'published'),
+      ),
+    )
+    .orderBy(asc(publications.position));
+
+  if (rows.length === 0) return null;
+
+  return {
+    editionDate,
+    articles: rows.map((row) => toPublishedArticle(row)),
+  };
+}
+
 export async function getLatestEdition(): Promise<PublishedEdition | null> {
-  return withRepository((repository) => repository.getLatestEdition());
+  return withDatabase(async (db) => {
+    const [latest] = await db
+      .select({ editionDate: max(publications.editionDate) })
+      .from(publications);
+
+    return latest?.editionDate
+      ? getEditionFromDatabase(db, latest.editionDate)
+      : null;
+  });
 }
 
 export async function getEdition(
@@ -46,13 +155,22 @@ export async function getEdition(
   const editionDate = parseEditionDate(dateValue);
   if (!editionDate) return null;
 
-  return withRepository((repository) => repository.getEdition(editionDate));
+  return withDatabase((db) =>
+    getEditionFromDatabase(db, editionDate),
+  );
 }
 
 export async function getEditionDates(): Promise<Date[]> {
-  const dates = await withRepository((repository) =>
-    repository.listEditionDates(50),
-  );
+  const dates = await withDatabase(async (db) => {
+    const rows = await db
+      .selectDistinct({ editionDate: publications.editionDate })
+      .from(publications)
+      .orderBy(desc(publications.editionDate))
+      .limit(50);
+
+    return rows.map((row) => row.editionDate);
+  });
+
   return dates ?? [];
 }
 
@@ -63,5 +181,43 @@ export async function getPublishedArticle(
     return null;
   }
 
-  return withRepository((repository) => repository.getPublishedArticle(id));
+  return withDatabase(async (db) => {
+    const [row] = await db
+      .select({
+        id: editorialArticles.id,
+        position: publications.position,
+        headline: editorialArticles.headline,
+        category: editorialArticles.category,
+        bigIdea: editorialArticles.bigIdea,
+        whyItMatters: editorialArticles.whyItMatters,
+        keyInsights: editorialArticles.keyInsights,
+        practicalTakeaways: editorialArticles.practicalTakeaways,
+        originalSource: editorialArticles.originalSource,
+        wordCount: editorialArticles.wordCount,
+        readingTimeMinutes: editorialArticles.readingTimeMinutes,
+        sourceName: sources.name,
+        canonicalUrl: rawArticles.canonicalUrl,
+        editionDate: publications.editionDate,
+        publishedAt: publications.publishedAt,
+      })
+      .from(publications)
+      .innerJoin(
+        editorialArticles,
+        eq(publications.editorialArticleId, editorialArticles.id),
+      )
+      .innerJoin(
+        rawArticles,
+        eq(editorialArticles.rawArticleId, rawArticles.id),
+      )
+      .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
+      .where(
+        and(
+          eq(editorialArticles.id, id),
+          eq(editorialArticles.status, 'published'),
+        ),
+      )
+      .limit(1);
+
+    return row ? toPublishedArticle(row) : null;
+  });
 }
