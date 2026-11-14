@@ -22,7 +22,7 @@ const summary = [
 ].join(' ');
 
 function wordCount(value: string): number {
-  return value.trim().split(/\\s+/).filter(Boolean).length;
+  return value.trim().split(/\s+/).filter(Boolean).length;
 }
 
 const draftText = [
