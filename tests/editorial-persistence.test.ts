@@ -1,0 +1,215 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  createDatabase,
+  createEditorialRepository,
+  createIngestionRepository,
+  createRankingRepository,
+} from '../packages/database/src/index';
+import type { GeneratedEditorialContent } from '../packages/domain/src/index';
+import { SCORING_VERSION, scoreArticle } from '../packages/ranking/src/index';
+import { EDITORIAL_PROMPT_VERSION } from '../packages/editorial/src/index';
+
+const databaseUrl = process.env.DATABASE_URL;
+
+describe.skipIf(!databaseUrl)('PostgreSQL editorial persistence', () => {
+  const testId = randomUUID();
+  const sourceUrl = `https://editorial.integration.test/source/${testId}`;
+  const feedUrl = `https://editorial.integration.test/feed/${testId}.xml`;
+  const articleUrl = `https://editorial.integration.test/articles/${testId}`;
+  let database: ReturnType<typeof createDatabase> | undefined;
+  let sourceId: string | undefined;
+  let rawArticleId: string | undefined;
+
+  const summary = [
+    'Distributed systems need predictable recovery procedures when replication lag threatens availability. ',
+    'The engineering team measured recovery time during controlled failover exercises and recorded the operational lessons. ',
+    'A regional outage showed that delayed replication increased recovery time for customer-facing services. ',
+    'Engineers reduced the impact by monitoring replication lag, testing failover, and rehearsing recovery procedures. ',
+    'The review recommends measuring recovery time, defining service ownership, and documenting decisions after each incident. ',
+    'Teams should alert on sustained replication lag before it affects customer requests. ',
+    'They should test failover during maintenance windows and record the result for service owners. ',
+    'Clear recovery steps help the next on-call engineer act without guessing. ',
+    'The team also identified service dependencies that were missing from operational dashboards. ',
+    'A dependency map helped engineers find ownership gaps during the next game day exercise. ',
+    'The article describes the incident review, the operational changes, and the lessons from the exercise.',
+  ].join('');
+
+  const draft: Omit<GeneratedEditorialContent, 'model' | 'promptVersion'> & {
+    model: string;
+    promptVersion: string;
+  } = {
+    headline: 'Making recovery measurable before the next outage',
+    category: 'distributed-systems',
+    bigIdea:
+      'Recovery becomes predictable when teams measure it, rehearse it, and assign clear ownership before an incident occurs.',
+    whyItMatters:
+      'A system can operate normally for months and still recover poorly when a regional failure occurs. The source describes how a team used exercises, monitoring, and clearer operational ownership to reduce uncertainty. These practices give engineers concrete evidence about whether their recovery process works.',
+    keyInsights: [
+      {
+        insight: 'Recovery needs to be measured.',
+        explanation:
+          'The team recorded recovery time during failover exercises and used those results to identify operational weaknesses.',
+        evidenceQuote: 'measured recovery time during',
+      },
+      {
+        insight: 'Replication lag is an operational signal.',
+        explanation:
+          'Monitoring sustained lag gives engineers an opportunity to respond before customer requests are affected.',
+        evidenceQuote: 'monitoring replication lag testing',
+      },
+      {
+        insight: 'Ownership gaps make recovery harder.',
+        explanation:
+          'The dependency map exposed services without clear ownership during a game day exercise.',
+        evidenceQuote: 'dependency map helped engineers find',
+      },
+    ],
+    practicalTakeaways: [
+      {
+        action: 'Measure recovery time during failover exercises.',
+        rationale:
+          'The source describes how controlled exercises gave the team evidence about its ability to recover.',
+        evidenceQuote: 'measured recovery time during',
+      },
+      {
+        action: 'Alert on sustained replication lag.',
+        rationale:
+          'The team recommends identifying growing lag before it affects customer requests.',
+        evidenceQuote: 'alert on sustained replication lag',
+      },
+      {
+        action: 'Map service dependencies and assign owners.',
+        rationale:
+          'The dependency map helped the team identify missing ownership for critical services.',
+        evidenceQuote: 'dependency map helped engineers find',
+      },
+    ],
+    originalSource: {
+      title: 'Recovery lessons from a regional outage',
+      publisher: 'CoreSignal Editorial Integration Test',
+      url: articleUrl,
+    },
+    wordCount: 160,
+    readingTimeMinutes: 1,
+    model: 'test-model',
+    promptVersion: EDITORIAL_PROMPT_VERSION,
+  };
+
+  beforeAll(async () => {
+    if (!databaseUrl) throw new Error('DATABASE_URL is required.');
+
+    database = createDatabase(databaseUrl);
+    const ingestion = createIngestionRepository(database.db);
+    await ingestion.addSource({
+      name: 'CoreSignal editorial integration source',
+      url: sourceUrl,
+      feedUrl,
+      categories: ['distributed-systems'],
+    });
+
+    const sources = await ingestion.listEnabledSources();
+    sourceId = sources.find((source) => source.feedUrl === feedUrl)?.id;
+    if (!sourceId) throw new Error('Integration source was not created.');
+
+    await ingestion.saveArticles(sourceId, [
+      {
+        title: 'Measuring replication lag and recovery in distributed systems',
+        summary,
+        canonicalUrl: articleUrl,
+        contentFingerprint: testId,
+      },
+    ]);
+
+    const inserted = await database.client`
+      SELECT id FROM raw_articles WHERE canonical_url = ${articleUrl}
+    `;
+    rawArticleId = inserted[0]?.id as string | undefined;
+    if (!rawArticleId) throw new Error('Integration article was not inserted.');
+
+    const ranking = createRankingRepository(database.db);
+    await ranking.saveScore(
+      rawArticleId,
+      scoreArticle(
+        {
+          title:
+            'Measuring replication lag and recovery in distributed systems',
+          summary,
+        },
+        'distributed-systems',
+      ),
+    );
+  });
+
+  afterAll(async () => {
+    if (database && rawArticleId) {
+      await database.client`DELETE FROM editorial_articles WHERE raw_article_id = ${rawArticleId}`;
+      await database.client`DELETE FROM article_scores WHERE raw_article_id = ${rawArticleId}`;
+      await database.client`DELETE FROM raw_articles WHERE id = ${rawArticleId}`;
+    }
+    if (database && sourceId) {
+      await database.client`DELETE FROM sources WHERE id = ${sourceId}`;
+    }
+    await database?.client.end({ timeout: 5 });
+  });
+
+  it('retrieves a ranked article, persists one draft, and suppresses duplicate drafts', async () => {
+    if (!database || !rawArticleId) {
+      throw new Error('Integration test setup failed.');
+    }
+
+    const editorial = createEditorialRepository(database.db);
+    const candidates = await editorial.listCandidatesWithoutDraft(
+      EDITORIAL_PROMPT_VERSION,
+      SCORING_VERSION,
+      0,
+      1000,
+    );
+    const candidate = candidates.find((item) => item.id === rawArticleId);
+
+    expect(candidate).toMatchObject({
+      id: rawArticleId,
+      title: 'Measuring replication lag and recovery in distributed systems',
+      category: 'distributed-systems',
+    });
+    expect(candidate?.summary).toContain('replication lag');
+
+    const firstSave = await editorial.saveDraft({
+      ...draft,
+      rawArticleId,
+    });
+    const duplicateSave = await editorial.saveDraft({
+      ...draft,
+      rawArticleId,
+    });
+
+    expect(firstSave).toMatchObject({
+      rawArticleId,
+      status: 'draft',
+    });
+    expect(duplicateSave).toBeNull();
+
+    const stored = await database.client`
+      SELECT headline, status, prompt_version, model
+      FROM editorial_articles
+      WHERE raw_article_id = ${rawArticleId}
+        AND prompt_version = ${EDITORIAL_PROMPT_VERSION}
+    `;
+
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({
+      headline: draft.headline,
+      status: 'draft',
+      prompt_version: EDITORIAL_PROMPT_VERSION,
+      model: 'test-model',
+    });
+
+    const afterSave = await editorial.listCandidatesWithoutDraft(
+      EDITORIAL_PROMPT_VERSION,
+      SCORING_VERSION,
+      0,
+      1000,
+    );
+    expect(afterSave.some((item) => item.id === rawArticleId)).toBe(false);
+  });
+});

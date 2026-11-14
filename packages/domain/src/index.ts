@@ -31,19 +31,44 @@ export interface RawArticle extends DiscoveredArticle {
   discoveredAt: Date;
 }
 
-export interface EditorialArticle {
-  id: string;
+export interface EditorialKeyInsight {
+  insight: string;
+  explanation: string;
+  evidenceQuote: string;
+}
+
+export interface EditorialPracticalTakeaway {
+  action: string;
+  rationale: string;
+  evidenceQuote: string;
+}
+
+export interface EditorialSource {
+  title: string;
+  publisher: string;
+  author?: string;
+  url: string;
+}
+
+export interface GeneratedEditorialContent {
   headline: string;
   category: Category;
   bigIdea: string;
   whyItMatters: string;
-  keyInsights: { insight: string; explanation: string }[];
-  practicalTakeaways: { action: string; rationale: string }[];
-  originalSource: {
-    title: string;
-    author?: string;
-    url: string;
-  };
+  keyInsights: EditorialKeyInsight[];
+  practicalTakeaways: EditorialPracticalTakeaway[];
+  originalSource: EditorialSource;
   wordCount: number;
   readingTimeMinutes: number;
+  model: string;
+  promptVersion: string;
+}
+
+export type EditorialStatus = 'draft' | 'validated' | 'rejected' | 'published';
+
+export interface EditorialArticle extends GeneratedEditorialContent {
+  id: string;
+  rawArticleId: string;
+  status: EditorialStatus;
+  createdAt: Date;
 }
