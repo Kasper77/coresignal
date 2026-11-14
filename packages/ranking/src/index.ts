@@ -155,9 +155,11 @@ export function scoreArticle(
   const technicalSignals = findSignals(text, TECHNICAL_SIGNALS);
   const impactSignals = findSignals(text, IMPACT_SIGNALS);
   const hasQuantitativeEvidence =
-    /\b\d+(?:\\.\\d+)?\\s?(?:%|ms|s|seconds?|minutes?|hours?|x|gb|tb|rps|qps)\b/i.test(text);
+    /\b\d+(?:\.\d+)?\s?(?:%|ms|s|seconds?|minutes?|hours?|x|gb|tb|rps|qps)\b/i.test(
+      text,
+    );
   const hasCodeOrConfig =
-    /\\b(?:json|yaml|sql|typescript|python|go|rust|java)\b/i.test(text) ||
+    /\b(?:json|yaml|sql|typescript|python|go|rust|java)\b/i.test(text) ||
     text.includes(String.fromCharCode(96).repeat(3));
 
   const dimensions = {
