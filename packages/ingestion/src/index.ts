@@ -96,6 +96,33 @@ function readAuthor(entry: XmlRecord): string | undefined {
   return readText(author);
 }
 
+function readSummary(entry: XmlRecord, format: 'rss' | 'atom'): string | undefined {
+  const raw =
+    format === 'rss'
+      ? (entry.encoded ?? entry.description ?? entry.content)
+      : (entry.content ?? entry.summary);
+  const source = readText(raw);
+  if (!source) return undefined;
+
+  const plainText = source
+    .replace(/<(script|style|noscript)[^>]*>[\\s\\S]*?<\\/\\1>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&#(\\d+);/g, (_, value: string) =>
+      String.fromCodePoint(Number.parseInt(value, 10)),
+    )
+    .replace(/\\s+/g, ' ')
+    .trim()
+    .slice(0, 6000);
+
+  return plainText || undefined;
+}
+
 function readRssLink(entry: XmlRecord): string | undefined {
   const link = readText(entry.link);
   if (link) return link;
