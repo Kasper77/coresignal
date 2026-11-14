@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   validate:
@@ -33,25 +33,15 @@ jobs:
       DATABASE_URL: postgresql://coresignal:coresignal@localhost:5432/coresignal
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.head_ref }}
       - uses: pnpm/action-setup@v6
         with:
           version: 10.22.0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Resolve new workspace dependencies and format
-        run: |
-          pnpm install --no-frozen-lockfile
-          pnpm format
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pnpm-lock.yaml '**/*'
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: update ranking workspace lockfile and formatting"
-            git push
-          fi
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
       - name: Apply PostgreSQL migrations
         run: pnpm --filter @coresignal/database db:migrate
       - name: Lint
