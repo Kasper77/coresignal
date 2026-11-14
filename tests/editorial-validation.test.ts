@@ -125,154 +125,154 @@ describe('independent editorial validation', () => {
   it(
     'passes a source-grounded draft after an independent structured review',
     async () => {
-    const request = vi.fn().mockResolvedValue(
-      modelResponse({
-        passed: true,
-        summary: 'All material claims and takeaways are supported by the source.',
-        issues: [],
-      }),
-    );
+      const request = vi.fn().mockResolvedValue(
+        modelResponse({
+          passed: true,
+          summary: 'All material claims and takeaways are supported by the source.',
+          issues: [],
+        }),
+      );
 
-    const result = await validateEditorialDraft(input, { request });
+      const result = await validateEditorialDraft(input, { request });
 
-    expect(request).toHaveBeenCalledOnce();
-    expect(request.mock.calls[0]?.[0]).toMatchObject({
-      text: {
-        format: {
-          type: 'json_schema',
-          name: 'coresignal_editorial_validation',
-          strict: true,
+      expect(request).toHaveBeenCalledOnce();
+      expect(request.mock.calls[0]?.[0]).toMatchObject({
+        text: {
+          format: {
+            type: 'json_schema',
+            name: 'coresignal_editorial_validation',
+            strict: true,
+          },
         },
-      },
-    });
-    expect(result).toMatchObject({
-      passed: true,
-      reasons: [],
-    });
+      });
+      expect(result).toMatchObject({
+        passed: true,
+        reasons: [],
+      });
     },
   );
 
   it(
     'returns machine-readable issues when the independent reviewer rejects a draft',
     async () => {
-    const request = vi.fn().mockResolvedValue(
-      modelResponse({
-        passed: false,
-        summary: 'The article adds an unsupported recommendation.',
-        issues: [
-          {
-            code: 'UNSUPPORTED_TAKEAWAY',
-            section: 'practicalTakeaway',
-            itemIndex: 1,
-            message:
-              'The source does not recommend changing the replication topology.',
-          },
-        ],
-      }),
-    );
+      const request = vi.fn().mockResolvedValue(
+        modelResponse({
+          passed: false,
+          summary: 'The article adds an unsupported recommendation.',
+          issues: [
+            {
+              code: 'UNSUPPORTED_TAKEAWAY',
+              section: 'practicalTakeaway',
+              itemIndex: 1,
+              message:
+                'The source does not recommend changing the replication topology.',
+            },
+          ],
+        }),
+      );
 
-    const result = await validateEditorialDraft(input, { request });
+      const result = await validateEditorialDraft(input, { request });
 
-    expect(result.passed).toBe(false);
-    expect(result.reasons[0]).toMatchObject({
-      code: 'UNSUPPORTED_TAKEAWAY',
-      section: 'practicalTakeaway',
-      itemIndex: 1,
-    });
+      expect(result.passed).toBe(false);
+      expect(result.reasons[0]).toMatchObject({
+        code: 'UNSUPPORTED_TAKEAWAY',
+        section: 'practicalTakeaway',
+        itemIndex: 1,
+      });
     },
   );
 
   it(
     'rejects invalid provenance anchors before calling the model',
     async () => {
-    const request = vi.fn();
-    const invalid = {
-      ...input,
-      draft: {
-        ...draft,
-        keyInsights: draft.keyInsights.map((item, index) =>
-          index === 0
-            ? { ...item, evidenceQuote: 'invented supporting text' }
-            : item,
-        ),
-      },
-    };
+      const request = vi.fn();
+      const invalid = {
+        ...input,
+        draft: {
+          ...draft,
+          keyInsights: draft.keyInsights.map((item, index) =>
+            index === 0
+              ? { ...item, evidenceQuote: 'invented supporting text' }
+              : item,
+          ),
+        },
+      };
 
-    const result = await validateEditorialDraft(invalid, { request });
+      const result = await validateEditorialDraft(invalid, { request });
 
-    expect(result.passed).toBe(false);
-    expect(result.reasons).toContainEqual(
-      expect.objectContaining({
-        code: 'UNSUPPORTED_CLAIM',
-        section: 'keyInsight',
-      }),
-    );
-    expect(request).not.toHaveBeenCalled();
+      expect(result.passed).toBe(false);
+      expect(result.reasons).toContainEqual(
+        expect.objectContaining({
+          code: 'UNSUPPORTED_CLAIM',
+          section: 'keyInsight',
+        }),
+      );
+      expect(request).not.toHaveBeenCalled();
     },
   );
 
   it(
     'rejects mismatched source attribution deterministically',
     async () => {
-    const request = vi.fn();
-    const result = await validateEditorialDraft(
-      {
-        ...input,
-        draft: {
-          ...draft,
-          originalSource: {
-            ...draft.originalSource,
-            publisher: 'Different Publisher',
+      const request = vi.fn();
+      const result = await validateEditorialDraft(
+        {
+          ...input,
+          draft: {
+            ...draft,
+            originalSource: {
+              ...draft.originalSource,
+              publisher: 'Different Publisher',
+            },
           },
         },
-      },
-      { request },
-    );
+        { request },
+      );
 
-    expect(result.passed).toBe(false);
-    expect(result.reasons).toContainEqual(
-      expect.objectContaining({ section: 'sourceAttribution' }),
-    );
-    expect(request).not.toHaveBeenCalled();
+      expect(result.passed).toBe(false);
+      expect(result.reasons).toContainEqual(
+        expect.objectContaining({ section: 'sourceAttribution' }),
+      );
+      expect(request).not.toHaveBeenCalled();
     },
   );
 
   it(
     'fails closed when the validator output is malformed or contradictory',
     async () => {
-    await expect(
-      validateEditorialDraft(input, {
-        request: vi.fn().mockResolvedValue(
-          modelResponse({
-            passed: true,
-            summary: 'The draft has unsupported claims.',
-            issues: [
-              {
-                code: 'UNSUPPORTED_CLAIM',
-                section: 'bigIdea',
-                itemIndex: 0,
-                message: 'A claim is unsupported by the source.',
-              },
-            ],
-          }),
-        ),
-      }),
-    ).rejects.toBeInstanceOf(EditorialValidationError);
+      await expect(
+        validateEditorialDraft(input, {
+          request: vi.fn().mockResolvedValue(
+            modelResponse({
+              passed: true,
+              summary: 'The draft has unsupported claims.',
+              issues: [
+                {
+                  code: 'UNSUPPORTED_CLAIM',
+                  section: 'bigIdea',
+                  itemIndex: 0,
+                  message: 'A claim is unsupported by the source.',
+                },
+              ],
+            }),
+          ),
+        }),
+      ).rejects.toBeInstanceOf(EditorialValidationError);
     },
   );
 
   it(
     'does not call the model when source material is insufficient',
     async () => {
-    const request = vi.fn();
-    const result = await validateEditorialDraft(
-      { ...input, summary: 'A short source summary.' },
-      { request },
-    );
+      const request = vi.fn();
+      const result = await validateEditorialDraft(
+        { ...input, summary: 'A short source summary.' },
+        { request },
+      );
 
-    expect(result.passed).toBe(false);
-    expect(result.reasons[0]?.code).toBe('MISSING_CONTEXT');
-    expect(request).not.toHaveBeenCalled();
+      expect(result.passed).toBe(false);
+      expect(result.reasons[0]?.code).toBe('MISSING_CONTEXT');
+      expect(request).not.toHaveBeenCalled();
     },
   );
 });
