@@ -40,6 +40,7 @@ pnpm worker:dev
 ```
 
 The worker exposes:
+
 - `GET /healthz` — process liveness
 - `GET /readyz` — readiness, returns HTTP 503 until the first database-backed ingestion cycle succeeds
 
