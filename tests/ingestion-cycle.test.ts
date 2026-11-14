@@ -82,4 +82,18 @@ describe('RSS ingestion cycle', () => {
       runIngestionCycle(repository, createLogger()),
     ).rejects.toThrow('Database unavailable');
   });
+
+  it('fails the cycle when persistence fails', async () => {
+    const repository = {
+      listEnabledSources: vi.fn().mockResolvedValue([
+        { id: 'source-1', name: 'Example', feedUrl: 'https://example.com/feed.xml' },
+      ]),
+      saveArticles: vi.fn().mockRejectedValue(new Error('Insert failed')),
+    } as unknown as IngestionRepository;
+    const fetchFeed = vi.fn().mockResolvedValue([article]);
+
+    await expect(
+      runIngestionCycle(repository, createLogger(), fetchFeed),
+    ).rejects.toThrow('Insert failed');
+  });
 });
