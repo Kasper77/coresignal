@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gte, notInArray } from 'drizzle-orm';
 import type { GeneratedEditorialContent } from '@coresignal/domain';
+import { SCORING_VERSION } from '@coresignal/ranking';
 import type { createDatabase } from './client.js';
 import {
   articleScores,
@@ -115,7 +116,12 @@ export function createEditorialRepository(db: Database) {
         .innerJoin(rawArticles, eq(editorialArticles.rawArticleId, rawArticles.id))
         .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
         .innerJoin(articleScores, eq(articleScores.rawArticleId, rawArticles.id))
-        .where(eq(editorialArticles.status, 'draft'))
+        .where(
+          and(
+            eq(editorialArticles.status, 'draft'),
+            eq(articleScores.scoringVersion, SCORING_VERSION),
+          ),
+        )
         .orderBy(asc(editorialArticles.createdAt))
         .limit(limit);
     },
