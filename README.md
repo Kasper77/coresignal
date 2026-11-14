@@ -110,6 +110,21 @@ Only drafts that pass validation move to `validated`; failed drafts move to
 and cannot be published. Run `pnpm validate:once` to validate drafts generated
 before these quality gates were introduced.
 
+Publish a daily edition from validated drafts:
+
+```bash
+pnpm publish:once
+```
+
+The command selects at most five validated articles above `RANKING_MINIMUM_SCORE`,
+balances categories and publishers where possible, and is idempotent for an edition
+date. Set `EDITION_DATE=YYYY-MM-DD` to publish or inspect a specific UTC date;
+otherwise the current UTC date is used. Only validated drafts are eligible.
+
+The public site reads published editions from PostgreSQL. It provides the latest
+edition at `/`, an archive at `/archive`, dated editions at `/editions/YYYY-MM-DD`,
+and individual articles at `/articles/{id}`.
+
 The ranker is a transparent baseline, not an AI assessment of the full article.
 Use [the ranking evaluation set](docs/ranking-evaluation.md) to review false
 positives and false negatives before relying on it for editorial decisions.
