@@ -20,6 +20,7 @@ export interface DiscoveredArticle {
   title: string;
   canonicalUrl: string;
   contentFingerprint: string;
+  summary?: string;
   author?: string;
   publishedAt?: Date;
 }
