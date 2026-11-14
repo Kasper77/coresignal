@@ -14,14 +14,14 @@ Business rules remain in the application services. Temporal stores workflow hist
 
 Set the following environment variables on both the Temporal worker and the workflow client:
 
-| Variable | Required | Default / purpose |
-| --- | --- | --- |
-| `TEMPORAL_ADDRESS` | Yes | Temporal gRPC endpoint, including port |
-| `TEMPORAL_NAMESPACE` | Yes | Temporal namespace |
-| `TEMPORAL_API_KEY` | Temporal Cloud | API key; TLS is enabled automatically when supplied |
-| `TEMPORAL_TASK_QUEUE` | No | `coresignal-daily` |
-| `TEMPORAL_SCHEDULE_ID` | No | `coresignal-daily-edition` |
-| `TEMPORAL_DAILY_CRON` | No | `0 6 * * *` (06:00 UTC daily) |
+| Variable               | Required       | Default / purpose                                   |
+| ---------------------- | -------------- | --------------------------------------------------- |
+| `TEMPORAL_ADDRESS`     | Yes            | Temporal gRPC endpoint, including port              |
+| `TEMPORAL_NAMESPACE`   | Yes            | Temporal namespace                                  |
+| `TEMPORAL_API_KEY`     | Temporal Cloud | API key; TLS is enabled automatically when supplied |
+| `TEMPORAL_TASK_QUEUE`  | No             | `coresignal-daily`                                  |
+| `TEMPORAL_SCHEDULE_ID` | No             | `coresignal-daily-edition`                          |
+| `TEMPORAL_DAILY_CRON`  | No             | `0 6 * * *` (06:00 UTC daily)                       |
 
 The worker also requires `DATABASE_URL` and `OPENAI_API_KEY`. It reads the same model, ranking-threshold, and batch-size settings as the one-off commands. Store production credentials in Secret Manager; do not put them in source control or workflow arguments.
 

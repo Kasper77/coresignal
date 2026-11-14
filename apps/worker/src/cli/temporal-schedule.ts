@@ -1,8 +1,4 @@
-import {
-  Client,
-  Connection,
-  ScheduleOverlapPolicy,
-} from '@temporalio/client';
+import { Client, Connection, ScheduleOverlapPolicy } from '@temporalio/client';
 import pino from 'pino';
 import {
   readTemporalConfig,
@@ -13,8 +9,7 @@ async function main(): Promise<void> {
   const config = readTemporalConfig();
   const scheduleId =
     process.env.TEMPORAL_SCHEDULE_ID?.trim() || 'coresignal-daily-edition';
-  const cronExpression =
-    process.env.TEMPORAL_DAILY_CRON?.trim() || '0 6 * * *';
+  const cronExpression = process.env.TEMPORAL_DAILY_CRON?.trim() || '0 6 * * *';
 
   if (!cronExpression) {
     throw new Error('TEMPORAL_DAILY_CRON must not be empty.');

@@ -1,12 +1,14 @@
 import { Client, Connection } from '@temporalio/client';
 import { parseEditionDate } from '../publication.js';
-import { readTemporalConfig, temporalConnectionOptions } from '../temporal/config.js';
+import {
+  readTemporalConfig,
+  temporalConnectionOptions,
+} from '../temporal/config.js';
 
 async function main(): Promise<void> {
   const config = readTemporalConfig();
   const editionDate = parseEditionDate(
-    process.env.EDITION_DATE?.trim() ||
-      new Date().toISOString().slice(0, 10),
+    process.env.EDITION_DATE?.trim() || new Date().toISOString().slice(0, 10),
   )
     .toISOString()
     .slice(0, 10);

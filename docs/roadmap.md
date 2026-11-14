@@ -4,14 +4,14 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 
 ## Current status
 
-| Milestone                                         | Scope                                                                             | Status   | Implementation                                         |
-| ------------------------------------------------- | --------------------------------------------------------------------------------- | -------- | ------------------------------------------------------ |
-| M0 — Engineering foundation                       | TypeScript monorepo, web and worker skeletons, PostgreSQL, shared domain, CI      | Complete | [PR #1](https://github.com/Kasper77/coresignal/pull/1) |
-| M1 — RSS ingestion                                | RSS/Atom discovery, parsing, normalisation, deduplication, PostgreSQL persistence | Complete | [PR #2](https://github.com/Kasper77/coresignal/pull/2) |
-| M2 — Article intelligence                         | Relevance scoring, ranking, candidate selection                                   | Complete | [PR #4](https://github.com/Kasper77/coresignal/pull/4) |
-| M3 — Editorial generation                         | Structured engineering drafts with source-backed evidence and persistence         | Complete | [PR #5](https://github.com/Kasper77/coresignal/pull/5) |
-| M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Complete | [PR #7](https://github.com/Kasper77/coresignal/pull/7) |
-| M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Complete | [PR #8](https://github.com/Kasper77/coresignal/pull/8) |
+| Milestone                                         | Scope                                                                             | Status      | Implementation                                           |
+| ------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- | -------------------------------------------------------- |
+| M0 — Engineering foundation                       | TypeScript monorepo, web and worker skeletons, PostgreSQL, shared domain, CI      | Complete    | [PR #1](https://github.com/Kasper77/coresignal/pull/1)   |
+| M1 — RSS ingestion                                | RSS/Atom discovery, parsing, normalisation, deduplication, PostgreSQL persistence | Complete    | [PR #2](https://github.com/Kasper77/coresignal/pull/2)   |
+| M2 — Article intelligence                         | Relevance scoring, ranking, candidate selection                                   | Complete    | [PR #4](https://github.com/Kasper77/coresignal/pull/4)   |
+| M3 — Editorial generation                         | Structured engineering drafts with source-backed evidence and persistence         | Complete    | [PR #5](https://github.com/Kasper77/coresignal/pull/5)   |
+| M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Complete    | [PR #7](https://github.com/Kasper77/coresignal/pull/7)   |
+| M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Complete    | [PR #8](https://github.com/Kasper77/coresignal/pull/8)   |
 | M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | In progress | [PR #10](https://github.com/Kasper77/coresignal/pull/10) |
 
 **Current position:** M0–M5 are complete and merged into `main`. M6 is in progress; its first slice adds durable daily workflow orchestration. Completed milestones link to the pull request that delivered them.

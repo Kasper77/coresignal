@@ -8,9 +8,7 @@ import {
   createPublicationRepository,
   createRankingRepository,
 } from '@coresignal/database';
-import {
-  DEFAULT_EDITORIAL_MODEL,
-} from '@coresignal/editorial';
+import { DEFAULT_EDITORIAL_MODEL } from '@coresignal/editorial';
 import pino from 'pino';
 import { NativeConnection, Worker } from '@temporalio/worker';
 import { createDailyPipelineActivities } from '../temporal/activities.js';
@@ -146,7 +144,10 @@ async function main(): Promise<void> {
       throw new Error('Temporal worker stopped unexpectedly.');
     }
 
-    logger.info({ signal: outcome.signal }, 'Temporal worker shutdown requested');
+    logger.info(
+      { signal: outcome.signal },
+      'Temporal worker shutdown requested',
+    );
   } catch (error) {
     logger.fatal({ err: error }, 'Temporal worker failed');
     process.exitCode = 1;
