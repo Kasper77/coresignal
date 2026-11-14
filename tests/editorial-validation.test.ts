@@ -128,7 +128,8 @@ describe('independent editorial validation', () => {
       const request = vi.fn().mockResolvedValue(
         modelResponse({
           passed: true,
-          summary: 'All material claims and takeaways are supported by the source.',
+          summary:
+            'All material claims and takeaways are supported by the source.',
           issues: [],
         }),
       );
