@@ -57,9 +57,9 @@ jobs:
         run: |
           pnpm exec prettier --write \
             pnpm-lock.yaml README.md package.json \
-            apps/web/Dockerfile apps/web/next.config.ts \
+            apps/web/next.config.ts \
             apps/web/src/app/healthz/route.ts apps/web/src/app/readyz/route.ts \
-            apps/web/src/lib/publication.ts apps/worker/Dockerfile \
+            apps/web/src/lib/publication.ts \
             apps/worker/package.json docs/architecture.md docs/operations-temporal.md \
             docs/roadmap.md tests/web-readiness.test.ts
       - name: Commit generated lockfile and formatting
