@@ -1,0 +1,83 @@
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
+import { categories } from '@coresignal/domain';
+
+export const categoryEnum = pgEnum('category', categories);
+
+export const sources = pgTable('sources', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  name: varchar('name', { length: 255 }).notNull(),
+  url: text('url').notNull().unique(),
+  feedUrl: text('feed_url'),
+  categories: categoryEnum('primary_category').array().notNull(),
+  enabled: boolean('enabled').notNull().default(true),
+  pollingIntervalMinutes: integer('polling_interval_minutes').notNull().default(60),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const rawArticles = pgTable('raw_articles', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  sourceId: uuid('source_id').notNull().references(() => sources.id),
+  canonicalUrl: text('canonical_url').notNull().unique(),
+  title: text('title').notNull(),
+  author: text('author'),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+  discoveredAt: timestamp('discovered_at', { withTimezone: true }).notNull().defaultNow(),
+  contentFingerprint: varchar('content_fingerprint', { length: 128 }).notNull(),
+}, (table) => [index('raw_articles_source_id_idx').on(table.sourceId)]);
+
+export const editorialArticles = pgTable('editorial_articles', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  rawArticleId: uuid('raw_article_id').notNull().references(() => rawArticles.id),
+  headline: text('headline').notNull(),
+  category: categoryEnum('category').notNull(),
+  bigIdea: text('big_idea').notNull(),
+  whyItMatters: text('why_it_matters').notNull(),
+  keyInsights: jsonb('key_insights').notNull(),
+  practicalTakeaways: jsonb('practical_takeaways').notNull(),
+  originalSource: jsonb('original_source').notNull(),
+  wordCount: integer('word_count').notNull(),
+  readingTimeMinutes: integer('reading_time_minutes').notNull(),
+  promptVersion: varchar('prompt_version', { length: 64 }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const articleScores = pgTable('article_scores', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  rawArticleId: uuid('raw_article_id').notNull().references(() => rawArticles.id),
+  relevance: integer('relevance').notNull(),
+  practicalApplicability: integer('practical_applicability').notNull(),
+  novelty: integer('novelty').notNull(),
+  technicalDepth: integer('technical_depth').notNull(),
+  industryImpact: integer('industry_impact').notNull(),
+  total: integer('total').notNull(),
+  evaluatedAt: timestamp('evaluated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const publications = pgTable('publications', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  editorialArticleId: uuid('editorial_article_id').notNull().unique().references(() => editorialArticles.id),
+  editionDate: timestamp('edition_date', { withTimezone: true }).notNull(),
+  position: integer('position').notNull(),
+  publishedAt: timestamp('published_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const editorialEvaluations = pgTable('editorial_evaluations', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  rawArticleId: uuid('raw_article_id').notNull().references(() => rawArticles.id),
+  passed: boolean('passed').notNull(),
+  reasons: jsonb('reasons').notNull(),
+  promptVersion: varchar('prompt_version', { length: 64 }).notNull(),
+  evaluatedAt: timestamp('evaluated_at', { withTimezone: true }).notNull().defaultNow(),
+});
