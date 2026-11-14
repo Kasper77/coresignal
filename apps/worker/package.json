@@ -9,6 +9,7 @@
     "source:add": "tsx src/cli/add-source.ts",
     "rank:once": "tsx src/cli/rank-once.ts",
     "editorial:once": "tsx src/cli/editorial-once.ts",
+    "validate:once": "tsx src/cli/validate-once.ts",
     "build": "tsc --noEmit",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit"
