@@ -44,6 +44,10 @@ The publication worker selects only editorial articles in the `validated` state 
 
 The public Next.js application reads only rows whose editorial status is `published`. The home page shows the latest edition; dated edition pages and an archive provide navigation; individual article pages display the editorial content and original-source attribution. The original publisher remains the authoritative source.
 
+## Container runtime
+
+The web app is packaged using Next.js standalone output, with the monorepo root included in output file tracing for shared workspace code. The Temporal worker is packaged separately and runs the TypeScript entry point through the production-installed `tsx` runtime. Both images target Node.js 24 on Debian slim, run without root privileges in the final runtime, listen on port 8080, and expose liveness/readiness endpoints. CI builds both images without publishing or deploying them.
+
 ## Workflow boundaries
 
 1. **Ingestion:** discover enabled sources, fetch permitted feeds, normalize items, fingerprint/deduplicate, persist.

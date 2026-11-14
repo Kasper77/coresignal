@@ -54,3 +54,12 @@ jobs:
         run: pnpm build
       - name: Check formatting
         run: pnpm format:check
+  container-build:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build public web image
+        run: docker build --file apps/web/Dockerfile --tag coresignal-web:${GITHUB_SHA} .
+      - name: Build Temporal worker image
+        run: docker build --file apps/worker/Dockerfile --tag coresignal-worker:${GITHUB_SHA} .

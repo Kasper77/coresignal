@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, max } from 'drizzle-orm';
+import { and, asc, desc, eq, max, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import type {
@@ -53,8 +53,8 @@ type PublishedArticleRow = Omit<
 
 async function withDatabase<T>(
   action: (db: Database) => Promise<T>,
+  databaseUrl: string | undefined = process.env.DATABASE_URL,
 ): Promise<T | null> {
-  const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) return null;
 
   const { client, db } = createWebDatabase(databaseUrl);
@@ -62,6 +62,22 @@ async function withDatabase<T>(
     return await action(db);
   } finally {
     await client.end({ timeout: 5 });
+  }
+}
+
+export async function isDatabaseReady(
+  databaseUrl: string | undefined = process.env.DATABASE_URL,
+): Promise<boolean> {
+  if (!databaseUrl) return false;
+
+  try {
+    const result = await withDatabase(async (db) => {
+      await db.execute(sql`select 1`);
+      return true;
+    }, databaseUrl);
+    return result === true;
+  } catch {
+    return false;
   }
 }
 
