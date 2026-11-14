@@ -100,7 +100,10 @@ export function createRankingRepository(db: Database) {
           evaluatedAt: articleScores.evaluatedAt,
         })
         .from(articleScores)
-        .innerJoin(rawArticles, eq(articleScores.rawArticleId, rawArticles.id))
+        .innerJoin(
+          rawArticles,
+          eq(articleScores.rawArticleId, rawArticles.id),
+        )
         .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
         .where(
           and(
