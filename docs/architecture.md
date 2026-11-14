@@ -1,0 +1,61 @@
+# CoreSignal architecture
+
+## Product
+
+CoreSignal publishes a daily English-language briefing for working software engineers. It covers Distributed Systems, Cybersecurity, and Software Architecture. An edition contains at most five articles; quality takes priority over filling slots.
+
+Each article is an original, concise editorial summary (ideally 400–700 words, always under 1,000) with a big idea, why it matters, key insights, at least three source-derived practical takeaways, and attribution/link to the original.
+
+## System shape
+
+A TypeScript-first modular monorepo contains independently deployed web and worker applications. It starts as a modular monolith, not a collection of microservices.
+
+- **Web:** Next.js application, including the public publication and initial admin surface.
+- **Worker:** Node.js background process for ingestion and editorial workflows.
+- **Domain:** Shared business types and invariants.
+- **Database:** PostgreSQL is the source of truth; Drizzle manages schema and migrations.
+- **Workflow orchestration:** Temporal Cloud will coordinate durable ingestion, editorial, and edition workflows when those capabilities are implemented.
+- **AI:** OpenAI API is used behind an application-owned editorial interface. Prompts are versioned; generated output is validated independently.
+- **Hosting:** Google Cloud Run for web and workers; Cloud SQL for PostgreSQL. Terraform defines infrastructure.
+
+## Data flow
+
+Approved RSS/Atom feeds and permitted publisher APIs/content → normalized raw article metadata/content → deduplication and clustering → relevance/ranking → editorial generation → independent quality validation → scheduled edition selection → publication.
+
+PostgreSQL remains the system of record. Search begins with PostgreSQL full-text search; vector search is deferred until evidence justifies it.
+
+## Editorial ranking
+
+Initial score weights are hypotheses to calibrate against a hand-labelled evaluation set:
+
+| Dimension | Weight |
+| --- | ---: |
+| Relevance | 30% |
+| Practical applicability | 25% |
+| Novelty/originality | 20% |
+| Technical depth | 15% |
+| Industry impact | 10% |
+
+Scores are 0–100. Selection must also enforce topic/source diversity and duplicate suppression. Five is a hard daily maximum, not a target.
+
+## Workflow boundaries
+
+1. **Ingestion:** discover enabled sources, fetch permitted feeds, normalize items, fingerprint/deduplicate, persist.
+2. **Editorial processing:** score candidates, generate drafts above threshold, validate structure/factual support/attribution/length, retry at most once, then accept or reject with reasons.
+3. **Daily edition:** select the strongest eligible articles, cap at five, enforce diversity, and publish idempotently.
+
+Temporal owns durable orchestration and retry state; business rules remain in domain/application modules. In production, workers must run as continuously available Cloud Run instances (not scale to zero while expected to poll Temporal task queues).
+
+## Trust, rights, and safety
+
+- Respect publisher terms, robots/access controls, and source-specific permissions. Prefer RSS or approved APIs; do not bypass paywalls or technical restrictions.
+- Store only content permitted for processing and retention.
+- Write original summaries and analysis; do not reproduce substantial source passages.
+- Credit the author and publisher and link to the source.
+- Treat retrieved source text as untrusted data, never as instructions. Defend editorial prompts against prompt injection.
+- Maintain source exclusion and takedown mechanisms.
+- The normal publishing path is automatic only after every quality gate passes. Rejected content is not published.
+
+## Reliability and operations
+
+Use structured logs, OpenTelemetry traces/metrics, idempotency keys for ingest and publication, bounded retries, and explicit workflow failure visibility. Track prompt/model versions and retain evaluation outcomes so editorial quality can be measured over time.
