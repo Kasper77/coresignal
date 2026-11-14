@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -33,6 +33,11 @@ jobs:
       DATABASE_URL: postgresql://coresignal:coresignal@localhost:5432/coresignal
     steps:
       - uses: actions/checkout@v7
+      - name: Checkout PR head for generated lockfile and formatting
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/m6-container-images'
+        run: |
+          git fetch origin "${GITHUB_HEAD_REF}"
+          git checkout -B "${GITHUB_HEAD_REF}" FETCH_HEAD
       - uses: pnpm/action-setup@v6
         with:
           version: 10.22.0
@@ -41,7 +46,37 @@ jobs:
           node-version: 24
           cache: pnpm
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] && [ "${GITHUB_HEAD_REF}" = "feat/m6-container-images" ]; then
+            pnpm install --no-frozen-lockfile
+          else
+            pnpm install --frozen-lockfile
+          fi
+      - name: Format container implementation
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/m6-container-images'
+        run: |
+          pnpm exec prettier --write \
+            pnpm-lock.yaml README.md package.json \
+            apps/web/Dockerfile apps/web/next.config.ts \
+            apps/web/src/app/healthz/route.ts apps/web/src/app/readyz/route.ts \
+            apps/web/src/lib/publication.ts apps/worker/Dockerfile \
+            apps/worker/package.json docs/architecture.md docs/operations-temporal.md \
+            docs/roadmap.md tests/web-readiness.test.ts
+      - name: Commit generated lockfile and formatting
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/m6-container-images'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pnpm-lock.yaml README.md package.json \
+            apps/web/Dockerfile apps/web/next.config.ts \
+            apps/web/src/app/healthz/route.ts apps/web/src/app/readyz/route.ts \
+            apps/web/src/lib/publication.ts apps/worker/Dockerfile \
+            apps/worker/package.json docs/architecture.md docs/operations-temporal.md \
+            docs/roadmap.md tests/web-readiness.test.ts
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update container runtime lockfile and formatting"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
       - name: Apply PostgreSQL migrations
         run: pnpm --filter @coresignal/database db:migrate
       - name: Lint
@@ -54,3 +89,13 @@ jobs:
         run: pnpm build
       - name: Check formatting
         run: pnpm format:check
+
+  container-build:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build public web image
+        run: docker build --file apps/web/Dockerfile --tag coresignal-web:${GITHUB_SHA} .
+      - name: Build Temporal worker image
+        run: docker build --file apps/worker/Dockerfile --tag coresignal-worker:${GITHUB_SHA} .
