@@ -64,6 +64,19 @@ Each pipeline stage is a separate Activity with explicit start-to-close and sche
 
 A successful Activity means its application operation completed; a summary may still report individual source/article failures. Review those summary fields and Temporal workflow history rather than assuming every input item succeeded.
 
+## Container images
+
+Build both images from the repository root:
+
+```bash
+docker build --file apps/web/Dockerfile --tag coresignal-web:local .
+docker build --file apps/worker/Dockerfile --tag coresignal-worker:local .
+```
+
+The web image uses Next.js standalone output. Its `/healthz` endpoint reports process liveness and `/readyz` checks PostgreSQL. The worker image installs only production dependencies, runs as the non-root `node` user, and exposes its own `/healthz` and `/readyz` endpoints. It must receive the runtime credentials listed above through the deployment platform, not through the image.
+
+CI builds both images on every pull request. It does not publish them to Artifact Registry or deploy them.
+
 ## Current deployment boundary
 
 The worker, Activities, Workflow, start command, and Schedule command are in the repository, but they are not yet deployed. GCP infrastructure, container images, Temporal Cloud account/namespace provisioning, CI/CD, metrics/tracing, backups, alerting, and production runbooks remain part of M6. Do not provision billable infrastructure until project, region, and budget are approved.
