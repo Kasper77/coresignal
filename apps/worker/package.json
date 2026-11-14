@@ -10,6 +10,7 @@
     "rank:once": "tsx src/cli/rank-once.ts",
     "editorial:once": "tsx src/cli/editorial-once.ts",
     "validate:once": "tsx src/cli/validate-once.ts",
+    "publication:once": "tsx src/cli/publication-once.ts",
     "build": "tsc --noEmit",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit"
