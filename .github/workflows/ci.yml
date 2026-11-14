@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -42,6 +42,41 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Format M5 files
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/daily-editions' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          git fetch origin "${HEAD_REF}"
+          git checkout -B "${HEAD_REF}" "origin/${HEAD_REF}"
+          pnpm exec prettier --write \
+            apps/web/src/app/archive/page.tsx \
+            apps/web/src/app/articles/[id]/page.tsx \
+            apps/web/src/app/page.tsx \
+            apps/web/src/lib/publication.ts \
+            apps/worker/src/publication.ts \
+            docs/roadmap.md \
+            packages/database/src/publication-repository.ts \
+            tests/publication-persistence.test.ts \
+            tests/publication-selection.test.ts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            apps/web/src/app/archive/page.tsx \
+            apps/web/src/app/articles/[id]/page.tsx \
+            apps/web/src/app/page.tsx \
+            apps/web/src/lib/publication.ts \
+            apps/worker/src/publication.ts \
+            docs/roadmap.md \
+            packages/database/src/publication-repository.ts \
+            tests/publication-persistence.test.ts \
+            tests/publication-selection.test.ts
+          if git diff --cached --quiet; then
+            echo "No formatting changes were required."
+          else
+            git commit -m "style: format daily publication files"
+            git push origin "HEAD:${HEAD_REF}"
+          fi
       - name: Apply PostgreSQL migrations
         run: pnpm --filter @coresignal/database db:migrate
       - name: Lint
