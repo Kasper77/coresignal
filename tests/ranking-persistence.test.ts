@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Category } from '../packages/domain/src/index';
-import { createDatabase, createIngestionRepository, createRankingRepository } from '../packages/database/src/index';
+import {
+  createDatabase,
+  createIngestionRepository,
+  createRankingRepository,
+} from '../packages/database/src/index';
 import { SCORING_VERSION, scoreArticle } from '../packages/ranking/src/index';
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -34,7 +38,8 @@ describe.skipIf(!databaseUrl)('PostgreSQL article ranking persistence', () => {
     await ingestion.saveArticles(sourceId, [
       {
         title: 'Production authentication incident and credential rotation',
-        summary: 'A practical security postmortem covering encryption, vulnerability mitigation, and incident response.',
+        summary:
+          'A practical security postmortem covering encryption, vulnerability mitigation, and incident response.',
         canonicalUrl: articleUrl,
         contentFingerprint: testId,
       },
@@ -76,10 +81,19 @@ describe.skipIf(!databaseUrl)('PostgreSQL article ranking persistence', () => {
     );
     await ranking.saveScore(rawArticleId, score);
 
-    const stillUnscored = await ranking.listUnscoredArticles(SCORING_VERSION, 100);
-    expect(stillUnscored.some((article) => article.id === rawArticleId)).toBe(false);
+    const stillUnscored = await ranking.listUnscoredArticles(
+      SCORING_VERSION,
+      100,
+    );
+    expect(stillUnscored.some((article) => article.id === rawArticleId)).toBe(
+      false,
+    );
 
-    const firstRanked = await ranking.listRankedCandidates(SCORING_VERSION, 0, 100);
+    const firstRanked = await ranking.listRankedCandidates(
+      SCORING_VERSION,
+      0,
+      100,
+    );
     const first = firstRanked.find((article) => article.id === rawArticleId);
     expect(first).toMatchObject({
       category: 'cybersecurity' satisfies Category,
@@ -87,7 +101,9 @@ describe.skipIf(!databaseUrl)('PostgreSQL article ranking persistence', () => {
       scoringVersion: SCORING_VERSION,
     });
     expect(first?.rationale).toMatchObject({
-      relevance: expect.arrayContaining([expect.stringContaining('Category signal')]),
+      relevance: expect.arrayContaining([
+        expect.stringContaining('Category signal'),
+      ]),
     });
 
     const updatedScore = {

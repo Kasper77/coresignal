@@ -90,7 +90,8 @@ describe('article scoring', () => {
       classifyCategory(
         {
           title: 'Mitigating authentication vulnerabilities',
-          summary: 'A guide to encryption, exploits, credential rotation, and zero trust.',
+          summary:
+            'A guide to encryption, exploits, credential rotation, and zero trust.',
         },
         ['distributed-systems'],
       ),
@@ -113,7 +114,8 @@ describe('article scoring', () => {
       title: 'Postmortem: fixing a production authentication vulnerability',
       canonicalUrl: 'https://example.com/security-postmortem',
       contentFingerprint: 'fingerprint-1',
-      summary: 'A practical guide to credential rotation, encryption, and incident response.',
+      summary:
+        'A practical guide to credential rotation, encryption, and incident response.',
     });
 
     expect(result.score.category).toBe('cybersecurity');
