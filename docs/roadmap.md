@@ -10,11 +10,11 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 | M1 — RSS ingestion                                | RSS/Atom discovery, parsing, normalisation, deduplication, PostgreSQL persistence | Complete | [PR #2](https://github.com/Kasper77/coresignal/pull/2) |
 | M2 — Article intelligence                         | Relevance scoring, ranking, candidate selection                                   | Complete | [PR #4](https://github.com/Kasper77/coresignal/pull/4) |
 | M3 — Editorial generation                         | Structured engineering drafts with source-backed evidence and persistence         | Complete | [PR #5](https://github.com/Kasper77/coresignal/pull/5) |
-| M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Planned  | Not started                                            |
+| M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Complete | [PR #7](https://github.com/Kasper77/coresignal/pull/7) |
 | M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Planned  | Not started                                            |
 | M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | Planned  | Not started                                            |
 
-**Current position:** M0–M3 are complete and merged into `main`. M4 — Independent editorial quality gates — is the next vertical slice. Completed milestones link to the pull request that delivered them.
+**Current position:** M0–M4 are complete and merged into `main`. M5 — Daily editions and the public reading experience — is the next vertical slice. Completed milestones link to the pull request that delivered them.
 
 ## Milestone details
 
@@ -96,18 +96,18 @@ The generator targets 400–700 words, with an application limit of 1,000 words.
 
 ### M4 — Independent editorial quality gates
 
-**Status:** Planned
+**Status:** Complete · [Implementation: PR #7](https://github.com/Kasper77/coresignal/pull/7)
 
 Prevent weak or unsafe generated content from reaching publication.
 
-Planned scope:
+Implemented in this slice:
 
-- Validate the editorial schema, length, required sections, and minimum takeaways.
-- Independently check source attribution and that claims and takeaways are supported by the permitted source material.
-- Detect malformed, incomplete, duplicate, or materially inaccurate drafts.
-- Apply bounded retry behaviour (at most one regeneration attempt initially).
-- Persist pass/fail outcomes and machine-readable rejection reasons.
-- Publish only content that passes every required gate; no manual approval step on the normal path.
+- Validate editorial structure, length, required sections, source attribution, duplicate sections, and exact evidence anchors deterministically.
+- Run an independent structured model review of factual support and practical takeaway actionability using only the permitted publisher summary.
+- Persist pass/fail evaluations and machine-readable rejection reasons in PostgreSQL.
+- Permit at most one regeneration attempt per draft, with the retry count persisted transactionally.
+- Keep drafts pending when the validation or generation service is unavailable; only passing drafts move to `validated`, and failed drafts move to `rejected`.
+- Integrate validation into `pnpm editorial:once` and provide `pnpm validate:once` for drafts created before M4.
 
 ### M5 — Daily editions and public reading experience
 
