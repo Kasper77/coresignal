@@ -2,20 +2,15 @@ import Link from 'next/link';
 
 export default function NotFound() {
   return (
-    <main className="mx-auto min-h-screen max-w-3xl px-6 py-16">
-      <p className="text-xs font-semibold uppercase text-blue-300">
-        404 · Signal not found
-      </p>
-      <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
+    <main className="mx-auto max-w-3xl px-6 py-16">
+      <p className="text-xs uppercase text-blue-300">404 · Signal not found</p>
+      <h1 className="mt-4 text-4xl font-semibold">
         This page is not in the edition.
       </h1>
-      <p className="mt-5 max-w-xl text-base leading-7 text-slate-400">
-        The page may have moved, or the article may no longer be published.
-        Head back to the latest engineering signal.
+      <p className="mt-5 text-slate-400">
+        Sorry, this page could not be found.
       </p>
-      <Link href="/" className="mt-8 font-medium text-blue-300">
-        Back to CoreSignal →
-      </Link>
+      <Link href="/">Back to CoreSignal</Link>
     </main>
   );
 }
