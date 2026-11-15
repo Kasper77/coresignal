@@ -1,6 +1,6 @@
 # GCP infrastructure (Terraform)
 
-This directory defines the parameterised GCP foundation for CoreSignal. It manages required APIs, private networking, Artifact Registry, Secret Manager secret containers, separate runtime service accounts, and optional Cloud SQL and Cloud Run services.
+This directory defines the parameterised GCP foundation for CoreSignal. It manages required APIs, private networking, Artifact Registry, Secret Manager secret containers, separate runtime service accounts, optional Cloud SQL and Cloud Run services, and the worker's Managed Service for Prometheus sidecar, dashboard, and alert policies.
 
 ## Safety defaults
 
