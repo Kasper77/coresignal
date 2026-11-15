@@ -108,24 +108,39 @@ describe('daily edition publication', () => {
     expect(repository.publishEdition).not.toHaveBeenCalled();
   });
 
-  it('skips an edition that has already been published', async () => {
+  it('appends newly validated articles to an existing edition up to the five-story limit', async () => {
     const existing = {
       editionDate: new Date('2026-11-14T00:00:00.000Z'),
       articles: [candidate('a1', 'distributed-systems', 'aws', 99)],
     };
     const repository = {
       getEdition: vi.fn().mockResolvedValue(existing),
-      listCandidatesForEdition: vi.fn(),
-      publishEdition: vi.fn(),
+      listCandidatesForEdition: vi
+        .fn()
+        .mockResolvedValue([
+          candidate('a2', 'cybersecurity', 'meta', 95),
+          candidate('a3', 'software-architecture', 'airbnb', 92),
+        ]),
+      publishEdition: vi.fn().mockResolvedValue({
+        created: true,
+        edition: { ...existing, articles: [...existing.articles, candidate('a2', 'cybersecurity', 'meta', 95)] },
+      }),
     } as unknown as PublicationRepository;
 
     const result = await runPublicationCycle(repository, mockLogger(), {
       editionDate: '2026-11-14',
     });
 
-    expect(result.created).toBe(false);
-    expect(result.articleCount).toBe(1);
-    expect(repository.listCandidatesForEdition).not.toHaveBeenCalled();
-    expect(repository.publishEdition).not.toHaveBeenCalled();
+    expect(repository.listCandidatesForEdition).toHaveBeenCalledOnce();
+    expect(repository.publishEdition).toHaveBeenCalledWith(
+      new Date('2026-11-14T00:00:00.000Z'),
+      ['a2', 'a3'],
+    );
+    expect(result).toMatchObject({
+      candidatesFound: 2,
+      selected: 2,
+      created: true,
+      articleCount: 2,
+    });
   });
 });
