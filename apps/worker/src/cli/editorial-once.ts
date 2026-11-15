@@ -75,7 +75,7 @@ async function main(): Promise<void> {
         10,
       ),
       limit: 1,
-      canonicalUrl,
+      ...(canonicalUrl ? { canonicalUrl } : {}),
     });
 
     const validation = await runEditorialValidationCycle(repository, logger, {
