@@ -154,7 +154,7 @@ Implemented in the second M6 slice · [Container packaging: PR #11](https://gith
 Implemented in the third M6 slice · [GCP Terraform foundation: PR #12](https://github.com/Kasper77/coresignal/pull/12):
 
 - Define the GCP APIs, dedicated VPC, Cloud Run subnet, Private Services Access, and Artifact Registry repository.
-- Add separate runtime service accounts and least-privilege access to Secret Manager secrets and Cloud SQL.
+- Add separate runtime service accounts, read-only web/read-write worker database credentials, and per-secret access to Secret Manager and Cloud SQL.
 - Define an optional private-IP PostgreSQL instance with automated backups and point-in-time recovery.
 - Define optional Cloud Run web and Temporal worker services; the worker stays warm with CPU allocated while idle for durable Temporal polling.
 - Gate Cloud SQL and Cloud Run resource creation behind explicit variables that default to false; secret values remain outside Terraform state.
