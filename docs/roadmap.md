@@ -14,9 +14,9 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 | M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Complete    | [PR #7](https://github.com/Kasper77/coresignal/pull/7)                                                                                                                                                                                                                                           |
 | M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Complete    | [PR #8](https://github.com/Kasper77/coresignal/pull/8)                                                                                                                                                                                                                                           |
 | M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | Paused — deferred during M7 validation | [PR #10](https://github.com/Kasper77/coresignal/pull/10), [PR #11](https://github.com/Kasper77/coresignal/pull/11), [PR #12](https://github.com/Kasper77/coresignal/pull/12), [PR #13](https://github.com/Kasper77/coresignal/pull/13), [PR #14](https://github.com/Kasper77/coresignal/pull/14) |
-| M7 — Low-cost product validation and public launch | Cost-capped daily pipeline, static validation deployment, editorial website redesign and reader validation | In progress — implementation in PRs | [PR #17 — AI budget guard](https://github.com/Kasper77/coresignal/pull/17), [PR #18 — daily workflow](https://github.com/Kasper77/coresignal/pull/19); neither merged or deployed |
+| M7 — Low-cost product validation and public launch | Cost-capped daily pipeline, static validation deployment, editorial website redesign and reader validation | In progress — PRs open | [PR #17 — AI budget guard](https://github.com/Kasper77/coresignal/pull/17), [PR #19 — daily workflow](https://github.com/Kasper77/coresignal/pull/19), [PR #20 — static site](https://github.com/Kasper77/coresignal/pull/20); none merged or deployed |
 
-**Current position:** M0–M5 are complete and merged into `main`. M6 implementation includes durable Temporal orchestration, production container packaging, a cost-gated GCP Terraform foundation, worker Activity metrics, and Terraform-defined Cloud Monitoring collection/dashboard/alerts. M6 is paused; no GCP infrastructure has been provisioned. M7 implementation is now in progress in [PR #17 — AI budget guard](https://github.com/Kasper77/coresignal/pull/17) and [PR #19 — daily GitHub Actions workflow](https://github.com/Kasper77/coresignal/pull/19). Both are open and unmerged. The AI guard and daily workflows are code under review, not live services. No Supabase project, provider credentials/pricing variables, Cloudflare project, custom domain or public deployment has been configured. The agreed M7 architecture remains GitHub Actions, Supabase Free PostgreSQL and an M7-only statically exported Next.js site on Cloudflare Pages, under a hard €50/month total-spend ceiling. Keep M6 Temporal/GCP code and Terraform in the repository, but do not provision or pay for that architecture during validation. M7 also requires a deliberate visual redesign: the site must feel like a premium technical publication, not a SaaS dashboard or generic AI blog.
+**Current position:** M0–M5 are complete and merged into `main`. M6 implementation includes durable Temporal orchestration, production container packaging, a cost-gated GCP Terraform foundation, worker Activity metrics, and Terraform-defined Cloud Monitoring collection/dashboard/alerts. M6 is paused; no GCP infrastructure has been provisioned. M7.1–M7.3 implementation is represented by [PR #17 — AI budget guard](https://github.com/Kasper77/coresignal/pull/17), [PR #19 — daily GitHub Actions workflow](https://github.com/Kasper77/coresignal/pull/19), and [PR #20 — static publication site](https://github.com/Kasper77/coresignal/pull/20). All three are open and unmerged. Their CI checks are green, including the static article/edition export and container builds in [PR #20 run #236](https://github.com/Kasper77/coresignal/actions/runs/43697926160). These are code changes under review, not live services. No Supabase project, hosted database, provider credentials/model-pricing variables, Cloudflare Pages project, custom domain or public deployment has been configured. The agreed M7 architecture remains GitHub Actions, Supabase Free PostgreSQL and an M7-only statically exported Next.js site on Cloudflare Pages, under a hard €50/month total-spend ceiling. Keep M6 Temporal/GCP code and Terraform in the repository, but do not provision or pay for that architecture during validation. M7.4 still requires a deliberate visual redesign: the site must feel like a premium technical publication, not a SaaS dashboard or generic AI blog.
 
 ## Milestone details
 
@@ -193,7 +193,7 @@ Production infrastructure should be provisioned only after the GCP project, regi
 
 ### M7 — Low-cost product validation and public launch
 
-**Status:** In progress — initial code slices are under review in PR #17 and PR #18; no PR is merged and no validation infrastructure is provisioned.  
+**Status:** In progress — M7.1–M7.3 code is under review in PRs #17, #19 and #20; all remain open and unmerged, and no validation infrastructure is provisioned.  
 **Decision record date:** 15 November 2026.  
 **Purpose:** Put CoreSignal in front of real readers, validate the publication's editorial value and reader demand, and avoid spending on production-scale infrastructure before there is evidence that the product warrants it.
 
@@ -224,12 +224,13 @@ The following records are the agreed product and engineering decisions. In a fut
 
 #### M7 implementation update — 15 November 2026
 
-The first two implementation slices have been opened as pull requests:
+The first three implementation slices have been opened as pull requests:
 
 - **M7.1 — AI usage ledger and spending guard:** [PR #17](https://github.com/Kasper77/coresignal/pull/17). Adds a PostgreSQL AI usage ledger, serialised monthly cost reservations, model-specific EUR pricing configuration, metered Responses API calls for the editorial generation/validation one-shot CLIs, failure-closed behaviour when pricing is missing, and unit/PostgreSQL integration tests. The AI allocation is capped at €35/month. This is a software control, not a guarantee of the all-in €50 product bill. The code is not merged; no live API key, model pricing or Supabase database is configured.
 - **M7.2 — Daily GitHub Actions workflow:** [PR #19](https://github.com/Kasper77/coresignal/pull/19), stacked on PR #17. Adds a scheduled/manual batch workflow and a separately confirmed migration workflow. Automatic scheduling is disabled unless `CORESIGNAL_M7_ENABLED=true`; manual editorial execution defaults to false and requires explicit opt-in. It calls the existing one-shot commands and does not invoke Temporal. The workflow has no configured database or provider secrets, and no real editorial run has been executed.
+- **M7.3 — Static publication target:** [PR #20](https://github.com/Kasper77/coresignal/pull/20), stacked on PR #17. Adds a separate `apps/web-static` Next.js 16 application using `output: 'export'`, reuses the existing public page components and PostgreSQL publication queries, generates published article and edition routes at build time, and emits the archive, RSS, `sitemap.xml` and `robots.txt`. It adds a prebuild guard against deploying an empty publication and a gated workflow to build/upload the static site and deploy to Cloudflare Pages. The original dynamic `apps/web` application remains intact for the future M6 Cloud Run path. CI seeds one temporary article and edition in its disposable PostgreSQL service to exercise real static route generation; no hosted database is touched. Full CI passed, including static export and both container builds. The PR is open and unmerged; no provider project or credentials are configured.
 
-**Current verification boundary:** repository CI has been used for application tests/build, Terraform validation and container builds. Always inspect the latest pull-request checks before merging; do not infer deployment readiness from passing CI. The M7.2 workflow has not been run against a hosted database. Static website export/deployment, visual redesign, Supabase provisioning, Cloudflare setup, domain configuration and backup/restore remain future M7 work.
+**Current verification boundary:** PRs #17 and #19 have passed their repository CI checks. PR #20 has also passed its full CI run, including lint, type-checking, all 69 tests, both web builds, static article/edition route generation, formatting, container builds and Terraform validation. Passing CI proves the repository code path, not a hosted run or live deployment. The daily pipeline has not run against Supabase; the static site has not been built from hosted data or deployed to Cloudflare Pages. Supabase provisioning, Cloudflare setup, domain configuration, M7.4 visual redesign, analytics and backup/restore remain future work.
 
 #### M7 target architecture
 
@@ -259,16 +260,18 @@ GitHub Actions schedules run from the default branch and can be delayed or dropp
 
 #### Critical Next.js rendering decision: static for M7, dynamic remains the future option
 
-The current Next.js application is not a static export today. Its public pages use request-time dynamic rendering (including force-dynamic declarations), query PostgreSQL while serving requests, and the Next.js configuration uses standalone output. That is a server-rendered/runtime deployment shape.
+The existing `apps/web` Next.js application remains dynamic: its public pages use request-time rendering, query PostgreSQL while serving requests, and retain the standalone output used by the future M6 server deployment. PR #20 adds a separate M7 static-export application rather than changing that runtime.
 
-For M7 only, we intend to change the web deployment mode to static export:
+The M7 static-export target is implemented in `apps/web-static` in PR #20 (open and unmerged):
 
-- Configure the M7 build for Next.js static export using the supported export configuration.
-- Move public page data reads to build time. The build process connects to Supabase, reads published records, and emits static HTML/assets for the homepage, all published articles and all available editions.
-- Generate dynamic article-ID and edition-date routes at build time (for example, with generateStaticParams). Handle the initial empty-publication state safely.
-- Remove or replace request-time dynamic rendering declarations on routes that must be statically exported; do not leave force-dynamic on M7 static routes.
-- Keep the website usable from its last successful deployment even if Supabase is unavailable after the build.
-- Validate static export and Cloudflare Pages compatibility against the actual Next.js version in the repository.
+- Use Next.js `output: 'export'` with a separate static build configuration.
+- Reuse the existing homepage, article, archive and edition page components, plus the shared publication query functions. The static route wrappers use `generateStaticParams` to generate published article IDs and edition dates from PostgreSQL at build time.
+- Emit static HTML/assets for the homepage, archive, published articles and dated editions, plus `sitemap.xml`, `robots.txt` and an RSS 2.0 feed.
+- Keep database access in the build process. Reader requests are served from static files and do not require a running Next.js server or live database connection.
+- Exercise article and edition route generation in CI using a temporary fixture inserted only into the disposable CI PostgreSQL database. The production build guard refuses to generate a deployable site without at least one published article.
+- The separate Cloudflare Pages workflow builds and uploads an artifact after a successful daily publication on `main`; actual deployment remains disabled until explicitly enabled or manually confirmed and the required provider settings exist.
+
+The static export has passed repository CI, including the generated article and edition routes and the existing dynamic web build/container. It has not yet been built against a hosted Supabase database or deployed to Cloudflare Pages.
 
 **Do not treat this as a permanent static-only migration.** The future M6 production deployment may use dynamic Next.js rendering on Cloud Run, with request-time database access, if the product requires it. To preserve that path:
 
@@ -367,9 +370,9 @@ Estimated effort is **five to seven engineering working days**, typically around
 <!-- prettier-ignore -->
 | Slice | Scope | Exit condition |
 | --- | --- | --- |
-| M7.1 — Validation foundation | Define deployment/secrets model, provision Supabase Free, apply existing migrations, implement AI usage ledger and hard cap | Existing commands connect to hosted PostgreSQL; usage accounting and spending guard are tested |
-| M7.2 — Automated daily pipeline | GitHub Actions schedule/manual dispatch, sequential one-shot commands, concurrency, idempotency and failure reporting | A complete daily edition can be created and safely rerun |
-| M7.3 — Static validation website | Implement the M7 static-export adapter, static article/edition routes, SEO/RSS artifacts and Cloudflare Pages deployment | Preview URL serves all public routes as static output |
+| M7.1 — Validation foundation | Provision Supabase Free, apply migrations, implement the AI usage ledger and hard cap | Code and database guard are implemented in PR #17; hosted PostgreSQL and pricing/secrets still need owner-approved setup and validation |
+| M7.2 — Automated daily pipeline | GitHub Actions schedule/manual dispatch, sequential one-shot commands, concurrency, idempotency and failure reporting | Workflow code is implemented in PR #19; a complete hosted daily edition and safe rerun remain to be demonstrated |
+| M7.3 — Static validation website | Separate static-export app, generated article/edition routes, SEO/RSS artifacts and gated Cloudflare Pages workflow | Code is implemented and CI-verified in PR #20; merge, provider setup and successful static preview deployment remain pending |
 | M7.4 — Publication design | Premium technical-publication redesign for homepage, articles, archive, About/editorial policy and RSS; responsive design system | Actual content looks polished and consistent on mobile and desktop |
 | M7.5 — Launch readiness | SEO/accessibility review, analytics, source attribution, backup/restore, budget and failure-path tests | All public-launch acceptance criteria pass |
 
@@ -419,10 +422,10 @@ When continuing CoreSignal in a new ChatGPT conversation:
 3. Read the strategy decision log, including each decision's rationale, trade-off and revisit condition. If proposing a different implementation, explain which recorded decision it changes and why.
 4. Inspect the current default branch, pull requests, CI status, roadmap and relevant code before claiming implementation status. This file records strategy; GitHub state is the source of truth for code and CI, and live provider consoles are the source of truth for deployment.
 5. Be precise about what is proposed, implemented, merged, deployed and verified. Passing CI is not proof that a hosted pipeline or public website is live.
-6. Start with M7.1 and create small, independently testable PRs. Update this roadmap in the same PR whenever a strategy decision, status or acceptance criterion changes.
+6. Continue from the existing M7.1–M7.3 PRs rather than recreating them. Review and merge the dependent code changes in order, retargeting stacked PRs to `main` when their parent PR has merged. Update this roadmap with every material status change.
 7. Do not provision paid GCP/Temporal infrastructure or increase the €50/month ceiling without explicit owner approval.
 
-**Immediate next engineering action:** inspect the current worker CLI, database configuration/migrations, Next.js routes/static-export constraints and repository Actions configuration; then create the M7.1 implementation plan and first focused PR. Do not begin by applying the existing GCP Terraform.
+**Immediate next engineering action:** complete review and merge PR #17 first, then retarget and merge PRs #19 and #20 against `main` in dependency order. Keep scheduled execution and Cloudflare deployment disabled until the hosted database, model pricing, credentials and Pages project are configured and reviewed. Then implement M7.4's premium publication redesign and proceed to M7.5 launch-readiness checks. Do not provision the deferred GCP/Temporal architecture during validation.
 
 #### Provider documentation to re-check before implementation
 
