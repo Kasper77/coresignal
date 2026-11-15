@@ -17,7 +17,8 @@
     "workflow:worker": "tsx src/cli/temporal-worker.ts",
     "workflow:start": "tsx src/cli/temporal-start.ts",
     "workflow:schedule": "tsx src/cli/temporal-schedule.ts",
-    "sources:validate": "tsx src/cli/validate-sources.ts"
+    "sources:validate": "tsx src/cli/validate-sources.ts",
+    "sources:register": "tsx src/cli/register-sources.ts"
   },
   "dependencies": {
     "@coresignal/database": "workspace:*",
