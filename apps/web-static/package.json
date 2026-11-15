@@ -7,7 +7,8 @@
     "build": "next build",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "prebuild": "node scripts/assert-static-data.mjs"
+    "prebuild": "node scripts/assert-static-data.mjs",
+    "postbuild": "node scripts/assert-static-output.mjs"
   },
   "dependencies": {
     "@coresignal/domain": "workspace:*",
