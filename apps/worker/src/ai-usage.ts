@@ -40,7 +40,11 @@ interface ResponsesUsage {
 }
 
 function parsePositivePrice(value: unknown, label: string): number {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+  if (
+    typeof value !== 'number' ||
+    !Number.isFinite(value) ||
+    value <= 0
+  ) {
     throw new Error(`${label} must be a finite, positive EUR price.`);
   }
   return value;
@@ -94,7 +98,9 @@ export function loadAiBudgetConfig(
   const modelPricing: AiModelPricing = {};
   for (const [model, rates] of Object.entries(parsed)) {
     if (!model.trim() || typeof rates !== 'object' || rates === null) {
-      throw new Error('Each AI model must have an input/output pricing object.');
+      throw new Error(
+        'Each AI model must have an input/output pricing object.',
+      );
     }
     const record = rates as Record<string, unknown>;
     modelPricing[model] = {
@@ -168,7 +174,9 @@ function costMicrosEur(
     !Number.isFinite(amount) ||
     !Number.isSafeInteger(Math.ceil(amount))
   ) {
-    throw new Error('Calculated AI usage cost is outside the safe integer range.');
+    throw new Error(
+      'Calculated AI usage cost is outside the safe integer range.',
+    );
   }
   // One token at a EUR-per-million rate equals that many micro-euros.
   return Math.ceil(amount);
