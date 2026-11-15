@@ -85,7 +85,8 @@ export class WorkerMetrics {
 
       DURATION_BUCKETS_SECONDS.forEach((upperBound, index) => {
         if (durationSeconds <= upperBound) {
-          metrics.durationBuckets[index] += 1;
+          metrics.durationBuckets[index] =
+            (metrics.durationBuckets[index] ?? 0) + 1;
         }
       });
     }
@@ -127,7 +128,7 @@ export class WorkerMetrics {
             '",le="' +
             upperBound +
             '"} ' +
-            metrics.durationBuckets[index],
+            metrics.durationBuckets[index] ?? 0,
         );
       });
 
