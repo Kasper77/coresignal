@@ -19,6 +19,11 @@ import {
   loadAiBudgetConfig,
 } from '../ai-usage.js';
 
+function positiveInteger(value: string | undefined, fallback: number): number {
+  const parsed = Number.parseInt(value ?? '', 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 async function main(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
   const apiKey = process.env.OPENAI_API_KEY;
@@ -42,6 +47,11 @@ async function main(): Promise<void> {
   const validatorModel = process.env.OPENAI_VALIDATION_MODEL || model;
   const budgetConfig = loadAiBudgetConfig();
   assertAiModelsPriced(budgetConfig, [model, validatorModel]);
+  const batchSize = positiveInteger(process.env.EDITORIAL_BATCH_SIZE, 5);
+  const validationBatchSize = positiveInteger(
+    process.env.EDITORIAL_VALIDATION_BATCH_SIZE,
+    batchSize,
+  );
   const { client, db } = createDatabase(databaseUrl);
 
   try {
@@ -74,7 +84,7 @@ async function main(): Promise<void> {
         process.env.RANKING_MINIMUM_SCORE ?? '45',
         10,
       ),
-      limit: 1,
+      limit: batchSize,
       ...(canonicalUrl ? { canonicalUrl } : {}),
     });
 
@@ -91,7 +101,7 @@ async function main(): Promise<void> {
           model,
           request: regenerationRequest,
         }),
-      limit: 1,
+      limit: validationBatchSize,
       ...(canonicalUrl ? { canonicalUrl } : {}),
     });
 
@@ -100,7 +110,10 @@ async function main(): Promise<void> {
         {
           generation,
           validation,
+          batchSize,
+          validationBatchSize,
           model,
+          validatorModel,
           promptVersion: EDITORIAL_PROMPT_VERSION,
           scoringVersion: SCORING_VERSION,
         },
@@ -112,11 +125,10 @@ async function main(): Promise<void> {
     if (
       generation.failed > 0 ||
       validation.failed > 0 ||
-      validation.draftsFound !== 1 ||
-      validation.validated !== 1
+      validation.validated + validation.rejected !== validation.draftsFound
     ) {
       throw new Error(
-        'Editorial preview acceptance gate failed: expected exactly one pending draft to be independently validated, with no generation or validation failures.',
+        'Editorial pipeline acceptance gate failed: every draft found must complete independent validation, with no generation or validation failures.',
       );
     }
   } finally {

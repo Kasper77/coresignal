@@ -253,16 +253,21 @@ export function createPublicationRepository(db: Database) {
           sql`select pg_advisory_xact_lock(hashtext(${editionKey})::bigint)`,
         );
 
-        const [existing] = await tx
-          .select({ id: publications.id })
+        const existingPositions = await tx
+          .select({ position: publications.position })
           .from(publications)
-          .where(eq(publications.editionDate, editionDate))
-          .limit(1);
+          .where(eq(publications.editionDate, editionDate));
+        let position =
+          existingPositions.reduce(
+            (highest, row) => Math.max(highest, row.position),
+            0,
+          ) + 1;
+        if (position > 5) return false;
 
-        if (existing) return false;
-
-        let position = 1;
-        for (const editorialArticleId of editorialArticleIds.slice(0, 5)) {
+        for (const editorialArticleId of editorialArticleIds.slice(
+          0,
+          6 - position,
+        )) {
           const [eligible] = await tx
             .select({ id: editorialArticles.id })
             .from(editorialArticles)

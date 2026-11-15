@@ -1,10 +1,13 @@
-name: CoreSignal M7 — Register, ingest and rank
+name: CoreSignal M7 — Daily editorial pipeline
 
 on:
+  schedule:
+    # UTC; scheduled runs remain disabled until CORESIGNAL_M7_ENABLED=true.
+    - cron: '17 6 * * *'
   workflow_dispatch:
     inputs:
       confirm_run:
-        description: 'Register the eight approved feeds, ingest articles and rank candidates (no AI calls)'
+        description: 'Register feeds, ingest, rank, generate, validate, publish and export the editorial review (incurs metered OpenAI usage)'
         required: true
         default: false
         type: boolean
@@ -13,21 +16,39 @@ permissions:
   contents: read
 
 concurrency:
-  group: coresignal-m7-ingest-rank
+  group: coresignal-m7-daily-editorial-pipeline
   cancel-in-progress: false
 
 jobs:
-  ingest-rank:
-    if: ${{ inputs.confirm_run == true }}
+  pipeline:
+    name: Run daily CoreSignal pipeline
+    if: ${{ (github.event_name == 'schedule' && vars.CORESIGNAL_M7_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && inputs.confirm_run == true) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     env:
       DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+      OPENAI_VALIDATION_MODEL: ${{ vars.OPENAI_VALIDATION_MODEL }}
+      AI_MONTHLY_BUDGET_EUR: '35'
+      AI_BUDGET_TIME_ZONE: Europe/Dublin
+      AI_MODEL_PRICING_EUR_PER_MILLION: ${{ vars.AI_MODEL_PRICING_EUR_PER_MILLION }}
+      EDITORIAL_BATCH_SIZE: '5'
+      EDITORIAL_VALIDATION_BATCH_SIZE: '5'
+      EDITORIAL_PREVIEW_OUTPUT: editorial-review.md
       RANKING_MINIMUM_SCORE: '45'
       LOG_LEVEL: info
     steps:
-      - name: Check database configuration
-        run: test -n "$DATABASE_URL" || { echo "::error::Missing SUPABASE_DATABASE_URL."; exit 1; }
+      - name: Check required configuration before any model call
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "::error::Missing SUPABASE_DATABASE_URL secret."; exit 1; }
+          test -n "$OPENAI_API_KEY" || { echo "::error::Missing OPENAI_API_KEY secret."; exit 1; }
+          test -n "$OPENAI_MODEL" || { echo "::error::Missing OPENAI_MODEL repository variable."; exit 1; }
+          test -n "$OPENAI_VALIDATION_MODEL" || { echo "::error::Missing OPENAI_VALIDATION_MODEL repository variable."; exit 1; }
+          test -n "$AI_MODEL_PRICING_EUR_PER_MILLION" || { echo "::error::Missing AI_MODEL_PRICING_EUR_PER_MILLION repository variable."; exit 1; }
+          echo "The application will enforce exact model pricing and the EUR 35 monthly AI budget."
       - name: Check out repository
         uses: actions/checkout@v7
       - name: Set up pnpm
@@ -41,9 +62,28 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Register eight verified sources (idempotent)
+      - name: Register approved editorial sources (idempotent)
         run: pnpm --filter @coresignal/worker sources:register
       - name: Ingest publisher feeds
         run: pnpm --filter @coresignal/worker ingest:once
-      - name: Rank articles and print candidate shortlist
+      - name: Rank articles and print the candidate shortlist
         run: pnpm --filter @coresignal/worker rank:once
+      - name: Generate drafts and independently validate editorial output
+        run: pnpm --filter @coresignal/worker editorial:once
+      - name: Export validated editorial review
+        run: pnpm --filter @coresignal/worker editorial:export-preview
+      - name: Publish the validated daily edition
+        run: pnpm --filter @coresignal/worker publication:once
+      - name: Upload editorial review artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: coresignal-editorial-review
+          path: apps/worker/editorial-review.md
+          if-no-files-found: error
+          retention-days: 14
+      - name: Report successful pipeline
+        if: success()
+        run: echo "Registration, ingestion, ranking, generation, independent validation, editorial review export and publication completed."
+      - name: Report pipeline failure
+        if: failure()
+        run: echo "::error::CoreSignal editorial pipeline failed. Later stages were not run after a failed earlier stage; inspect this workflow log before retrying."
