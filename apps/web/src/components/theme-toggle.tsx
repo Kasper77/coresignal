@@ -5,7 +5,8 @@ import { useEffect } from 'react';
 export default function ThemeToggle() {
   useEffect(() => {
     const saved = window.localStorage.getItem('coresignal-theme');
-    document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+    document.documentElement.dataset.theme =
+      saved === 'dark' ? 'dark' : 'light';
   }, []);
 
   function toggleTheme() {
