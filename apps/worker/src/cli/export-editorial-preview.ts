@@ -20,14 +20,22 @@ async function main(): Promise<void> {
   if (!canonicalUrl) throw new Error('EDITORIAL_SOURCE_URL is required.');
 
   const parsedUrl = new URL(canonicalUrl);
-  if (parsedUrl.protocol !== 'https:' || parsedUrl.hostname !== 'netflixtechblog.com') {
+  if (
+    parsedUrl.protocol !== 'https:' ||
+    parsedUrl.hostname !== 'netflixtechblog.com'
+  ) {
     throw new Error('EDITORIAL_SOURCE_URL must be an HTTPS Netflix TechBlog URL.');
   }
 
   const { client, db } = createDatabase(databaseUrl);
   try {
-    const article = await createEditorialRepository(db).getValidatedArticleByCanonicalUrl(canonicalUrl);
-    if (!article) throw new Error('No independently validated article exists for the requested source URL.');
+    const article = await createEditorialRepository(db)
+      .getValidatedArticleByCanonicalUrl(canonicalUrl);
+    if (!article) {
+      throw new Error(
+        'No independently validated article exists for the requested source URL.',
+      );
+    }
 
     const insights = article.keyInsights as Insight[];
     const takeaways = article.practicalTakeaways as Takeaway[];
@@ -82,7 +90,8 @@ async function main(): Promise<void> {
       '_Editorial preview only. This article has not been published._',
       '',
     ];
-    const outputPath = process.env.EDITORIAL_PREVIEW_OUTPUT ?? 'editorial-preview.md';
+    const outputPath =
+      process.env.EDITORIAL_PREVIEW_OUTPUT ?? 'editorial-preview.md';
     await writeFile(outputPath, lines.join('\n'), 'utf8');
     console.info(`Exported validated editorial preview to ${outputPath}`);
   } finally {
