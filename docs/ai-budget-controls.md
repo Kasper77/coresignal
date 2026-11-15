@@ -35,12 +35,14 @@ Every Responses API request made by the M7 one-shot editorial and validation com
 2. Estimate a conservative input-token reservation from the serialised request size and reserve the full output-token maximum.
 3. Atomically reserve the estimated cost in `ai_usage_events` under a PostgreSQL advisory lock for the local usage month. Concurrent workflow runs therefore cannot both reserve against the same remaining budget.
 4. Send the request only after the reservation succeeds.
-5. On a successful response with valid provider-reported input/output token usage, replace the reservation with the calculated actual cost.
+5. On a successful response with valid provider-reported input/output token usage, replace the reservation with the calculated actual cost. Settlement takes the same per-month advisory lock as reservation, so a new reservation cannot race against a stale estimated amount.
 6. Release the reservation after an explicit 4xx client error. Retain it after network errors, server errors or responses without valid usage because the provider may have received or processed the request.
 
 A retained reservation is deliberately conservative: it protects the ceiling but can overstate spend after an ambiguous network failure. Inspect the ledger before manually releasing any reservation.
 
-When a reservation would exceed the monthly allocation, `AiMonthlyBudgetExceededError` stops the editorial cycle and is propagated to the CLI. The workflow should fail rather than publish a partially processed new edition. No further request is sent after the cap is reached.
+When a reservation would exceed the monthly allocation, `AiMonthlyBudgetExceededError` stops the editorial cycle and is propagated to the CLI. The workflow should fail rather than publish a partially processed new edition. If provider-reported actual cost exceeds the estimate, the actual amount is still recorded because the provider cost has already been incurred; subsequent reservations then see that amount and are blocked if the allocation is exhausted or exceeded.
+
+**Important limitation:** this is a conservative application-level spend guard, not an absolute provider-enforced billing cap. A provider request can cost more than its estimate after it has already been accepted, and that overrun cannot be undone. Keep request/output limits conservative, use provider-side billing alerts or limits where available, and inspect actual provider billing as a secondary control. Do not describe the EUR 35 allocation as an absolute hard cap.
 
 ## Ledger inspection
 
