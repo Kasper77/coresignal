@@ -117,6 +117,18 @@ export function loadAiBudgetConfig(
   };
 }
 
+export function assertAiModelsPriced(
+  config: AiBudgetConfig,
+  models: string[],
+): void {
+  const missing = [...new Set(models)].filter((model) => !config.modelPricing[model]);
+  if (missing.length > 0) {
+    throw new Error(
+      `AI budget pricing is missing for enabled model(s): ${missing.join(', ')}. No editorial API calls were made.`,
+    );
+  }
+}
+
 export function getAiUsageMonth(
   date: Date,
   timeZone: string,
