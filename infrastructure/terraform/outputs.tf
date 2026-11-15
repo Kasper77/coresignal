@@ -38,7 +38,7 @@ output "worker_service_account" {
 
 output "worker_monitoring_dashboard_name" {
   description = "Cloud Monitoring dashboard for the Temporal worker. Null until Cloud Run is enabled."
-  value       = try(google_monitoring_dashboard.worker[0].name, null)
+  value       = try(google_monitoring_dashboard.worker[0].id, null)
 }
 
 output "worker_not_ready_alert_policy_name" {
