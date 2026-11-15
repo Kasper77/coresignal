@@ -12,12 +12,12 @@ The worker exposes `GET /metrics` in Prometheus text exposition format on the sa
 
 Metrics currently include:
 
-| Metric                                            | Type      | Meaning                                                                                              |
-| ------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------- |
-| `coresignal_worker_ready`                         | Gauge     | 1 after database and Temporal connections are established and the worker starts polling; otherwise 0 |
-| `process_start_time_seconds`                      | Gauge     | Unix timestamp when this worker process started                                                      |
-| `coresignal_temporal_activity_executions_total`   | Counter   | Activity attempts by fixed Activity name and success/failure outcome                                 |
-| `coresignal_temporal_activity_duration_seconds`   | Histogram | Activity-attempt duration in seconds                                                                 |
+| Metric                                          | Type      | Meaning                                                                                              |
+| ----------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------- |
+| `coresignal_worker_ready`                       | Gauge     | 1 after database and Temporal connections are established and the worker starts polling; otherwise 0 |
+| `process_start_time_seconds`                    | Gauge     | Unix timestamp when this worker process started                                                      |
+| `coresignal_temporal_activity_executions_total` | Counter   | Activity attempts by fixed Activity name and success/failure outcome                                 |
+| `coresignal_temporal_activity_duration_seconds` | Histogram | Activity-attempt duration in seconds                                                                 |
 
 The Activity label is one of `ingest`, `rank`, `generate_editorial`, `validate_editorial`, and `publish`. The outcome label is `success` or `failure`. Histogram buckets are 0.1, 0.5, 1, 5, 15, 30, 60, 300, and 900 seconds, plus `+Inf`.
 
