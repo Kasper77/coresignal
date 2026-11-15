@@ -73,6 +73,9 @@ jobs:
         with:
           terraform_version: 1.11.4
           terraform_wrapper: false
+      - name: Show Terraform formatting diff
+        working-directory: infrastructure/terraform
+        run: terraform fmt -recursive -diff
       - name: Check Terraform formatting
         working-directory: infrastructure/terraform
         run: terraform fmt -check -recursive
