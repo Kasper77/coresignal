@@ -12,9 +12,9 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 | M3 — Editorial generation                         | Structured engineering drafts with source-backed evidence and persistence         | Complete    | [PR #5](https://github.com/Kasper77/coresignal/pull/5)   |
 | M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Complete    | [PR #7](https://github.com/Kasper77/coresignal/pull/7)   |
 | M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Complete    | [PR #8](https://github.com/Kasper77/coresignal/pull/8)   |
-| M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | In progress | [PR #10](https://github.com/Kasper77/coresignal/pull/10) |
+| M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | In progress | [PR #10](https://github.com/Kasper77/coresignal/pull/10), [PR #11](https://github.com/Kasper77/coresignal/pull/11), [PR #12](https://github.com/Kasper77/coresignal/pull/12) |
 
-**Current position:** M0–M5 are complete and merged into `main`. M6 is in progress with durable daily orchestration and production container packaging. Completed milestones link to the pull request that delivered them.
+**Current position:** M0–M5 are complete and merged into `main`. M6 now includes durable daily orchestration, production container packaging, and a validated, cost-gated GCP Terraform foundation. Infrastructure remains unprovisioned.
 
 ## Milestone details
 
@@ -150,6 +150,15 @@ Implemented in the second M6 slice · [Container packaging: PR #11](https://gith
 - Include web liveness/readiness endpoints; readiness verifies PostgreSQL connectivity.
 - Keep runtime credentials outside image layers and environment files out of Docker build contexts.
 - Add CI container builds for both images; they are built but not pushed to a registry.
+
+Implemented in the third M6 slice · [GCP Terraform foundation: PR #12](https://github.com/Kasper77/coresignal/pull/12):
+
+- Define the GCP APIs, dedicated VPC, Cloud Run subnet, Private Services Access, and Artifact Registry repository.
+- Add separate runtime service accounts and least-privilege access to Secret Manager secrets and Cloud SQL.
+- Define an optional private-IP PostgreSQL instance with automated backups and point-in-time recovery.
+- Define optional Cloud Run web and Temporal worker services; the worker stays warm with CPU allocated while idle for durable Temporal polling.
+- Gate Cloud SQL and Cloud Run resource creation behind explicit variables that default to false; secret values remain outside Terraform state.
+- Add a pinned Google provider lockfile and CI formatting/provider-schema validation without GCP credentials or resource provisioning.
 
 Remaining M6 scope:
 
