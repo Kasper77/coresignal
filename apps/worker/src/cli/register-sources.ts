@@ -1,4 +1,7 @@
-import { createDatabase, createIngestionRepository } from '@coresignal/database';
+import {
+  createDatabase,
+  createIngestionRepository,
+} from '@coresignal/database';
 import { approvedEditorialSources } from '../source-catalog.js';
 
 async function main(): Promise<void> {
