@@ -74,4 +74,4 @@ Temporal owns durable orchestration, workflow history, Activity timeouts, and re
 
 ## Reliability and operations
 
-Use structured logs, OpenTelemetry traces/metrics, idempotency keys for ingest and publication, bounded retries, and explicit workflow failure visibility. Track prompt/model versions and retain evaluation outcomes so editorial quality can be measured over time.
+Use Pino JSON logs, low-cardinality Prometheus metrics for Temporal Activity outcomes and durations, idempotency keys for ingest and publication, bounded retries, and explicit workflow failure visibility. Metrics are currently exposed locally at the worker /metrics endpoint; scraping, Cloud Monitoring dashboards/alerts, and distributed trace export remain deployment work. Track prompt/model versions and retain evaluation outcomes so editorial quality can be measured over time.
