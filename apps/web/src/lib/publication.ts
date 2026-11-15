@@ -81,8 +81,8 @@ export async function isDatabaseReady(
   }
 }
 
-function parseEditionDate(value: string): Date | null {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return null;
+export function parseEditionDate(value: string): Date | null {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return null;
 
   const date = new Date(`${value}T00:00:00.000Z`);
   if (
@@ -168,6 +168,24 @@ export async function getEdition(
   if (!editionDate) return null;
 
   return withDatabase((db) => getEditionFromDatabase(db, editionDate));
+}
+
+export async function getPublishedArticleIds(): Promise<string[]> {
+  const ids = await withDatabase(async (db) => {
+    const rows = await db
+      .select({ id: editorialArticles.id })
+      .from(publications)
+      .innerJoin(
+        editorialArticles,
+        eq(publications.editorialArticleId, editorialArticles.id),
+      )
+      .where(eq(editorialArticles.status, 'published'))
+      .orderBy(desc(publications.editionDate), asc(publications.position));
+
+    return rows.map((row) => row.id);
+  });
+
+  return ids ?? [];
 }
 
 export async function getEditionDates(): Promise<Date[]> {
