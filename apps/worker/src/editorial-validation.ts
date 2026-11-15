@@ -165,7 +165,7 @@ export async function runEditorialValidationCycle(
         });
         if (recorded) summary.validated += 1;
       } catch (error) {
-      if (isAiBudgetExceededError(error)) throw error;
+        if (isAiBudgetExceededError(error)) throw error;
         summary.failed += 1;
         logger.error(
           { err: error, editorialArticleId: candidate.editorialArticleId },
@@ -199,7 +199,7 @@ export async function runEditorialValidationCycle(
           );
         }
       } catch (error) {
-      if (isAiBudgetExceededError(error)) throw error;
+        if (isAiBudgetExceededError(error)) throw error;
         summary.failed += 1;
         logger.error(
           { err: error, editorialArticleId: candidate.editorialArticleId },
