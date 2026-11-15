@@ -64,7 +64,6 @@ jobs:
       - name: Build Temporal worker image
         run: docker build --file apps/worker/Dockerfile --tag coresignal-worker:${GITHUB_SHA} .
 
-
   terraform-check:
     runs-on: ubuntu-latest
     steps:
