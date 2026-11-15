@@ -24,13 +24,17 @@ async function main(): Promise<void> {
     parsedUrl.protocol !== 'https:' ||
     parsedUrl.hostname !== 'netflixtechblog.com'
   ) {
-    throw new Error('EDITORIAL_SOURCE_URL must be an HTTPS Netflix TechBlog URL.');
+    throw new Error(
+      'EDITORIAL_SOURCE_URL must be an HTTPS Netflix TechBlog URL.',
+    );
   }
 
   const { client, db } = createDatabase(databaseUrl);
   try {
-    const article = await createEditorialRepository(db)
-      .getValidatedArticleByCanonicalUrl(canonicalUrl);
+    const repository = createEditorialRepository(db);
+    const article = await repository.getValidatedArticleByCanonicalUrl(
+      canonicalUrl,
+    );
     if (!article) {
       throw new Error(
         'No independently validated article exists for the requested source URL.',
