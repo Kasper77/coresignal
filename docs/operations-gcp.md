@@ -29,12 +29,12 @@ Terraform defaults enable_database and enable_cloud_run to false. The deployment
 
 - Cloud SQL uses private IP, automated backups, and point-in-time recovery. Review database tier, disk growth, backup retention, and regional pricing before provisioning.
 - The worker uses one minimum instance by default and has CPU allocated while idle. It is intentionally not configured to scale to zero.
-- The worker runs Google's Managed Service for Prometheus sidecar (1 vCPU / 256 MiB) alongside the 1 vCPU / 1 GiB worker container. This raises the configured worker instance allocation to 2 vCPU / 1.25 GiB; include that additional always-on capacity in the approved budget.
+- The worker runs Google's Managed Service for Prometheus sidecar (0.25 vCPU / 256 MiB) alongside the 1 vCPU / 1 GiB worker container. This raises the configured worker instance allocation to 1.25 vCPU / 1.25 GiB; include that additional always-on capacity in the approved budget.
 - The web service can scale to zero and is public only when the web_public flag is true.
 - Keep database and API credentials in Secret Manager. Terraform creates secret containers and IAM bindings but never stores secret values or database passwords in state.
 - Keep Terraform state in a restricted, versioned GCS bucket.
 - Configure GCP budget alerts before provisioning billable services. Budget alerts notify; they do not cap spend.
-- Enable the Cloud Monitoring API and grant the worker service account roles/monitoring.metricWriter. Terraform adds both and runs the official Cloud Run Managed Prometheus sidecar to scrape port 8080 at /metrics every 30 seconds.
+- Enable the Cloud Monitoring API and grant the worker service account roles/monitoring.metricWriter. Terraform adds both and runs the official Cloud Run Managed Prometheus sidecar to scrape port 8080 at /metrics every 30 seconds. The sidecar uses the documented Alpha multi-container configuration and explicit container-dependency annotation.
 - Set alert_notification_emails and alert_owner before enabling Cloud Run; verify the email channels after Terraform creates them.
 
 ## Operational checks still required
