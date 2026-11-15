@@ -70,7 +70,10 @@ export function loadAiBudgetConfig(
   const rawPricing = env.AI_MODEL_PRICING_EUR_PER_MILLION;
   if (!rawPricing) {
     throw new Error(
-      'AI_MODEL_PRICING_EUR_PER_MILLION is required; configure current EUR input/output rates for every enabled model.',
+      [
+        'AI_MODEL_PRICING_EUR_PER_MILLION is required; configure current EUR',
+        'input/output rates for every enabled model.',
+      ].join(' '),
     );
   }
 
@@ -128,7 +131,8 @@ export function assertAiModelsPriced(
   );
   if (missing.length > 0) {
     throw new Error(
-      `AI budget pricing is missing for enabled model(s): ${missing.join(', ')}. No editorial API calls were made.`,
+      `AI budget pricing is missing for enabled model(s): ${missing.join(', ')}. ` +
+        'No editorial API calls were made.',
     );
   }
 }
@@ -201,13 +205,16 @@ export function createMeteredResponsesRequest(
     }
     const request = payload as ResponsesPayload;
     if (typeof request.model !== 'string' || !request.model.trim()) {
-      throw new Error('OpenAI request model is required for budget accounting.');
+      throw new Error(
+        'OpenAI request model is required for budget accounting.',
+      );
     }
     const model = request.model;
     const price = options.config.modelPricing[model];
     if (!price) {
       throw new Error(
-        `No EUR token pricing is configured for OpenAI model "${model}". Request blocked to protect the AI budget.`,
+        `No EUR token pricing is configured for OpenAI model "${model}". ` +
+          'Request blocked to protect the AI budget.',
       );
     }
     if (
@@ -274,7 +281,10 @@ export function createMeteredResponsesRequest(
     if (!isRecord(result) || !isRecord(result.usage)) {
       // Leave the reservation in place if usage is absent or malformed.
       throw new Error(
-        'OpenAI response did not include usage; the budget reservation was retained and the draft was not accepted.',
+        [
+          'OpenAI response did not include usage; the budget reservation was',
+          'retained and the draft was not accepted.',
+        ].join(' '),
       );
     }
 
@@ -295,7 +305,11 @@ export function createMeteredResponsesRequest(
 
     if (actualCostMicrosEur > reservedCostMicrosEur) {
       throw new Error(
-        'Actual OpenAI usage exceeded its conservative reservation. The actual cost was recorded and further calls will be blocked if the monthly budget is exhausted.',
+        [
+          'Actual OpenAI usage exceeded its conservative reservation. The actual',
+          'cost was recorded and further calls will be blocked if the monthly',
+          'budget is exhausted.',
+        ].join(' '),
       );
     }
 
