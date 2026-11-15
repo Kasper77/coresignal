@@ -5,7 +5,7 @@ import {
   getAiUsageMonth,
   loadAiBudgetConfig,
 } from '../apps/worker/src/ai-usage';
-import type { AiUsageRepository } from '../packages/database/src/ai-usage-repository';
+import type { AiUsageRepository } from '@coresignal/database';
 
 const pricing = {
   'test-model': {
@@ -39,7 +39,9 @@ function okResponse(usage: { input_tokens: number; output_tokens: number }) {
 }
 
 describe('AI budget configuration', () => {
-  it('requires explicit model pricing and caps the configured AI budget at EUR 35', () => {
+  it(
+    'requires explicit model pricing and caps the configured AI budget at EUR 35',
+    () => {
     expect(() =>
       loadAiBudgetConfig({
         AI_MODEL_PRICING_EUR_PER_MILLION: '{}',
@@ -51,8 +53,9 @@ describe('AI budget configuration', () => {
         AI_MONTHLY_BUDGET_EUR: '35.01',
         AI_MODEL_PRICING_EUR_PER_MILLION: JSON.stringify(pricing),
       }),
-    ).toThrow(/no more than 35 EUR/);
-  });
+      ).toThrow(/no more than 35 EUR/);
+    },
+  );
 
   it('fails closed when an enabled model has no configured price', () => {
     expect(() =>
