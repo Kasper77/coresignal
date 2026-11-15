@@ -72,6 +72,9 @@ jobs:
             git commit -m "chore: apply Prettier formatting"
             git push origin "HEAD:$TARGET_BRANCH"
             echo "formatted=true" >> "$GITHUB_OUTPUT"
+      - name: Run formatting check after commit
+        if: steps.format.outputs.formatted == 'true'
+        run: pnpm format:check
           fi
       - name: Run CI on formatted branch
         if: steps.format.outputs.formatted == 'true'
