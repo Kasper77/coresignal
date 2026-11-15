@@ -24,7 +24,9 @@ From the repository root, with a PostgreSQL database that has been migrated:
 pnpm --filter @coresignal/web-static build
 ```
 
-The static files are written to `apps/web-static/out`. The current CI PostgreSQL service allows an empty-content build for compile/test coverage. A real deployment should set:
+The static files are written to `apps/web-static/out`.
+
+In CI, a single temporary published article and edition are inserted into the disposable PostgreSQL service after tests. This exercises the generated article and edition routes without adding sample content to any hosted database. A real deployment reads published content from Supabase and should set:
 
 - `DATABASE_URL` — hosted Supabase connection string, available to the build only.
 - `NEXT_PUBLIC_SITE_URL` — canonical public site origin, for example the actual Cloudflare Pages custom domain.
@@ -32,6 +34,7 @@ The static files are written to `apps/web-static/out`. The current CI PostgreSQL
 - `CORESIGNAL_REQUIRE_PUBLISHED_EDITION=true` — fail the build unless at least one published article exists.
 
 The prebuild check prevents a successful-but-empty edition from replacing the last known-good public site. The static export includes:
+
 - Homepage and published article routes.
 - Dated edition routes and archive.
 - Custom not-found page.
@@ -50,4 +53,4 @@ The article and edition route lists are discovered from published PostgreSQL rec
 
 ## Validation
 
-CI must verify the static app compiles and exports successfully against its PostgreSQL service, including dynamic article/edition route generation with zero published records. A deployment build must additionally use the real hosted database and enforce the non-empty published-edition and canonical-site-URL checks.
+CI verifies that the static app compiles and exports successfully against its PostgreSQL service, including the generated article and edition routes. A deployment build additionally uses the real hosted database and enforces the non-empty published-edition and canonical-site-URL checks.

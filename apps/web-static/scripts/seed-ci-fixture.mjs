@@ -7,7 +7,9 @@ if (process.env.CI !== 'true') {
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
-  throw new Error('DATABASE_URL is required to seed the static-export CI fixture.');
+  throw new Error(
+    'A DATABASE_URL is required to seed the static-export CI fixture.',
+  );
 }
 
 const sql = postgres(databaseUrl, {
@@ -23,15 +25,15 @@ try {
   `;
   const category = categoryRow?.category;
   if (!category) {
-    throw new Error('The category enum has no values; cannot seed the CI fixture.');
+    throw new Error('The category enum has no values for the CI fixture.');
   }
 
   const sourceId = randomUUID();
   const rawArticleId = randomUUID();
   const editorialArticleId = randomUUID();
   const editionDate = new Date('2000-01-01T00:00:00.000Z');
-  const sourceUrl = `https://example.com/coresignal-static-export-fixture/${sourceId}`;
-  const articleUrl = `https://example.com/coresignal-static-export-fixture/article/${rawArticleId}`;
+  const sourceUrl = `https://example.com/ci/${sourceId}`;
+  const articleUrl = `https://example.com/ci/article/${rawArticleId}`;
 
   await sql.begin(async (transaction) => {
     await transaction`
@@ -40,7 +42,7 @@ try {
         ${sourceId},
         'CoreSignal CI fixture',
         ${sourceUrl},
-        ARRAY[${category}]::category[]
+        ARRAY[${category}::category]
       )
     `;
 
@@ -83,18 +85,18 @@ try {
         ${rawArticleId},
         'Static export build fixture',
         ${category}::category,
-        'A temporary published article proves that static routes are generated.',
-        'The CI build needs one published row to exercise article and edition export.',
+        'Published content drives static route generation.',
+        'The CI build exercises generated article and edition routes.',
         ${JSON.stringify([
           {
-            insight: 'Static routes must be generated from published content.',
-            explanation: 'This fixture exists only in the ephemeral CI database.',
+            insight: 'Static routes use published content.',
+            explanation: 'Seeded only in ephemeral CI.',
           },
         ])}::jsonb,
         ${JSON.stringify([
           {
-            action: 'Verify the generated article and edition pages.',
-            rationale: 'The fixture validates the static export pipeline.',
+            action: 'Verify generated article and edition pages.',
+            rationale: 'Covers the static export pipeline.',
           },
         ])}::jsonb,
         ${JSON.stringify({
@@ -117,7 +119,7 @@ try {
     `;
   });
 
-  console.info('Seeded one temporary published article for the static-export CI build.');
+  console.info('Seeded temporary static-export article fixture.');
 } finally {
   await sql.end({ timeout: 5 });
 }

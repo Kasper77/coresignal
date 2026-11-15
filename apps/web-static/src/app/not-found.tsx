@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 export default function NotFound() {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col justify-center px-6 py-16 md:px-10">
+    <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center px-6 py-16 md:px-10">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-300">
         404 · Signal not found
       </p>
@@ -15,7 +15,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/"
-        className="mt-8 inline-flex w-fit font-medium text-blue-300 transition hover:text-blue-200"
+        className="mt-8 inline-flex w-fit font-medium text-blue-300 hover:text-blue-200"
       >
         Back to CoreSignal →
       </Link>

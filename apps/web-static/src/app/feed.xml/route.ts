@@ -28,7 +28,10 @@ export async function GET(): Promise<Response> {
   const articles = editions
     .filter((edition) => edition !== null)
     .flatMap((edition) => edition.articles)
-    .sort((left, right) => right.publishedAt.getTime() - left.publishedAt.getTime())
+    .sort(
+      (left, right) =>
+        right.publishedAt.getTime() - left.publishedAt.getTime(),
+    )
     .slice(0, 50);
 
   const items = articles
@@ -42,7 +45,8 @@ export async function GET(): Promise<Response> {
         `<pubDate>${article.publishedAt.toUTCString()}</pubDate>`,
         `<description>${escapeXml(article.bigIdea)}</description>`,
         `<category>${escapeXml(article.category)}</category>`,
-        `<source url="${escapeXml(article.originalSource.url)}">${escapeXml(article.originalSource.publisher)}</source>`,
+        `<source url="${escapeXml(article.originalSource.url)}">` +
+          `${escapeXml(article.originalSource.publisher)}</source>`,
         '</item>',
       ].join('');
     })
@@ -53,7 +57,7 @@ export async function GET(): Promise<Response> {
     '<rss version="2.0"><channel>',
     '<title>CoreSignal — Engineering signal. Zero noise.</title>',
     `<link>${escapeXml(new URL('/', siteUrl).toString())}</link>`,
-    '<description>A daily, carefully curated engineering briefing.</description>',
+    '<description>A daily, curated engineering briefing.</description>',
     '<language>en-ie</language>',
     items,
     '</channel></rss>',

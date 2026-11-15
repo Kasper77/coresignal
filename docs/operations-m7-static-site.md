@@ -5,6 +5,7 @@
 `.github/workflows/m7-static-site.yml` builds the M7 Next.js static export after a successful daily publication workflow on `main`. It can also be triggered manually.
 
 The build:
+
 - Connects to Supabase using the server-only `SUPABASE_DATABASE_URL` secret.
 - Requires at least one published article so an empty publication cannot replace the last known-good site.
 - Generates `apps/web-static/out` and uploads it as a short-lived GitHub Actions artifact.
@@ -15,11 +16,13 @@ The deployment job is disabled by default. A successful build does not automatic
 ## Required GitHub configuration
 
 Repository secrets:
+
 - `SUPABASE_DATABASE_URL` — SSL-enabled Supabase PostgreSQL connection string for the build.
 - `CLOUDFLARE_API_TOKEN` — Cloudflare API token with the permissions required to deploy to the selected Pages project.
 - `CLOUDFLARE_ACCOUNT_ID` — Cloudflare account identifier.
- 
+
 Repository variables:
+
 - `NEXT_PUBLIC_SITE_URL` — canonical absolute origin for the public website, such as the custom domain once selected.
 - `CLOUDFLARE_PAGES_PROJECT_NAME` — existing Cloudflare Pages project name.
 - `CORESIGNAL_M7_STATIC_DEPLOY_ENABLED` — leave unset/false until the project, domain, credentials and first manual static build have been validated. Set to `true` to deploy after each successful daily pipeline.

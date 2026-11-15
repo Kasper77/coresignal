@@ -3,13 +3,9 @@ import { getEditionDates } from '../../../../../web/src/lib/publication';
 
 export const dynamicParams = false;
 
-export async function generateStaticParams(): Promise<
-  Array<{ date: string }>
-> {
+export async function generateStaticParams(): Promise<Array<{ date: string }>> {
   const dates = await getEditionDates();
-  return dates.map((date) => ({
-    date: date.toISOString().slice(0, 10),
-  }));
+  return dates.map((date) => ({ date: date.toISOString().slice(0, 10) }));
 }
 
 export default EditionPage;
