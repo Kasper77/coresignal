@@ -35,8 +35,24 @@ curl --fail http://localhost:8080/metrics
 
 `/healthz` is process liveness. `/readyz` becomes healthy only after PostgreSQL and Temporal are connected and the worker starts polling. `/metrics` exposes process-local instrumentation.
 
+## Cloud Run metrics collection
+
+When `enable_cloud_run = true`, Terraform adds Google's Managed Service for Prometheus sidecar to the Temporal worker. The sidecar uses its default RunMonitoring configuration: it scrapes port `8080`, path `/metrics`, every 30 seconds. No public endpoint or custom collector image is required. The worker keeps internal-only ingress; the sidecar scrapes the application container over the instance-local network.
+
+The sidecar exports these series to Cloud Monitoring as `prometheus.googleapis.com` metrics. For example:
+
+- `prometheus.googleapis.com/coresignal_worker_ready/gauge`
+- `prometheus.googleapis.com/coresignal_temporal_activity_executions_total/counter`
+- `prometheus.googleapis.com/coresignal_temporal_activity_duration_seconds/histogram`
+
+Cloud Run service, revision, configuration, and instance labels are added by the sidecar. Application labels remain bounded to the fixed Activity names and success/failure outcomes.
+
+The worker dashboard charts readiness, Activity attempt rate, and p99 Activity duration. Terraform also defines two alert policies: readiness below 1 (or missing telemetry) for five minutes, and more than three failed Activity attempts per minute sustained for five minutes. The latter counts failed attempts, including failures that Temporal may later retry successfully.
+
+The sidecar uses 0.25 vCPU and 256 MiB in addition to the worker container. At the default 30-second scrape interval, the current fixed metric set is approximately 72 time series per worker instance, or up to about 207,000 samples per day per continuously running instance. Managed Prometheus samples are billable; check actual ingestion and Cloud Monitoring costs after deployment.
+
+The alert policies are created without notification channels by default. Set `monitoring_notification_channels` to existing Cloud Monitoring channel resource names to send notifications. Until an owner and channels are configured, incidents are visible in Cloud Monitoring but are not routed to a person or paging system.
+
 ## Deployment and monitoring boundary
 
-CI tests metric rendering and Activity instrumentation, but it does not provision a collector or scrape configuration. The next operations slice must configure authenticated scraping or an OpenTelemetry Collector, Cloud Monitoring dashboards, alert policies, and alert ownership. Do not make the worker publicly accessible just to scrape metrics.
-
-Distributed traces are not emitted yet. Add trace propagation across Temporal Workflow and Activity boundaries together with the chosen collector/exporter configuration, rather than introducing an exporter without an endpoint or credentials.
+CI validates the Terraform configuration, but it does not run `terraform apply`, create dashboards, install the sidecar, or verify ingestion in a live GCP project. The sidecar, dashboard, and alert policies are provisioned only when the approved Cloud Run deployment is enabled. Distributed traces and trace propagation across Temporal Workflow and Activity boundaries are still not implemented.
