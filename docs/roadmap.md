@@ -13,8 +13,9 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 | M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Complete    | [PR #7](https://github.com/Kasper77/coresignal/pull/7)                                                                                                                                                                                                                                           |
 | M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Complete    | [PR #8](https://github.com/Kasper77/coresignal/pull/8)                                                                                                                                                                                                                                           |
 | M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | In progress | [PR #10](https://github.com/Kasper77/coresignal/pull/10), [PR #11](https://github.com/Kasper77/coresignal/pull/11), [PR #12](https://github.com/Kasper77/coresignal/pull/12), [PR #13](https://github.com/Kasper77/coresignal/pull/13), [PR #14](https://github.com/Kasper77/coresignal/pull/14) |
+| M7 — Low-cost product validation and public launch | Cost-capped daily pipeline, static validation deployment, editorial website redesign and reader validation | Approved / next (not started) | Strategy and acceptance criteria recorded below; implementation PRs not yet created |
 
-**Current position:** M0–M5 are complete and merged into `main`. M6 now includes durable daily orchestration, production container packaging, a validated, cost-gated GCP Terraform foundation, worker Activity metrics, and Terraform-defined Cloud Run Managed Prometheus collection, a Cloud Monitoring dashboard, and readiness/failure alert policies. Infrastructure remains unprovisioned, so the sidecar, dashboard, alerts, and metric ingestion are not live.
+**Current position:** M0–M5 are complete and merged into `main`. M6 implementation includes durable Temporal orchestration, production container packaging, a cost-gated GCP Terraform foundation, worker Activity metrics, and Terraform-defined Cloud Monitoring collection/dashboard/alerts. No GCP infrastructure has been provisioned and no production deployment has been performed. The approved next step is M7: validate CoreSignal as a public engineering publication with a hard €50/month total-spend ceiling. Use GitHub Actions, Supabase Free PostgreSQL and a statically exported Next.js site on Cloudflare Pages for the validation deployment. Keep the M6 Temporal/GCP implementation and Terraform in the repository, but do not provision or pay for that architecture during validation. M7 also includes a deliberate visual redesign: the site must feel like a premium technical publication, not a SaaS dashboard or generic AI blog.
 
 ## Milestone details
 
@@ -187,6 +188,240 @@ Remaining M6 scope:
 - Add deployment automation, rollback procedures, and cost controls.
 
 Production infrastructure should be provisioned only after the GCP project, region, and budget are agreed.
+
+
+### M7 — Low-cost product validation and public launch
+
+**Status:** Approved / next milestone — implementation not started.  
+**Decision record date:** 15 November 2026.  
+**Purpose:** Put CoreSignal in front of real readers, validate the publication's editorial value and reader demand, and avoid spending on production-scale infrastructure before there is evidence that the product warrants it.
+
+M7 has two equally important outcomes:
+
+1. A dependable, automated daily publication workflow that costs no more than the agreed budget.
+2. A visually distinctive, high-quality engineering publication that readers will enjoy returning to.
+
+A working pipeline or a reachable placeholder website is not sufficient to call M7 complete.
+
+#### Strategy decision log — rationale and consequences
+
+The following records are the agreed product and engineering decisions. In a future ChatGPT conversation, use these as existing context; do not ask the owner to repeat or re-decide them. Change a decision only when new evidence meets its revisit condition or the owner explicitly approves a change.
+
+| ID | Decision | Why we made it | Consequence / trade-off | Revisit when |
+| --- | --- | --- | --- | --- |
+| D-01 | Hard ceiling of €50 total spend per calendar month during validation. | The immediate question is whether people value CoreSignal, not whether we can operate a production-scale platform. Infrastructure spend should not outrun product evidence. | Every provider, API and domain cost must fit within this ceiling, including taxes and FX effects. Prefer spending materially below the ceiling. | Reader demand, reliability needs or product economics justify a new budget and the owner approves it. |
+| D-02 | Target at most €35/month for AI API usage and reserve at least €15 for domain, taxes/FX effects and contingency. Add an application-level usage ledger and hard stop. | AI is the principal variable cost; the spend needs to be bounded before generation requests are made, not merely noticed on a billing dashboard afterwards. | When the AI allowance is exhausted, stop new model calls. Ingestion and ranking may continue, but no unvalidated content can be published. Billing alerts are supplementary, not the primary control. | Actual usage data supports a different allocation while preserving the €50 total ceiling, or the owner explicitly changes the ceiling. |
+| D-03 | Use GitHub Actions scheduled and manually triggered workflows instead of an always-on worker during M7. | The daily pipeline is a batch workload. Paying for an always-on process and durable orchestration before there is product demand is unnecessary. | Scheduling is best-effort, not an exact-time SLA. Include manual reruns, concurrency control, idempotency, failure reporting and a last-known-good publication. | The publication needs stronger scheduling guarantees, more complex orchestration or runtime characteristics that justify a paid worker. |
+| D-04 | Use Supabase Free PostgreSQL during M7 and preserve the existing PostgreSQL schema/repositories. | The product already uses PostgreSQL and existing persistence logic. A managed free tier avoids paying for Cloud SQL while minimising database migration work. | Respect free-tier capacity, pause and backup limitations. Implement encrypted exports and test restoration. Do not assume production-grade backups or point-in-time recovery. | Capacity, availability, backup or operational needs exceed the free tier, or provider terms change materially. |
+| D-05 | Serve the M7 public website as a Next.js static export on Cloudflare Pages Free. | The publication changes once per day. Building the public pages after publication means readers do not need request-time compute or database queries. Static hosting is simpler and cheaper for validation. | The M7 web build reads published data at build time and emits static HTML/assets for the homepage, article pages and editions. The website reflects the last successful build, not arbitrary live database changes. A failed build must not replace the last good deployment. | Reader-facing functionality requires request-time data, personalisation, interactive server features, fresher content or other dynamic capabilities. |
+| D-06 | Static export is temporary for M7; preserve the option to return to dynamic Next.js rendering for the M6 Cloud Run architecture. | Static rendering is chosen for its validation economics, not because static-only rendering is a permanent product or architecture requirement. We may need request-time database reads and dynamic behaviour once we invest in production hosting. | Keep domain logic, publication services, repositories and editorial rules independent of the rendering mode. Isolate static build-time data loading from shared business logic. Do not permanently remove the existing standalone/server deployment path or hard-code build-only assumptions into shared packages. | When M7 validation succeeds, or earlier if a concrete dynamic requirement emerges, reassess rendering mode as part of the M6 deployment decision. |
+| D-07 | Keep the existing M6 Temporal, worker, container and GCP Terraform implementation in the repository; do not provision it during M7. | It represents the future production path and prior engineering investment. The cost decision is to defer deployment, not throw away the architecture or undo completed work. | No paid GCP infrastructure, Cloud SQL, Cloud Run, GCP load balancer, Cloud Monitoring/Managed Prometheus or Temporal Cloud during validation. Keep documentation honest that code/configuration is not the same as deployed infrastructure. | Reader evidence, growth, availability needs or a new approved budget justify production deployment. |
+| D-08 | Preserve the existing editorial pipeline and quality rules: maximum five selected articles per edition, ranking threshold, independent validation and no more than one regeneration retry per draft. | CoreSignal's differentiation is selection and source-grounded editorial quality, not volume. Cost-saving must not weaken the trust boundary or publish unsupported material. | Keep generation bounded by token/output limits. Never publish pending, rejected or unvalidated content. If the AI cap is reached, publish no new AI-generated articles rather than bypassing validation. | Measured editorial results justify a change to selection/quality policy and the owner approves it. |
+| D-09 | Treat the website's visual quality as a launch requirement. The experience must feel like a premium technical publication, not a SaaS dashboard or generic AI blog. | CoreSignal is a reader-facing publication. Trust, clarity, distinctiveness and the desire to return are part of the product value; a merely functional list of generated cards undermines that proposition. | Invest in typography, layout, editorial hierarchy, responsive behaviour and useful technical visuals before public launch. Avoid random stock imagery, generic AI visuals, excessive gradients and repetitive dashboard cards. | Design changes should be driven by reader feedback, accessibility findings or measured usability issues, not arbitrary decoration. |
+| D-10 | Validate for an initial two-to-three-month period before deciding whether to fund production-scale infrastructure. | We need evidence from actual usage before committing to recurring operational cost. | Measure returning readers, edition/article engagement, topic interest, reader feedback, publication reliability, editorial quality and real cost. Do not optimise only for article volume or deploy more infrastructure simply because it is ready. | At the end of the validation period, or sooner if clear evidence changes the economics or reliability needs. |
+
+#### M7 target architecture
+
+| Concern | Validation choice | Rationale / constraint |
+| --- | --- | --- |
+| Daily orchestration | GitHub Actions schedule plus manual workflow dispatch | Batch workload; no always-on compute. |
+| Persistent database | Supabase Free PostgreSQL | Reuse current schema, migrations and PostgreSQL repositories. |
+| Public website | Next.js static export hosted on Cloudflare Pages Free | Static reader requests; no request-time web server/database cost. This is an M7 deployment mode only. |
+| AI | OpenAI API, model selection based on current pricing and measured quality | Meter every call; enforce the monthly budget guard; bound outputs and retries. |
+| Secrets | GitHub Actions repository/environment secrets | No secrets in source control, images, static output or logs. |
+| Domain/DNS | Custom domain on Cloudflare Pages using the lowest-cost suitable registrar/DNS setup | Avoid the GCP load balancer and Cloud DNS during validation. |
+| Monitoring | Workflow outcome/failure notification, AI usage ledger, basic cost review and lightweight site analytics | Defer GCP dashboards, Prometheus and distributed tracing. |
+
+#### Target daily pipeline
+
+1. Run once per day using GitHub Actions. Include manual dispatch for recovery. Choose a schedule away from the top of the hour and do not promise an exact publication minute.
+2. Apply database schema migrations through a controlled, reviewed release step, rather than as an uncontrolled side effect of every daily run.
+3. Execute the existing one-shot pipeline stages in order: ingestion, ranking, editorial generation, independent validation and publication.
+4. Fail closed. Pending, rejected, unsupported or unvalidated material must never become public.
+5. After publication, build the static Next.js site from the published database state. Generate homepage, published article routes, dated editions, archive, metadata, sitemap and RSS.
+6. Deploy only after the build and checks succeed. A failed pipeline or build must not replace the last known-good public edition/site.
+7. Use concurrency controls and existing idempotency protections so manual reruns cannot race a scheduled run or create duplicate publications.
+8. Report failure clearly and document manual recovery. GitHub Actions schedules are best-effort and can be delayed or missed; the product must tolerate this.
+
+GitHub Actions schedules run from the default branch and can be delayed or dropped during high load. Keep the manual dispatch path available and monitor the latest successful edition. Public-repository scheduled workflows may also be disabled after prolonged repository inactivity; verify current GitHub behaviour when implementing.
+
+#### Critical Next.js rendering decision: static for M7, dynamic remains the future option
+
+The current Next.js application is not a static export today. Its public pages use request-time dynamic rendering (including force-dynamic declarations), query PostgreSQL while serving requests, and the Next.js configuration uses standalone output. That is a server-rendered/runtime deployment shape.
+
+For M7 only, we intend to change the web deployment mode to static export:
+
+- Configure the M7 build for Next.js static export using the supported export configuration.
+- Move public page data reads to build time. The build process connects to Supabase, reads published records, and emits static HTML/assets for the homepage, all published articles and all available editions.
+- Generate dynamic article-ID and edition-date routes at build time (for example, with generateStaticParams). Handle the initial empty-publication state safely.
+- Remove or replace request-time dynamic rendering declarations on routes that must be statically exported; do not leave force-dynamic on M7 static routes.
+- Keep the website usable from its last successful deployment even if Supabase is unavailable after the build.
+- Validate static export and Cloudflare Pages compatibility against the actual Next.js version in the repository.
+
+**Do not treat this as a permanent static-only migration.** The future M6 production deployment may use dynamic Next.js rendering on Cloud Run, with request-time database access, if the product requires it. To preserve that path:
+
+- Keep editorial rules, publication selection, schema, repositories and domain/business logic independent of Next.js rendering details.
+- Keep the M7 build-time data-loading adapter separate from shared business logic and worker services.
+- Avoid embedding static-build assumptions into shared domain or persistence packages.
+- Preserve the existing standalone/server deployment configuration or make its restoration a small, documented change. Do not delete useful server-side routes or runtime capabilities merely to satisfy M7.
+- When moving back to the M6 deployment, reassess the rendering strategy. Restore/use the dynamic server build and runtime database connection if request-time data, interactive server behaviour or fresher content is required.
+- Document export-specific limitations and add checks that make the future dynamic path straightforward to restore.
+
+**Summary of the decision:** M7 uses build-time data access and static hosting to minimise recurring costs. The underlying product/data architecture remains compatible with dynamic Next.js rendering when we later choose to provision and pay for the M6 server architecture. Static export is an M7 deployment optimisation, not a permanent architectural decision.
+
+#### Database, security and backup constraints
+
+- Use Supabase as a managed PostgreSQL host, not as a replacement for the current domain/repository layer. Preserve schema and migration history.
+- Store database and OpenAI credentials in GitHub Actions secrets. Use SSL and a connection method suitable for CI/build-time access.
+- Verify current Supabase Free database, storage and egress limits, pause policy and backup entitlements before launch. Do not treat a daily workflow access as a guarantee against project pausing.
+- Free-tier database hosting does not remove the need for backups. Implement encrypted database exports and a tested restoration procedure before public launch; repeat exports regularly.
+- Do not assume the free tier provides point-in-time recovery or production-grade automated backups.
+- Disable automatic upgrades, paid add-ons and usage-based extras unless explicitly approved.
+
+#### Website strategy and visual identity
+
+**Positioning:** CoreSignal is an independent, curated engineering publication: “Engineering signal. Zero noise.” It should feel like a premium technical magazine for people who design, build and operate software — not an admin console, SaaS dashboard, generic AI blog or collection of autogenerated cards.
+
+**Visual quality is part of launch acceptance.** The direction should combine editorial polish, technical credibility and a recognisable identity:
+
+- Use confident editorial/display typography for the brand and headlines, a highly readable sans-serif for body copy, and restrained monospace details for technical metadata.
+- Establish a disciplined system: deep ink/charcoal tones, calm neutral reading surfaces, strong text contrast and a restrained signal-blue accent. The current dark direction may inform the identity, but long-form readability takes priority over making every surface a dark card.
+- Use generous whitespace, a clear grid, deliberate alignment, strong headline hierarchy and consistent spacing.
+- Use technical visuals only when they add meaning: diagrams, timelines, subtle grid motifs, linework or data visualisations. Visuals should explain or reinforce the content, not decorate empty space.
+- Avoid random stock photography, generic AI imagery, excessive gradients, glassmorphism, glowing borders, noisy backgrounds and repetitive dashboard-style cards.
+- Make the experience responsive and accessible: readable line lengths, adequate contrast, semantic headings, visible focus states, keyboard navigation, meaningful link labels and touch-friendly controls.
+- Maintain one coherent visual identity across homepage, article pages, archive, About/editorial policy, RSS and social previews.
+
+**Homepage structure:**
+
+1. Restrained masthead with CoreSignal wordmark and clear navigation: Latest, Topics, Archive, About and RSS.
+2. Distinctive editorial hero with the positioning line and a compelling explanation of the publication's value.
+3. Prominent lead story for the edition, with category, strong headline, editorial summary, reading time and a clear reading action.
+4. “Today's edition” section for the remaining stories, using a considered editorial list or varied layout. Never pad an edition with filler.
+5. Lightweight Topics area based on real available categories.
+6. Brief editorial-method/quality statement that builds trust without dominating the page.
+7. Thoughtful footer with About, editorial policy, archive and RSS links.
+
+**Article page structure:**
+
+1. Breadcrumb/navigation, category, edition date and reading time.
+2. Strong headline and concise standfirst.
+3. Distinctive “The big idea” section.
+4. “Why it matters” with practical context.
+5. “Key insights” with clear typographic hierarchy.
+6. “Practical takeaways” presented as useful actions, not decorative cards.
+7. Original-source attribution, publisher and direct source link.
+8. Related CoreSignal articles where relevant.
+9. Optional desktop table of contents where it improves navigation; collapse naturally on mobile.
+
+**Archive and supporting pages:**
+
+- Group archive entries by month/year and make edition dates and article counts easy to scan.
+- Keep dated editions visually consistent with homepage and article pages.
+- Add an About / Editorial Policy page explaining source selection, ranking, AI usage, validation and how to report a correction. Be transparent about automation and editorial oversight.
+- Publish an RSS feed.
+- Defer accounts, comments, newsletter infrastructure, paywalls, personalisation and advanced/vector search until reader demand justifies them.
+
+**Design process:** create desktop and mobile wireframes plus reusable design tokens/components first. Build previews using actual generated content, inspect the homepage and article page, then apply the system to archive and supporting pages. Review common mobile and desktop widths before launch.
+
+#### SEO, accessibility and reader measurement
+
+- Set meaningful titles, descriptions, canonical URLs and Open Graph/social metadata for homepage, every article and every edition.
+- Generate sitemap.xml, robots.txt and RSS/Atom from published data.
+- Use semantic HTML, accessible contrast, keyboard/focus support and a sensible heading hierarchy.
+- Optimise static assets and fonts; avoid unnecessary client-side JavaScript.
+- Add lightweight, privacy-conscious analytics to understand visits, article views and returning readership. Do not add a paid analytics service or invasive tracking by default.
+- Track edition visits, article click-through, returning readers, topic interest, source diversity, editorial rejection rate, publication success and reader feedback. Do not optimise for article volume alone.
+
+#### M7 budget guardrails
+
+| Cost area | Target monthly spend |
+| --- | ---: |
+| Cloudflare Pages | €0 within the Free plan |
+| Supabase PostgreSQL | €0 within the Free plan |
+| GitHub Actions | €0 within the included allowance |
+| GCP and Temporal Cloud | €0 — do not provision M7 infrastructure |
+| OpenAI API | Target cap of €35 |
+| Domain, FX/tax effects and contingency | Reserve at least €15 |
+| **Total** | **Hard ceiling: €50/month** |
+
+These are planning targets, not a guarantee that provider terms will never change. Before launch, verify current provider terms, account-specific allowances, GitHub Actions minutes, database/storage/egress limits, Cloudflare Pages build/custom-domain limits, domain renewal costs, current OpenAI pricing and tax treatment. Confirm no paid plans, usage-based overages or automatic upgrades are enabled without approval. Review actual costs monthly.
+
+#### M7 implementation sequence and estimate
+
+Estimated effort is **five to seven engineering working days**, typically around one to two calendar weeks depending on account setup, domain access, implementation findings and review. This is an estimate, not a committed launch date.
+
+| Slice | Scope | Exit condition |
+| --- | --- | --- |
+| M7.1 — Validation foundation | Define deployment/secrets model, provision Supabase Free, apply existing migrations, implement AI usage ledger and hard cap | Existing commands connect to hosted PostgreSQL; usage accounting and spending guard are tested |
+| M7.2 — Automated daily pipeline | GitHub Actions schedule/manual dispatch, sequential one-shot commands, concurrency, idempotency and failure reporting | A complete daily edition can be created and safely rerun |
+| M7.3 — Static validation website | Implement the M7 static-export adapter, static article/edition routes, SEO/RSS artifacts and Cloudflare Pages deployment | Preview URL serves all public routes as static output |
+| M7.4 — Publication design | Premium technical-publication redesign for homepage, articles, archive, About/editorial policy and RSS; responsive design system | Actual content looks polished and consistent on mobile and desktop |
+| M7.5 — Launch readiness | SEO/accessibility review, analytics, source attribution, backup/restore, budget and failure-path tests | All public-launch acceptance criteria pass |
+
+The visual design work may proceed alongside the pipeline and hosting work, but final visual QA must use actual generated content and the deployed static output.
+
+#### M7 public-launch acceptance criteria
+
+M7 is complete only when:
+
+- A scheduled and manually triggered GitHub Actions run completes ingestion, ranking, generation, validation and publication.
+- Failed generation or validation never publishes unvalidated content.
+- Each edition contains no more than five qualifying articles and is never padded with filler.
+- The workflow is idempotent and safe under retries/manual reruns.
+- The M7 Next.js build emits static HTML for the homepage, every published article, every available edition, archive and 404 page.
+- A successful publication triggers a successful static build and Pages deployment; failed builds preserve the last known-good public site.
+- The public site has the agreed premium technical-publication look and is compelling, readable and responsive on desktop and mobile.
+- Each article explains the big idea, why it matters, key insights and practical takeaways, and clearly attributes/links the original source.
+- About/editorial policy, RSS, sitemap, robots and metadata are present.
+- Accessibility basics, links, navigation, canonical URLs and social previews are checked.
+- A database export exists and a restoration test has succeeded.
+- The application-level AI monthly cap has been tested and blocks further model calls when reached.
+- Actual usage and costs have been inspected; the plan stays within €50/month and no unintended paid GCP/Temporal resources exist.
+- Runbooks cover missed schedules, pipeline failure, static build/deploy failure, paused Supabase project and restoring the previous site deployment.
+- The future dynamic Next.js/Cloud Run path remains documented and has not been accidentally removed by the M7 static-export changes.
+
+#### Explicitly deferred during M7
+
+Do not spend time or money on these unless a concrete blocker makes one essential:
+
+- GCP Cloud SQL, Cloud Run, networking, external Application Load Balancer, Cloud DNS, production Cloud Monitoring/Managed Prometheus.
+- Temporal Cloud and the always-on Temporal worker.
+- Distributed tracing, SLO infrastructure, high availability, multi-region deployment, point-in-time recovery and paid database backups.
+- User accounts, comments, newsletter subscriptions, paywalls, personalisation, advanced semantic/vector search and speculative features.
+
+Keep M6 code and Terraform. M7 is a low-cost validation deployment path, not deletion or rejection of the future production architecture. Revisit M6 when reader evidence, growth or reliability needs justify it and the budget is explicitly reconsidered.
+
+#### Validation period and decision gate
+
+After public launch, operate M7 for an initial **two-to-three-month validation period**. Review reader engagement, return visits, article quality, topic interest, reader feedback, publication reliability and actual operating costs. Decide whether to continue the lean setup, improve the publication, or fund M6 production deployment. Do not upgrade infrastructure simply because the engineering work is available.
+
+#### New-chat handoff — authoritative starting context
+
+When continuing CoreSignal in a new ChatGPT conversation:
+
+1. Start from the repository at https://github.com/Kasper77/coresignal and read this file, especially Current status, the M6 section and this M7 section.
+2. Treat M7 as the approved next milestone. The €50/month ceiling, low-cost architecture, editorial rules, visual direction and temporary nature of static export are agreed decisions. Do not ask the owner to repeat them.
+3. Read the strategy decision log, including each decision's rationale, trade-off and revisit condition. If proposing a different implementation, explain which recorded decision it changes and why.
+4. Inspect the current default branch, pull requests, CI status, roadmap and relevant code before claiming implementation status. This file records strategy; GitHub state is the source of truth for code and CI, and live provider consoles are the source of truth for deployment.
+5. Be precise about what is proposed, implemented, merged, deployed and verified. Passing CI is not proof that a hosted pipeline or public website is live.
+6. Start with M7.1 and create small, independently testable PRs. Update this roadmap in the same PR whenever a strategy decision, status or acceptance criterion changes.
+7. Do not provision paid GCP/Temporal infrastructure or increase the €50/month ceiling without explicit owner approval.
+
+**Immediate next engineering action:** inspect the current worker CLI, database configuration/migrations, Next.js routes/static-export constraints and repository Actions configuration; then create the M7.1 implementation plan and first focused PR. Do not begin by applying the existing GCP Terraform.
+
+#### Provider documentation to re-check before implementation
+
+Provider plan limits and product behaviour change. Re-check the current terms and account settings before provisioning:
+
+- Cloudflare Pages limits: https://developers.cloudflare.com/pages/platform/limits/
+- Supabase pricing: https://supabase.com/pricing
+- Supabase Free project pausing: https://supabase.com/docs/guides/platform/free-project-pausing
+- Supabase database backups: https://supabase.com/docs/guides/platform/backups
+- GitHub Actions pricing: https://github.com/pricing
+- GitHub Actions workflow events and schedule behaviour: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+- Next.js static exports: https://nextjs.org/docs/app/guides/static-exports
+- Next.js generateStaticParams: https://nextjs.org/docs/app/api-reference/functions/generate-static-params
 
 ## Delivery conventions
 
