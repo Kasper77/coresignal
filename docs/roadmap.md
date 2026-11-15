@@ -4,6 +4,7 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 
 ## Current status
 
+<!-- prettier-ignore -->
 | Milestone                                         | Scope                                                                             | Status      | Implementation                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | M0 — Engineering foundation                       | TypeScript monorepo, web and worker skeletons, PostgreSQL, shared domain, CI      | Complete    | [PR #1](https://github.com/Kasper77/coresignal/pull/1)                                                                                                                                                                                                                                           |
@@ -207,6 +208,7 @@ A working pipeline or a reachable placeholder website is not sufficient to call 
 
 The following records are the agreed product and engineering decisions. In a future ChatGPT conversation, use these as existing context; do not ask the owner to repeat or re-decide them. Change a decision only when new evidence meets its revisit condition or the owner explicitly approves a change.
 
+<!-- prettier-ignore -->
 | ID | Decision | Why we made it | Consequence / trade-off | Revisit when |
 | --- | --- | --- | --- | --- |
 | D-01 | Hard ceiling of €50 total spend per calendar month during validation. | The immediate question is whether people value CoreSignal, not whether we can operate a production-scale platform. Infrastructure spend should not outrun product evidence. | Every provider, API and domain cost must fit within this ceiling, including taxes and FX effects. Prefer spending materially below the ceiling. | Reader demand, reliability needs or product economics justify a new budget and the owner approves it. |
@@ -222,6 +224,7 @@ The following records are the agreed product and engineering decisions. In a fut
 
 #### M7 target architecture
 
+<!-- prettier-ignore -->
 | Concern | Validation choice | Rationale / constraint |
 | --- | --- | --- |
 | Daily orchestration | GitHub Actions schedule plus manual workflow dispatch | Batch workload; no always-on compute. |
@@ -335,6 +338,7 @@ For M7 only, we intend to change the web deployment mode to static export:
 
 #### M7 budget guardrails
 
+<!-- prettier-ignore -->
 | Cost area | Target monthly spend |
 | --- | ---: |
 | Cloudflare Pages | €0 within the Free plan |
@@ -351,6 +355,7 @@ These are planning targets, not a guarantee that provider terms will never chang
 
 Estimated effort is **five to seven engineering working days**, typically around one to two calendar weeks depending on account setup, domain access, implementation findings and review. This is an estimate, not a committed launch date.
 
+<!-- prettier-ignore -->
 | Slice | Scope | Exit condition |
 | --- | --- | --- |
 | M7.1 — Validation foundation | Define deployment/secrets model, provision Supabase Free, apply existing migrations, implement AI usage ledger and hard cap | Existing commands connect to hosted PostgreSQL; usage accounting and spending guard are tested |
