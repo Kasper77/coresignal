@@ -27,7 +27,9 @@ export class AiMonthlyBudgetExceededError extends Error {
     readonly budgetMicrosEur: number,
   ) {
     super(
-      `CoreSignal AI budget for ${usageMonth} would be exceeded: ${spentMicrosEur + requestedMicrosEur} micros EUR requested against a ${budgetMicrosEur} micros EUR limit.`,
+      `CoreSignal AI budget for ${usageMonth} would be exceeded: ` +
+        `${spentMicrosEur + requestedMicrosEur} micros EUR requested against a ` +
+        `${budgetMicrosEur} micros EUR limit.`,
     );
     this.name = 'AiMonthlyBudgetExceededError';
   }
