@@ -18,7 +18,7 @@ Container images are stored in Artifact Registry. Production deployments should 
 3. Initialise and validate the Terraform configuration using the instructions in the Terraform README.
 4. Apply the baseline foundation only after reviewing the plan.
 5. Enable and create Cloud SQL only after approving its ongoing cost. Apply the PostgreSQL schema migrations before routing application traffic.
-6. Create the application database user and add the database URL, OpenAI key, and Temporal Cloud API key as Secret Manager versions outside Terraform.
+6. Create a read-only PostgreSQL user for the web service and a separate read/write user for the worker. Add their connection URLs to database-url-web and database-url-worker, then add the OpenAI and Temporal Cloud API keys to their own Secret Manager versions. Keep all secret values outside Terraform.
 7. Publish both containers to Artifact Registry and configure Temporal Cloud endpoint and namespace.
 8. Deploy the web and worker services only after the schema, secrets, and immutable image references are ready.
 9. Register the daily Temporal Schedule and verify a complete workflow execution before considering the service operational.
