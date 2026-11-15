@@ -37,9 +37,9 @@ curl --fail http://localhost:8080/metrics
 
 ## Deployment and monitoring boundary
 
-CI tests metric rendering and Activity instrumentation, but it does not provision a collector or scrape configuration. The next operations slice must configure authenticated scraping or an OpenTelemetry Collector, Cloud Monitoring dashboards, alert policies, and alert ownership. Do not make the worker publicly accessible just to scrape metrics.
+Terraform now defines the Cloud Run Prometheus sidecar, Cloud Monitoring dashboard, alert policies, and optional email notification channels. CI validates application code and Terraform configuration, but it does not apply infrastructure or prove that live samples are visible. Do not treat M6.5 as operationally complete until the deployed project's dashboard shows live readiness and Activity series and alert delivery has been tested. Do not make the worker publicly accessible just to scrape metrics.
 
-Distributed traces are not emitted yet. Add trace propagation across Temporal Workflow and Activity boundaries together with the chosen collector/exporter configuration, rather than introducing an exporter without an endpoint or credentials.
+Distributed traces are not emitted yet. Add trace propagation across Temporal Workflow and Activity boundaries as a separate slice, with an explicit collector/exporter and verified destination.
 
 
 ## Production collection in Cloud Monitoring
