@@ -35,9 +35,9 @@ export default async function HomePage() {
           <div>
             <p className="eyebrow">A daily journal for modern engineering</p>
             <h1 className="home-title editorial-serif">
-              Engineering signal,
+              Engineering signal.
               <br />
-              <em>without the noise.</em>
+              <em>Zero noise.</em>
             </h1>
             <p className="home-deck">
               A small, source-backed selection of ideas worth your attention.
