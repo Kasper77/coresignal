@@ -82,6 +82,3 @@ jobs:
       - name: Validate Terraform
         working-directory: infrastructure/terraform
         run: terraform validate
-      - name: Print provider lockfile for review
-        working-directory: infrastructure/terraform
-        run: cat .terraform.lock.hcl
