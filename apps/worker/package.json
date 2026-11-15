@@ -9,6 +9,7 @@
     "source:add": "tsx src/cli/add-source.ts",
     "rank:once": "tsx src/cli/rank-once.ts",
     "editorial:once": "tsx src/cli/editorial-once.ts",
+    "editorial:export-preview": "tsx src/cli/export-editorial-preview.ts",
     "validate:once": "tsx src/cli/validate-once.ts",
     "publication:once": "tsx src/cli/publication-once.ts",
     "build": "tsc --noEmit",

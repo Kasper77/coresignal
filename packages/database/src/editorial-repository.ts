@@ -92,6 +92,41 @@ export function createEditorialRepository(db: Database) {
       return saved ?? null;
     },
 
+    async getValidatedArticleByCanonicalUrl(canonicalUrl: string) {
+      const [article] = await db
+        .select({
+          headline: editorialArticles.headline,
+          category: editorialArticles.category,
+          bigIdea: editorialArticles.bigIdea,
+          whyItMatters: editorialArticles.whyItMatters,
+          keyInsights: editorialArticles.keyInsights,
+          practicalTakeaways: editorialArticles.practicalTakeaways,
+          originalSource: editorialArticles.originalSource,
+          wordCount: editorialArticles.wordCount,
+          readingTimeMinutes: editorialArticles.readingTimeMinutes,
+          status: editorialArticles.status,
+          sourceTitle: rawArticles.title,
+          sourceUrl: rawArticles.canonicalUrl,
+          sourceName: sources.name,
+          author: rawArticles.author,
+        })
+        .from(editorialArticles)
+        .innerJoin(
+          rawArticles,
+          eq(editorialArticles.rawArticleId, rawArticles.id),
+        )
+        .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
+        .where(
+          and(
+            eq(editorialArticles.status, 'validated'),
+            eq(rawArticles.canonicalUrl, canonicalUrl),
+          ),
+        )
+        .limit(1);
+
+      return article ?? null;
+    },
+
     async listDraftsPendingValidation(limit = 5, canonicalUrl?: string) {
       return db
         .select({
