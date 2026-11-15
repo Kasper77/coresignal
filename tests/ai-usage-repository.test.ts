@@ -22,10 +22,11 @@ describe.skipIf(!databaseUrl)('PostgreSQL AI usage reservations', () => {
   });
 
   afterAll(async () => {
-    await database?.client`
+    if (!database) return;
+    await database.client`
       DELETE FROM ai_usage_events WHERE usage_month = ${usageMonth}
     `;
-    await database?.client.end({ timeout: 5 });
+    await database.client.end({ timeout: 5 });
   });
 
   it('reserves budget atomically and rejects a reservation that would exceed the monthly limit', async () => {
