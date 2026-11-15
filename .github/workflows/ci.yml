@@ -63,3 +63,23 @@ jobs:
         run: docker build --file apps/web/Dockerfile --tag coresignal-web:${GITHUB_SHA} .
       - name: Build Temporal worker image
         run: docker build --file apps/worker/Dockerfile --tag coresignal-worker:${GITHUB_SHA} .
+
+
+  terraform-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.11.4
+          terraform_wrapper: false
+      - name: Check Terraform formatting
+        working-directory: infrastructure/terraform
+        run: terraform fmt -check -recursive
+      - name: Initialise without a remote backend
+        working-directory: infrastructure/terraform
+        run: terraform init -backend=false -input=false
+      - name: Validate Terraform
+        working-directory: infrastructure/terraform
+        run: terraform validate
