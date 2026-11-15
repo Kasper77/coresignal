@@ -39,23 +39,20 @@ function okResponse(usage: { input_tokens: number; output_tokens: number }) {
 }
 
 describe('AI budget configuration', () => {
-  it(
-    'requires explicit model pricing and caps the configured AI budget at EUR 35',
-    () => {
-      expect(() =>
-        loadAiBudgetConfig({
-          AI_MODEL_PRICING_EUR_PER_MILLION: '{}',
-        }),
-      ).toThrow(/non-empty model pricing object/);
+  it('requires explicit model pricing and caps the configured AI budget at EUR 35', () => {
+    expect(() =>
+      loadAiBudgetConfig({
+        AI_MODEL_PRICING_EUR_PER_MILLION: '{}',
+      }),
+    ).toThrow(/non-empty model pricing object/);
 
-      expect(() =>
-        loadAiBudgetConfig({
-          AI_MONTHLY_BUDGET_EUR: '35.01',
-          AI_MODEL_PRICING_EUR_PER_MILLION: JSON.stringify(pricing),
-        }),
-      ).toThrow(/no more than 35 EUR/);
-    },
-  );
+    expect(() =>
+      loadAiBudgetConfig({
+        AI_MONTHLY_BUDGET_EUR: '35.01',
+        AI_MODEL_PRICING_EUR_PER_MILLION: JSON.stringify(pricing),
+      }),
+    ).toThrow(/no more than 35 EUR/);
+  });
 
   it('fails closed when an enabled model has no configured price', () => {
     expect(() =>
@@ -94,167 +91,154 @@ describe('AI budget configuration', () => {
 });
 
 describe('metered OpenAI Responses requests', () => {
-  it(
-    'reserves budget before the request and settles using the provider-reported token usage',
-    async () => {
-      const repo = repository();
-      const fetchImpl = vi.fn().mockResolvedValue(
-        okResponse({
-          input_tokens: 100,
-          output_tokens: 20,
-        }),
-      );
-      const request = createMeteredResponsesRequest({
-        apiKey: 'test-key',
-        operation: 'generation',
-        config: config(),
-        repository: repo,
-        fetchImpl,
-        now: () => new Date('2026-11-15T12:00:00.000Z'),
-      });
+  it('reserves budget before the request and settles using the provider-reported token usage', async () => {
+    const repo = repository();
+    const fetchImpl = vi.fn().mockResolvedValue(
+      okResponse({
+        input_tokens: 100,
+        output_tokens: 20,
+      }),
+    );
+    const request = createMeteredResponsesRequest({
+      apiKey: 'test-key',
+      operation: 'generation',
+      config: config(),
+      repository: repo,
+      fetchImpl,
+      now: () => new Date('2026-11-15T12:00:00.000Z'),
+    });
 
-      const result = await request({
+    const result = await request({
+      model: 'test-model',
+      max_output_tokens: 500,
+      input: [{ role: 'user', content: 'hello' }],
+    });
+
+    expect(result).toMatchObject({ id: 'response-1' });
+    expect(repo.reserve).toHaveBeenCalledOnce();
+    expect(repo.reserve).toHaveBeenCalledWith(
+      expect.objectContaining({
+        usageMonth: '2026-11',
         model: 'test-model',
-        max_output_tokens: 500,
-        input: [{ role: 'user', content: 'hello' }],
-      });
-
-      expect(result).toMatchObject({ id: 'response-1' });
-      expect(repo.reserve).toHaveBeenCalledOnce();
-      expect(repo.reserve).toHaveBeenCalledWith(
-        expect.objectContaining({
-          usageMonth: '2026-11',
-          model: 'test-model',
-          operation: 'generation',
-          reservedOutputTokens: 500,
-          monthlyBudgetMicrosEur: 35_000_000,
-        }),
-      );
-      expect(fetchImpl).toHaveBeenCalledOnce();
-      expect(repo.settle).toHaveBeenCalledWith({
-        reservationId: 'reservation-1',
-        inputTokens: 100,
-        outputTokens: 20,
-        actualCostMicrosEur: 140,
-      });
-    },
-  );
-
-  it(
-    'blocks models without a configured EUR price before reserving or making a request',
-    async () => {
-      const repo = repository();
-      const fetchImpl = vi.fn();
-      const request = createMeteredResponsesRequest({
-        apiKey: 'test-key',
-        operation: 'validation',
-        config: config(),
-        repository: repo,
-        fetchImpl,
-      });
-
-      await expect(
-        request({
-          model: 'unpriced-model',
-          max_output_tokens: 100,
-        }),
-      ).rejects.toThrow(/No EUR token pricing is configured/);
-      expect(repo.reserve).not.toHaveBeenCalled();
-      expect(fetchImpl).not.toHaveBeenCalled();
-    },
-  );
-
-  it(
-    'does not call the provider if the monthly reservation is rejected',
-    async () => {
-      const repo = repository();
-      vi.mocked(repo.reserve).mockRejectedValue(
-        new Error('monthly budget exceeded'),
-      );
-      const fetchImpl = vi.fn();
-      const request = createMeteredResponsesRequest({
-        apiKey: 'test-key',
         operation: 'generation',
-        config: config(),
-        repository: repo,
-        fetchImpl,
-      });
+        reservedOutputTokens: 500,
+        monthlyBudgetMicrosEur: 35_000_000,
+      }),
+    );
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(repo.settle).toHaveBeenCalledWith({
+      reservationId: 'reservation-1',
+      inputTokens: 100,
+      outputTokens: 20,
+      actualCostMicrosEur: 140,
+    });
+  });
 
-      await expect(
-        request({
-          model: 'test-model',
-          max_output_tokens: 100,
-        }),
-      ).rejects.toThrow(/monthly budget exceeded/);
-      expect(fetchImpl).not.toHaveBeenCalled();
-    },
-  );
+  it('blocks models without a configured EUR price before reserving or making a request', async () => {
+    const repo = repository();
+    const fetchImpl = vi.fn();
+    const request = createMeteredResponsesRequest({
+      apiKey: 'test-key',
+      operation: 'validation',
+      config: config(),
+      repository: repo,
+      fetchImpl,
+    });
 
-  it(
-    'releases a reservation after a client error but retains it after a server error',
-    async () => {
-      const repo = repository();
-      const clientErrorFetch = vi.fn().mockResolvedValue(
-        new Response('invalid model', { status: 400 }),
-      );
-      const clientRequest = createMeteredResponsesRequest({
-        apiKey: 'test-key',
-        operation: 'generation',
-        config: config(),
-        repository: repo,
-        fetchImpl: clientErrorFetch,
-      });
-      await expect(
-        clientRequest({
-          model: 'test-model',
-          max_output_tokens: 100,
-        }),
-      ).rejects.toThrow(/HTTP 400/);
-      expect(repo.release).toHaveBeenCalledOnce();
+    await expect(
+      request({
+        model: 'unpriced-model',
+        max_output_tokens: 100,
+      }),
+    ).rejects.toThrow(/No EUR token pricing is configured/);
+    expect(repo.reserve).not.toHaveBeenCalled();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
 
-      const serverErrorFetch = vi.fn().mockResolvedValue(
-        new Response('temporary error', { status: 500 }),
-      );
-      const serverRequest = createMeteredResponsesRequest({
-        apiKey: 'test-key',
-        operation: 'generation',
-        config: config(),
-        repository: repo,
-        fetchImpl: serverErrorFetch,
-      });
-      await expect(
-        serverRequest({
-          model: 'test-model',
-          max_output_tokens: 100,
-        }),
-      ).rejects.toThrow(/HTTP 500/);
-      expect(repo.release).toHaveBeenCalledOnce();
-    },
-  );
+  it('does not call the provider if the monthly reservation is rejected', async () => {
+    const repo = repository();
+    vi.mocked(repo.reserve).mockRejectedValue(
+      new Error('monthly budget exceeded'),
+    );
+    const fetchImpl = vi.fn();
+    const request = createMeteredResponsesRequest({
+      apiKey: 'test-key',
+      operation: 'generation',
+      config: config(),
+      repository: repo,
+      fetchImpl,
+    });
 
-  it(
-    'retains a reservation when a successful response has no usage information',
-    async () => {
-      const repo = repository();
-      const fetchImpl = vi.fn().mockResolvedValue(
+    await expect(
+      request({
+        model: 'test-model',
+        max_output_tokens: 100,
+      }),
+    ).rejects.toThrow(/monthly budget exceeded/);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('releases a reservation after a client error but retains it after a server error', async () => {
+    const repo = repository();
+    const clientErrorFetch = vi
+      .fn()
+      .mockResolvedValue(new Response('invalid model', { status: 400 }));
+    const clientRequest = createMeteredResponsesRequest({
+      apiKey: 'test-key',
+      operation: 'generation',
+      config: config(),
+      repository: repo,
+      fetchImpl: clientErrorFetch,
+    });
+    await expect(
+      clientRequest({
+        model: 'test-model',
+        max_output_tokens: 100,
+      }),
+    ).rejects.toThrow(/HTTP 400/);
+    expect(repo.release).toHaveBeenCalledOnce();
+
+    const serverErrorFetch = vi
+      .fn()
+      .mockResolvedValue(new Response('temporary error', { status: 500 }));
+    const serverRequest = createMeteredResponsesRequest({
+      apiKey: 'test-key',
+      operation: 'generation',
+      config: config(),
+      repository: repo,
+      fetchImpl: serverErrorFetch,
+    });
+    await expect(
+      serverRequest({
+        model: 'test-model',
+        max_output_tokens: 100,
+      }),
+    ).rejects.toThrow(/HTTP 500/);
+    expect(repo.release).toHaveBeenCalledOnce();
+  });
+
+  it('retains a reservation when a successful response has no usage information', async () => {
+    const repo = repository();
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValue(
         new Response(JSON.stringify({ id: 'response-1' }), { status: 200 }),
       );
-      const request = createMeteredResponsesRequest({
-        apiKey: 'test-key',
-        operation: 'validation',
-        config: config(),
-        repository: repo,
-        fetchImpl,
-      });
+    const request = createMeteredResponsesRequest({
+      apiKey: 'test-key',
+      operation: 'validation',
+      config: config(),
+      repository: repo,
+      fetchImpl,
+    });
 
-      await expect(
-        request({
-          model: 'test-model',
-          max_output_tokens: 100,
-        }),
-      ).rejects.toThrow(/usage; the budget reservation was retained/);
-      expect(repo.settle).not.toHaveBeenCalled();
-      expect(repo.release).not.toHaveBeenCalled();
-    },
-  );
+    await expect(
+      request({
+        model: 'test-model',
+        max_output_tokens: 100,
+      }),
+    ).rejects.toThrow(/usage; the budget reservation was retained/);
+    expect(repo.settle).not.toHaveBeenCalled();
+    expect(repo.release).not.toHaveBeenCalled();
+  });
 });
