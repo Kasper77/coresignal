@@ -2,12 +2,8 @@ import Link from 'next/link';
 
 export default function NotFound() {
   return (
-    <main
-      className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center px-6 py-16"
-    >
-      <p
-        className="text-xs font-semibold uppercase tracking-widest text-blue-300"
-      >
+    <main className="mx-auto flex min-h-screen flex-col justify-center px-6 py-16">
+      <p className="text-xs font-semibold uppercase tracking-widest text-blue-300">
         404 · Signal not found
       </p>
       <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
