@@ -164,25 +164,25 @@ describe('metered OpenAI Responses requests', () => {
   it(
     'does not call the provider if the monthly reservation is rejected',
     async () => {
-    const repo = repository();
-    vi.mocked(repo.reserve).mockRejectedValue(
-      new Error('monthly budget exceeded'),
-    );
-    const fetchImpl = vi.fn();
-    const request = createMeteredResponsesRequest({
-      apiKey: 'test-key',
-      operation: 'generation',
-      config: config(),
-      repository: repo,
-      fetchImpl,
-    });
+      const repo = repository();
+      vi.mocked(repo.reserve).mockRejectedValue(
+        new Error('monthly budget exceeded'),
+      );
+      const fetchImpl = vi.fn();
+      const request = createMeteredResponsesRequest({
+        apiKey: 'test-key',
+        operation: 'generation',
+        config: config(),
+        repository: repo,
+        fetchImpl,
+      });
 
-    await expect(
-      request({
-        model: 'test-model',
-        max_output_tokens: 100,
-      }),
-    ).rejects.toThrow(/monthly budget exceeded/);
+      await expect(
+        request({
+          model: 'test-model',
+          max_output_tokens: 100,
+        }),
+      ).rejects.toThrow(/monthly budget exceeded/);
       expect(fetchImpl).not.toHaveBeenCalled();
     },
   );
@@ -232,25 +232,25 @@ describe('metered OpenAI Responses requests', () => {
   it(
     'retains a reservation when a successful response has no usage information',
     async () => {
-    const repo = repository();
-    const fetchImpl = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ id: 'response-1' }), { status: 200 }),
-    );
-    const request = createMeteredResponsesRequest({
-      apiKey: 'test-key',
-      operation: 'validation',
-      config: config(),
-      repository: repo,
-      fetchImpl,
-    });
+      const repo = repository();
+      const fetchImpl = vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ id: 'response-1' }), { status: 200 }),
+      );
+      const request = createMeteredResponsesRequest({
+        apiKey: 'test-key',
+        operation: 'validation',
+        config: config(),
+        repository: repo,
+        fetchImpl,
+      });
 
-    await expect(
-      request({
-        model: 'test-model',
-        max_output_tokens: 100,
-      }),
-    ).rejects.toThrow(/usage; the budget reservation was retained/);
-    expect(repo.settle).not.toHaveBeenCalled();
+      await expect(
+        request({
+          model: 'test-model',
+          max_output_tokens: 100,
+        }),
+      ).rejects.toThrow(/usage; the budget reservation was retained/);
+      expect(repo.settle).not.toHaveBeenCalled();
       expect(repo.release).not.toHaveBeenCalled();
     },
   );
