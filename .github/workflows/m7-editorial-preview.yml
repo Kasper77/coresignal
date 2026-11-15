@@ -29,7 +29,7 @@ jobs:
       AI_MONTHLY_BUDGET_EUR: '35'
       AI_BUDGET_TIME_ZONE: Europe/Dublin
       AI_MODEL_PRICING_EUR_PER_MILLION: ${{ vars.AI_MODEL_PRICING_EUR_PER_MILLION }}
-      EDITORIAL_SOURCE_URL: https://netflixtechblog.com/timeseries-tiered-storage-journey-kafka-flink-streams-to-native-cassandra-cold-reads-e59d597c9d60
+      EDITORIAL_SOURCE_URL: https://netflixtechblog.com/timeseries-tiered-storage-journey-kafka-flink-streams-to-native-cassandra-cold-reads-e59d597c9d60?source=rss----2615bd06b42e---4
       RANKING_MINIMUM_SCORE: '45'
       LOG_LEVEL: info
     steps:
