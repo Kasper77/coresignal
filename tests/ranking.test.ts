@@ -124,16 +124,45 @@ describe('article scoring', () => {
   });
 
   it('classifies the expanded engineering taxonomy from technical signals', () => {
-    const examples = [
-      [{ title: 'Optimising large language model inference', summary: 'GPU kernels and transformer serving.' }, 'ai-ml'],
-      [{ title: 'Building reliable data pipelines', summary: 'Streaming ingestion with Kafka and Flink.' }, 'data-engineering'],
-      [{ title: 'Kubernetes cluster autoscaling', summary: 'Cloud-native infrastructure with Terraform.' }, 'cloud-infrastructure'],
-      [{ title: 'Improving developer experience with a new CLI', summary: 'A code review and debugging tool.' }, 'developer-tools'],
-    ] as const;
+    expect(
+      classifyCategory(
+        {
+          title: 'Optimising large language model inference',
+          summary: 'GPU kernels and transformer serving.',
+        },
+        ['software-architecture'],
+      ),
+    ).toBe('ai-ml');
 
-    for (const [article, expected] of examples) {
-      expect(classifyCategory(article, ['software-architecture'])).toBe(expected);
-    }
+    expect(
+      classifyCategory(
+        {
+          title: 'Building reliable data pipelines',
+          summary: 'Streaming ingestion with Kafka and Flink.',
+        },
+        ['software-architecture'],
+      ),
+    ).toBe('data-engineering');
+
+    expect(
+      classifyCategory(
+        {
+          title: 'Kubernetes cluster autoscaling',
+          summary: 'Cloud-native infrastructure with Terraform.',
+        },
+        ['software-architecture'],
+      ),
+    ).toBe('cloud-infrastructure');
+
+    expect(
+      classifyCategory(
+        {
+          title: 'Improving developer experience with a new CLI',
+          summary: 'A code review and debugging tool.',
+        },
+        ['software-architecture'],
+      ),
+    ).toBe('developer-tools');
   });
 
   it('supports custom weights and rejects invalid weight configurations', () => {
