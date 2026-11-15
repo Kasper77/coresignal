@@ -1,22 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-
-type Theme = 'light' | 'dark';
+import { useEffect } from 'react';
 
 export default function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>('light');
-
   useEffect(() => {
     const saved = window.localStorage.getItem('coresignal-theme');
-    const initial: Theme = saved === 'dark' ? 'dark' : 'light';
-    setTheme(initial);
-    document.documentElement.dataset.theme = initial;
+    document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
   }, []);
 
   function toggleTheme() {
-    const next: Theme = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
+    const current = document.documentElement.dataset.theme;
+    const next = current === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     window.localStorage.setItem('coresignal-theme', next);
   }
@@ -26,10 +20,10 @@ export default function ThemeToggle() {
       className="theme-toggle"
       type="button"
       onClick={toggleTheme}
-      aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-      title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+      aria-label="Toggle dark theme"
+      title="Toggle dark theme"
     >
-      {theme === 'dark' ? 'Light' : 'Dark'}
+      ◐ Theme
     </button>
   );
 }
