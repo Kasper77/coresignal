@@ -15,17 +15,6 @@ export const approvedEditorialSources: EditorialSourceDefinition[] = [
     categories: ['ai-ml', 'distributed-systems', 'software-architecture'],
   },
   {
-    name: 'Uber Engineering',
-    url: 'https://www.uber.com/ie/en/blog/engineering/',
-    feedUrl: 'https://www.uber.com/blog/engineering/rss/',
-    categories: [
-      'ai-ml',
-      'data-engineering',
-      'distributed-systems',
-      'cloud-infrastructure',
-    ],
-  },
-  {
     name: 'Airbnb Engineering',
     url: 'https://medium.com/airbnb-engineering',
     feedUrl: 'https://medium.com/feed/airbnb-engineering',
@@ -50,16 +39,6 @@ export const approvedEditorialSources: EditorialSourceDefinition[] = [
     categories: ['ai-ml', 'data-engineering', 'distributed-systems'],
   },
   {
-    name: 'X Engineering',
-    url: 'https://blog.x.com/en/engineering',
-    feedUrl: 'https://blog.twitter.com/engineering/en_us/blog.rss',
-    categories: [
-      'data-engineering',
-      'distributed-systems',
-      'software-architecture',
-    ],
-  },
-  {
     name: 'AWS Architecture',
     url: 'https://aws.amazon.com/blogs/architecture/',
     feedUrl: 'https://aws.amazon.com/blogs/architecture/feed/',
@@ -79,11 +58,5 @@ export const approvedEditorialSources: EditorialSourceDefinition[] = [
       'data-engineering',
       'software-architecture',
     ],
-  },
-  {
-    name: 'GitHub Engineering',
-    url: 'https://github.blog/engineering/',
-    feedUrl: 'https://github.blog/engineering.atom',
-    categories: ['developer-tools', 'cloud-infrastructure', 'ai-ml'],
   },
 ];
