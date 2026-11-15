@@ -7,7 +7,7 @@ export default function NotFound() {
         404 · Signal not found
       </p>
       <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
-        This page isn't in the edition.
+        This page is not in the edition.
       </h1>
       <p className="mt-5 max-w-xl text-base leading-7 text-slate-400">
         The page may have moved, or the article may no longer be published.
