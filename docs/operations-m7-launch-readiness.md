@@ -8,6 +8,7 @@ This runbook describes the owner-operated steps after the M7 code is reviewed an
 
 This snapshot supersedes older setup-status statements in the historical procedure below:
 
+<!-- prettier-ignore -->
 - PRs #17, #23, #24, #25, #26, #29, #43 and #44 are merged into `main`. PR #44 is merge commit `9f95d68cc0b4d3f99f5264a9cf4df0956fa5a70b`; its CI passed all jobs.
 - Supabase Free project `coresignal` exists in France. The six Drizzle migrations were applied successfully. Seven approved feeds are registered; 74 article records have been ingested and ranked.
 - One Netflix TimeSeries article has a saved draft that passed independent validation. The read-only Markdown export workflow completed successfully after PR #44 fixed its artifact path. The exported artifact was downloaded and reviewed.
