@@ -256,4 +256,30 @@ describe('independent editorial validation', () => {
     expect(result.reasons[0]?.code).toBe('MISSING_CONTEXT');
     expect(request).not.toHaveBeenCalled();
   });
+
+  it('extracts a structured decision from the raw Responses API envelope', async () => {
+    const request = vi.fn().mockResolvedValue({
+      status: 'completed',
+      output: [
+        {
+          type: 'message',
+          content: [
+            {
+              type: 'output_text',
+              text: JSON.stringify({
+                passed: true,
+                summary:
+                  'All material claims and takeaways are supported by the source.',
+                issues: [],
+              }),
+            },
+          ],
+        },
+      ],
+    });
+
+    const result = await validateEditorialDraft(input, { request });
+
+    expect(result).toMatchObject({ passed: true, reasons: [] });
+  });
 });
