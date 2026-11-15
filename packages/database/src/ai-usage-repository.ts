@@ -133,21 +133,49 @@ export function createAiUsageRepository(client: PostgresClient) {
       assertNonNegativeSafeInteger(input.outputTokens, 'Output tokens');
       assertNonNegativeSafeInteger(input.actualCostMicrosEur, 'Actual AI cost');
 
-      const rows = await client`
-        UPDATE "ai_usage_events"
-        SET
-          "input_tokens" = ${input.inputTokens},
-          "output_tokens" = ${input.outputTokens},
-          "budget_cost_micros_eur" = ${input.actualCostMicrosEur},
-          "status" = 'settled',
-          "settled_at" = now()
-        WHERE "id" = ${input.reservationId}::uuid
-          AND "status" = 'reserved'
-        RETURNING "id"
-      `;
-      if (rows.length !== 1) {
-        throw new Error('AI usage reservation was missing or already settled.');
-      }
+      await client.begin(async (tx) => {
+        const [reservation] = await tx`
+          SELECT "usage_month"
+          FROM "ai_usage_events"
+          WHERE "id" = ${input.reservationId}::uuid
+            AND "status" = 'reserved'
+        `;
+        if (!reservation?.usage_month) {
+          throw new Error(
+            'AI usage reservation was missing or already settled.',
+          );
+        }
+
+        // Settlement changes the amount counted against the monthly budget.
+        // Use the same lock as reserve() so a new reservation cannot read the
+        // old estimate while an actual provider cost is being recorded.
+        await tx`
+          SELECT pg_advisory_xact_lock(
+            hashtextextended(
+              ${`coresignal-ai-budget:${String(reservation.usage_month)}`},
+              0
+            )
+          )
+        `;
+
+        const rows = await tx`
+          UPDATE "ai_usage_events"
+          SET
+            "input_tokens" = ${input.inputTokens},
+            "output_tokens" = ${input.outputTokens},
+            "budget_cost_micros_eur" = ${input.actualCostMicrosEur},
+            "status" = 'settled',
+            "settled_at" = now()
+          WHERE "id" = ${input.reservationId}::uuid
+            AND "status" = 'reserved'
+          RETURNING "id"
+        `;
+        if (rows.length !== 1) {
+          throw new Error(
+            'AI usage reservation was missing or already settled.',
+          );
+        }
+      });
     },
 
     async release(reservationId: string): Promise<void> {
