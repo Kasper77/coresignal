@@ -1,0 +1,50 @@
+name: CoreSignal M7 — Database migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_migration:
+        description: 'Confirm applying committed Drizzle migrations to the Supabase validation database'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    name: Apply reviewed database migrations
+    if: ${{ inputs.confirm_migration == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+    steps:
+      - name: Check database configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "::error::Missing SUPABASE_DATABASE_URL secret."; exit 1; }
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.22.0
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Apply reviewed Drizzle migrations
+        run: pnpm --filter @coresignal/database db:migrate
+
+  skipped:
+    name: Migration confirmation required
+    if: ${{ inputs.confirm_migration != true }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "No migration was run. Re-run this workflow with confirm_migration=true after reviewing the migration files and target database."
