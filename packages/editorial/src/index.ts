@@ -235,17 +235,43 @@ function buildOutputText(response: unknown): string {
     );
   }
 
-  if (
-    typeof envelope.output_text !== 'string' ||
-    !envelope.output_text.trim()
-  ) {
+  const outputText =
+    typeof envelope.output_text === 'string'
+      ? envelope.output_text
+      : (envelope.output ?? [])
+          .flatMap((item) => {
+            if (
+              typeof item === 'object' &&
+              item !== null &&
+              'type' in item &&
+              item.type === 'message' &&
+              'content' in item &&
+              Array.isArray(item.content)
+            ) {
+              return item.content;
+            }
+            return [];
+          })
+          .filter(
+            (item): item is { type: 'output_text'; text: string } =>
+              typeof item === 'object' &&
+              item !== null &&
+              'type' in item &&
+              item.type === 'output_text' &&
+              'text' in item &&
+              typeof item.text === 'string',
+          )
+          .map((item) => item.text)
+          .join('');
+
+  if (!outputText.trim()) {
     throw new EditorialGenerationError(
       'The model returned no structured editorial content.',
       'INVALID_MODEL_OUTPUT',
     );
   }
 
-  return envelope.output_text;
+  return outputText;
 }
 
 export interface EditorialGenerationOptions {
