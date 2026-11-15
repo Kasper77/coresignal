@@ -1,0 +1,78 @@
+name: CoreSignal M7 — Daily publication
+
+on:
+  schedule:
+    # GitHub Actions schedules use UTC and are best-effort, not an exact-time SLA.
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      run_pipeline:
+        description: 'Run the real editorial pipeline and incur metered OpenAI usage'
+        required: true
+        default: false
+        type: boolean
+
+concurrency:
+  group: coresignal-m7-daily-publication
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Run daily CoreSignal pipeline
+    if: ${{ (github.event_name == 'schedule' && vars.CORESIGNAL_M7_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && inputs.run_pipeline == true) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+      OPENAI_VALIDATION_MODEL: ${{ vars.OPENAI_VALIDATION_MODEL }}
+      AI_MONTHLY_BUDGET_EUR: '35'
+      AI_BUDGET_TIME_ZONE: Europe/Dublin
+      AI_MODEL_PRICING_EUR_PER_MILLION: ${{ vars.AI_MODEL_PRICING_EUR_PER_MILLION }}
+      EDITORIAL_BATCH_SIZE: '5'
+      EDITORIAL_VALIDATION_BATCH_SIZE: '5'
+      RANKING_MINIMUM_SCORE: '45'
+      LOG_LEVEL: info
+    steps:
+      - name: Check required configuration before any model call
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "::error::Missing SUPABASE_DATABASE_URL secret."; exit 1; }
+          test -n "$OPENAI_API_KEY" || { echo "::error::Missing OPENAI_API_KEY secret."; exit 1; }
+          test -n "$OPENAI_MODEL" || { echo "::error::Missing OPENAI_MODEL repository variable."; exit 1; }
+          test -n "$AI_MODEL_PRICING_EUR_PER_MILLION" || { echo "::error::Missing AI_MODEL_PRICING_EUR_PER_MILLION repository variable."; exit 1; }
+          echo "Required secrets and model pricing are present. The application validates exact model prices and enforces the EUR 35 monthly AI budget."
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.22.0
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Ingest RSS and Atom feeds
+        run: pnpm --filter @coresignal/worker ingest:once
+      - name: Rank new and unscored articles
+        run: pnpm --filter @coresignal/worker rank:once
+      - name: Generate and independently validate editorial drafts
+        # editorial:once already performs generation followed by validation.
+        # Do not run validate:once here as that would repeat validation work.
+        run: pnpm --filter @coresignal/worker editorial:once
+      - name: Publish the validated daily edition
+        run: pnpm --filter @coresignal/worker publication:once
+      - name: Report successful publication
+        if: success()
+        run: echo "CoreSignal pipeline completed. The M7 static-site build/deploy is a separate follow-on slice."
+      - name: Report pipeline failure
+        if: failure()
+        run: echo "::error::CoreSignal pipeline failed. Publication was not run after a failed earlier stage; inspect this workflow log before retrying."
