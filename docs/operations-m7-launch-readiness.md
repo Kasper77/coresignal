@@ -19,7 +19,6 @@ This snapshot supersedes older setup-status statements in the historical procedu
 
 The remaining launch gates include a reviewed real-content static build, an explicitly approved first publication/deployment, visual and accessibility review against deployed output, backup encryption and a successful restore test, rollback verification, cost/account-control verification, and operational failure-path evidence. The procedural sections below are a checklist: skip setup actions already completed, and do not interpret them as approval to incur usage or deploy.
 
-
 At the time this runbook was written:
 
 - PR #17 (AI usage ledger), PR #23 (AI settlement serialisation) and PR #24 (daily workflow) are merged into `main`.
