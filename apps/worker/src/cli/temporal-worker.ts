@@ -11,6 +11,7 @@ import {
 import { DEFAULT_EDITORIAL_MODEL } from '@coresignal/editorial';
 import pino from 'pino';
 import { NativeConnection, Worker } from '@temporalio/worker';
+import { WorkerMetrics } from '../observability/metrics.js';
 import { createDailyPipelineActivities } from '../temporal/activities.js';
 import {
   readTemporalConfig,
@@ -41,7 +42,17 @@ async function main(): Promise<void> {
   const temporalConfig = readTemporalConfig();
 
   let ready = false;
+  const metrics = new WorkerMetrics();
   const server = createServer((request, response) => {
+    if (request.method === 'GET' && request.url === '/metrics') {
+      response.writeHead(200, {
+        'content-type': 'text/plain; version=0.0.4; charset=utf-8',
+        'cache-control': 'no-store',
+      });
+      response.end(metrics.toPrometheus());
+      return;
+    }
+
     if (request.method === 'GET' && request.url === '/healthz') {
       response.writeHead(200, { 'content-type': 'application/json' });
       response.end(
@@ -108,6 +119,7 @@ async function main(): Promise<void> {
           5,
         ),
       },
+      metrics,
     );
 
     temporalConnection = await NativeConnection.connect(
@@ -126,6 +138,7 @@ async function main(): Promise<void> {
 
     workerRun = worker.run();
     ready = true;
+    metrics.setReady(true);
     logger.info(
       {
         namespace: temporalConfig.namespace,
@@ -153,6 +166,7 @@ async function main(): Promise<void> {
     process.exitCode = 1;
   } finally {
     ready = false;
+    metrics.setReady(false);
 
     if (worker) {
       try {
