@@ -111,6 +111,10 @@ jobs:
         with:
           name: coresignal-static-site
           path: apps/web-static/out/
+      - name: Set up pnpm for Wrangler installation
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.22.0
       - name: Deploy static files
         uses: cloudflare/wrangler-action@v4
         with:
