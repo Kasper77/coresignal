@@ -13,6 +13,8 @@ This snapshot supersedes older setup-status statements in the historical procedu
 - Supabase Free project `coresignal` exists in France. The six Drizzle migrations were applied successfully. Seven approved feeds are registered; 74 article records have been ingested and ranked.
 - One Netflix TimeSeries article has a saved draft that passed independent validation. The read-only Markdown export workflow completed successfully after PR #44 fixed its artifact path. The exported artifact was downloaded and reviewed.
 - Cloudflare Pages project `coresignal` exists, but it has not received a deployment. No custom domain is attached.
+- Supabase Free does not include automatic database backups or point-in-time recovery. The owner must maintain an encrypted off-site logical export and verify a restore into a separate database before public launch ([Supabase backup documentation](https://supabase.com/docs/guides/platform/backups), [plan comparison](https://supabase.com/pricing)).
+- Supabase Free projects may be paused after one week of inactivity. Check the project is active before a manual pipeline or static build, and resume it in the dashboard if necessary ([Supabase plan comparison](https://supabase.com/pricing)).
 - The owner previously confirmed the required repository secrets and variables for the validation setup. This runbook does not independently verify secret values, provider account billing controls, current model prices or spend limits.
 - `CORESIGNAL_M7_ENABLED=false` and `CORESIGNAL_M7_STATIC_DEPLOY_ENABLED=false` remain the required safe settings. No scheduled daily pipeline, public publication or deployment is authorised by this status update.
 - M6 GCP/Temporal infrastructure remains deferred and must not be provisioned under the current €50/month ceiling.
@@ -165,37 +167,67 @@ Before migrations and before public launch:
 6. Restore it into a separate empty validation database and run integrity and application-read checks.
 7. Record the restore result and the time required.
 
-Example operator-side export (requires `pg_dump` and `age`):
+Supabase recommends its CLI dump command for Free-plan projects. It filters Supabase-managed schemas and supports separate role, schema and data exports; raw `pg_dump` can include managed schemas that complicate restoration. See the [Supabase backup/restore guide](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore) and [CLI backup documentation](https://supabase.com/docs/guides/platform/backups).
+
+Example operator-side export (requires Docker, the Supabase CLI, `age`, and an approved off-site backup directory):
 
 ```bash
 set -euo pipefail
 umask 077
-: "${DATABASE_URL:?Set the source database URL}"
+: "${DATABASE_URL:?Set the source Supabase connection URL}"
 : "${AGE_RECIPIENT:?Set the approved age public recipient}"
-: "${BACKUP_DIR:?Set an approved backup directory}"
+: "${BACKUP_DIR:?Set an approved off-site backup directory}"
 mkdir -p "$BACKUP_DIR"
-backup="$BACKUP_DIR/coresignal-$(date -u +%Y%m%dT%H%M%SZ).dump.age"
-temporary="$backup.tmp"
-trap 'rm -f "$temporary"' EXIT
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 
-pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL" |
-  age --recipient "$AGE_RECIPIENT" --output "$temporary"
+supabase db dump --remote="$DATABASE_URL" --role-only |
+  age --encrypt --recipient "$AGE_RECIPIENT" --output "$BACKUP_DIR/coresignal-roles-$timestamp.sql.age"
 
-test -s "$temporary"
-mv "$temporary" "$backup"
-sha256sum "$backup"
+supabase db dump --remote="$DATABASE_URL" |
+  age --encrypt --recipient "$AGE_RECIPIENT" --output "$BACKUP_DIR/coresignal-schema-$timestamp.sql.age"
+
+supabase db dump --remote="$DATABASE_URL" --use-copy --data-only \
+  -x "storage.buckets_vectors" -x "storage.vector_indexes" |
+  age --encrypt --recipient "$AGE_RECIPIENT" --output "$BACKUP_DIR/coresignal-data-$timestamp.sql.age"
+
+(
+  cd "$BACKUP_DIR"
+  sha256sum "coresignal-roles-$timestamp.sql.age" \
+    "coresignal-schema-$timestamp.sql.age" \
+    "coresignal-data-$timestamp.sql.age" > "coresignal-$timestamp.sha256"
+)
 ```
 
-Test restore only against a separate, empty restore database. The following destructive restore command is an example, not an instruction to run against the live database:
+The encrypted role, schema and data files plus their checksum form one backup set. Keep the private age identity separate from the backup location. Verify the checksum and decryptability before relying on the set.
+
+Test restore only against a separate, empty local Supabase database or a separately provisioned restore project. For a local restore, start a disposable Supabase stack with `supabase init` and `supabase db start`, then decrypt into temporary files with restrictive permissions and restore in the documented order:
 
 ```bash
 set -euo pipefail
+umask 077
 : "${AGE_IDENTITY:?Set the approved age private identity}"
 : "${RESTORE_DATABASE_URL:?Set a separate empty restore database URL}"
-age --decrypt --identity "$AGE_IDENTITY" /secure/path/coresignal.dump.age |
-  pg_restore --clean --if-exists --no-owner --no-acl --dbname="$RESTORE_DATABASE_URL"
+: "${BACKUP_DIR:?Set the directory containing the encrypted backup set}"
+: "${BACKUP_TIMESTAMP:?Set the timestamp identifying the backup set}"
+temporary="$(mktemp -d)"
+trap 'rm -rf "$temporary"' EXIT
+
+age --decrypt --identity "$AGE_IDENTITY" \
+  "$BACKUP_DIR/coresignal-roles-$BACKUP_TIMESTAMP.sql.age" > "$temporary/roles.sql"
+age --decrypt --identity "$AGE_IDENTITY" \
+  "$BACKUP_DIR/coresignal-schema-$BACKUP_TIMESTAMP.sql.age" > "$temporary/schema.sql"
+age --decrypt --identity "$AGE_IDENTITY" \
+  "$BACKUP_DIR/coresignal-data-$BACKUP_TIMESTAMP.sql.age" > "$temporary/data.sql"
+
+psql --single-transaction --variable ON_ERROR_STOP=1 \
+  --file "$temporary/roles.sql" \
+  --file "$temporary/schema.sql" \
+  --command 'SET session_replication_role = replica' \
+  --file "$temporary/data.sql" \
+  --dbname "$RESTORE_DATABASE_URL"
 ```
 
+Do not point `RESTORE_DATABASE_URL` at the live Supabase project. A successful dump is not a successful backup until this restore completes and the application tables/data are verified.
 Do not store the private age identity beside the encrypted backup. Do not upload plaintext database dumps or private keys to GitHub Actions artifacts. Repeat the export on an agreed cadence once the publication is live, and test restoration periodically.
 
 ## 8. Failure, rollback and cost tests
