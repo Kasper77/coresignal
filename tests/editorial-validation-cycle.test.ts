@@ -134,8 +134,13 @@ describe('editorial validation cycle', () => {
     const result = await runEditorialValidationCycle(repository, mockLogger(), {
       validate,
       generate,
+      canonicalUrl: candidate.canonicalUrl,
     });
 
+    expect(repository.listDraftsPendingValidation).toHaveBeenCalledWith(
+      5,
+      candidate.canonicalUrl,
+    );
     expect(validate).toHaveBeenCalledOnce();
     expect(generate).not.toHaveBeenCalled();
     expect(repository.completeValidation).toHaveBeenCalledWith(
