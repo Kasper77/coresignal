@@ -247,7 +247,7 @@ resource "google_cloud_run_v2_service" "web" {
   ]
 }
 resource "google_cloud_run_v2_service" "worker" {
-  count = var.enable_cloud_run ? 1 : 0
+  count               = var.enable_cloud_run ? 1 : 0
   name                = "${local.resource_prefix}-worker"
   location            = var.region
   ingress             = "INGRESS_TRAFFIC_INTERNAL_ONLY"
