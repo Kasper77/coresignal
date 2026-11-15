@@ -49,7 +49,10 @@ async function main(): Promise<void> {
         createdAt: editorialArticles.createdAt,
       })
       .from(editorialArticles)
-      .innerJoin(rawArticles, eq(editorialArticles.rawArticleId, rawArticles.id))
+      .innerJoin(
+        rawArticles,
+        eq(editorialArticles.rawArticleId, rawArticles.id),
+      )
       .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
       .where(eq(editorialArticles.status, 'validated'))
       .orderBy(desc(editorialArticles.createdAt))
