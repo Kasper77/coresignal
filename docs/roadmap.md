@@ -97,7 +97,6 @@ Implemented in this slice:
 - Make draft persistence idempotent per source article and prompt version.
 - Provide `pnpm editorial:once` for a bounded local generation cycle.
 - Cover generation, refusal/incomplete responses, evidence validation, orchestration, and PostgreSQL persistence with tests.
-
 The generator targets 400–700 words, with an application limit of 1,000 words. It currently requires at least 100 words of publisher-provided feed summary before attempting generation.
 
 ### M4 — Independent editorial quality gates
@@ -197,8 +196,7 @@ Production infrastructure should be provisioned only after the GCP project, regi
 
 ### M7 — Low-cost product validation and public launch
 
-**Status:** In progress — M7.1 code foundation (AI ledger, budget guard and settlement hardening) is merged. Supabase Free project, Cloudflare credentials and the three required safety/deployment repository variables are configured. The controlled database migration workflow and its six committed Drizzle migrations have been reviewed; migrations remain unapplied. Cloudflare Pages project creation and hosted validation remain outstanding. M7.2 is merged but not exercised; M7.3 is merged; M7.4 CI is green but PR #21 has a merge conflict and remains unmerged.  
-**Decision record date:** 15 November 2026.
+**Status:** In progress — M7.1 code foundation (AI ledger, budget guard and settlement hardening) is merged. Supabase Free project, Cloudflare credentials and the three required safety/deployment repository variables are configured. The controlled database migration workflow and its six committed Drizzle migrations have been reviewed; migrations remain unapplied. Cloudflare Pages project creation and hosted validation remain outstanding. M7.2 is merged but not exercised; M7.3 is merged; M7.4 CI is green but PR #21 has a merge conflict and remains unmerged.  **Decision record date:** 15 November 2026.
 
 #### Implementation checkpoint — 15 November 2026
 
@@ -298,7 +296,6 @@ For M7 only, we intend to change the web deployment mode to static export:
 - Document export-specific limitations and add checks that make the future dynamic path straightforward to restore.
 
 **Summary of the decision:** M7 uses build-time data access and static hosting to minimise recurring costs. The underlying product/data architecture remains compatible with dynamic Next.js rendering when we later choose to provision and pay for the M6 server architecture. Static export is an M7 deployment optimisation, not a permanent architectural decision.
-
 #### Database, security and backup constraints
 
 - Use Supabase as a managed PostgreSQL host, not as a replacement for the current domain/repository layer. Preserve schema and migration history.
@@ -397,8 +394,7 @@ The visual design work may proceed alongside the pipeline and hosting work, but 
 
 M7 is complete only when:
 
-- A scheduled and manually triggered GitHub Actions run completes ingestion, ranking, generation, validation and publication.
-- Failed generation or validation never publishes unvalidated content.
+- A scheduled and manually triggered GitHub Actions run completes ingestion, ranking, generation, validation and publication.- Failed generation or validation never publishes unvalidated content.
 - Each edition contains no more than five qualifying articles and is never padded with filler.
 - The workflow is idempotent and safe under retries/manual reruns.
 - The M7 Next.js build emits static HTML for the homepage, every published article, every available edition, archive and 404 page.
@@ -498,5 +494,44 @@ Keep changes small and independently releasable. Avoid long-lived feature branch
 **Latest verified position (15 November 2026, after PR #44):** PR #43 added a read-only Markdown export for the already validated editorial draft; PR #44 corrected the artifact upload path and is merged as `9f95d68cc0b4d3f99f5264a9cf4df0956fa5a70b`. CI run [#43754426364](https://github.com/Kasper77/coresignal/actions/runs/43754426364) passed all three jobs (validation, Terraform check and container build). The corrected manual export run [#43755598938](https://github.com/Kasper77/coresignal/actions/runs/43755598938) completed successfully, including the Markdown upload step; artifact `coresignal-editorial-preview` was present (1,963 bytes). The exported preview was downloaded and reviewed. This verifies draft export only.
 
 The seven approved RSS sources are registered and have ingested 74 article records; ranking produced 12 candidates. One Netflix TimeSeries article has one saved draft independently validated (`draftsFound: 1`, `validated: 1`, `failed: 0`). No further AI generation was needed for the successful validation retry. No article has been published. The Cloudflare Pages project exists but remains without a deployment; no custom domain is attached. Supabase Free (France) exists and the six migrations were applied successfully in the earlier migration workflow. The owner previously confirmed the repository secrets/variables required for the validation path, including database, OpenAI and Cloudflare configuration; account-level spend controls, current provider pricing, backup entitlement and restore evidence still require explicit verification.
-
 Keep `CORESIGNAL_M7_ENABLED=false` and `CORESIGNAL_M7_STATIC_DEPLOY_ENABLED=false`. Do not run the daily publication workflow, publish the preview draft, enable a schedule, or deploy the site without explicit owner approval. The next safe M7.5 work is to reconcile the launch-readiness runbook with this actual provisioned state, then complete non-destructive checks and identify the owner approvals needed for a first real publication and deployment. The older handoff paragraphs above are historical records; this latest position supersedes their statements that no AI call, Supabase project or Cloudflare project exists.
+
+---
+
+## Deferred implementation — six-stage editorial pipeline
+
+**Status:** Planned — deferred by owner on 15 November 2026. Not implemented yet. This is the next pipeline refinement; it does not authorise enabling the daily schedule or public deployment.
+
+The goal is to make the daily pipeline process only recent, unpublished material, avoid wasting ranking and editorial-generation work on articles already published, and make each stage's outcome visible.
+
+### Agreed six-stage flow
+
+1. **Register and ingest approved feeds.** Continue using the approved source registry and the existing idempotent RSS/Atom ingestion path.
+2. **Apply a seven-day freshness window.** Only consider articles published within the preceding seven days for editorial processing.
+3. **Exclude already-published articles.** Compare canonical article URLs against existing publications and remove previously published items before ranking and generation.
+4. **Rank the remaining articles.** Apply the existing relevance scoring, ranking threshold, diversity constraints and candidate selection rules.
+5. **Generate and independently validate drafts.** Generate only for selected candidates, retain the existing evidence requirements and independent quality gate, and never promote pending or rejected drafts.
+6. **Export the editorial review artifact and publish validated articles.** Produce the review/export artifact, then publish only articles that have passed validation, respecting the existing edition limit and idempotency rules.
+
+### Implementation requirements
+
+- Apply freshness and already-published filtering in the database-backed candidate-selection path so stale or previously published records do not consume ranking, generation or validation capacity.
+- Use the article's publisher-provided publication timestamp for the seven-day window; do not substitute ingestion/discovery time for publication time.
+- Use canonical URLs consistently for duplicate-publication exclusion.
+- Preserve the current approved-source allowlist, ranking policy, editorial evidence requirements, independent validation, retry limits, AI metering and €35/month AI allocation.
+- Keep ingestion idempotent and retain feed records; the freshness filter governs editorial eligibility, not whether historical feed metadata is stored.
+- Add explicit per-stage counters to the run summary/logs so an operator can distinguish discovered, inserted, duplicate, stale/out-of-window, already-published, ranked, selected, drafted, validated, rejected and published records.
+- Add unit and PostgreSQL integration tests for the freshness boundary, canonical-URL exclusion, reruns and the full stage orchestration.
+- Keep the implementation in small PRs with CI green before merge. Update this roadmap with the implementation PR and verified run evidence.
+
+### Acceptance criteria
+
+- Only articles published in the rolling seven-day window are eligible for editorial processing.
+- Previously published canonical URLs are excluded before ranking and generation.
+- A rerun does not create duplicate drafts or publications.
+- Only independently validated articles can be published.
+- The review artifact is generated and the run reports clear counts for every stage.
+- Existing AI budget controls, maximum edition size and publication idempotency remain intact.
+- No schedule or Cloudflare deployment gate is enabled as part of this implementation.
+
+**Next action when work resumes:** inspect the current ranking, editorial and publication repository queries; implement the freshness and published-URL filters with tests first, then wire stage-level counts through the worker/workflow and verify the complete flow. This work is intentionally deferred and no implementation was started in this roadmap update.
