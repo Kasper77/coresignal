@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   index,
   integer,
@@ -162,3 +163,31 @@ export const editorialEvaluations = pgTable('editorial_evaluations', {
     .notNull()
     .defaultNow(),
 });
+
+export const aiUsageEvents = pgTable(
+  'ai_usage_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    usageMonth: varchar('usage_month', { length: 7 }).notNull(),
+    model: varchar('model', { length: 128 }).notNull(),
+    operation: varchar('operation', { length: 32 }).notNull(),
+    reservedInputTokens: integer('reserved_input_tokens').notNull(),
+    reservedOutputTokens: integer('reserved_output_tokens').notNull(),
+    inputTokens: integer('input_tokens'),
+    outputTokens: integer('output_tokens'),
+    budgetCostMicrosEur: bigint('budget_cost_micros_eur', {
+      mode: 'number',
+    }).notNull(),
+    status: varchar('status', { length: 16 }).notNull().default('reserved'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    settledAt: timestamp('settled_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('ai_usage_events_month_created_idx').on(
+      table.usageMonth,
+      table.createdAt,
+    ),
+  ],
+);

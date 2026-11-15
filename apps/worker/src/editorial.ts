@@ -9,6 +9,7 @@ import {
 } from '@coresignal/editorial';
 import { SCORING_VERSION } from '@coresignal/ranking';
 import type { Logger } from 'pino';
+import { isAiBudgetExceededError } from './ai-usage.js';
 
 export interface EditorialCycleSummary {
   candidatesFound: number;
@@ -107,6 +108,7 @@ export async function runEditorialCycle(
         summary.alreadyCreated += 1;
       }
     } catch (error) {
+      if (isAiBudgetExceededError(error)) throw error;
       if (
         error instanceof EditorialGenerationError &&
         error.code === 'INSUFFICIENT_SOURCE_MATERIAL'

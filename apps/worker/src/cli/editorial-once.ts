@@ -1,15 +1,23 @@
 import {
+  createAiUsageRepository,
   createDatabase,
   createEditorialRepository,
 } from '@coresignal/database';
 import {
   DEFAULT_EDITORIAL_MODEL,
   EDITORIAL_PROMPT_VERSION,
+  generateEditorialDraft,
+  validateEditorialDraft,
 } from '@coresignal/editorial';
 import { SCORING_VERSION } from '@coresignal/ranking';
 import pino from 'pino';
 import { runEditorialCycle } from '../editorial.js';
 import { runEditorialValidationCycle } from '../editorial-validation.js';
+import {
+  assertAiModelsPriced,
+  createMeteredResponsesRequest,
+  loadAiBudgetConfig,
+} from '../ai-usage.js';
 
 async function main(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
@@ -18,14 +26,37 @@ async function main(): Promise<void> {
   if (!apiKey) throw new Error('OPENAI_API_KEY is required.');
 
   const model = process.env.OPENAI_MODEL ?? DEFAULT_EDITORIAL_MODEL;
+  const validatorModel = process.env.OPENAI_VALIDATION_MODEL || model;
+  const budgetConfig = loadAiBudgetConfig();
+  assertAiModelsPriced(budgetConfig, [model, validatorModel]);
   const { client, db } = createDatabase(databaseUrl);
 
   try {
     const repository = createEditorialRepository(db);
+    const usageRepository = createAiUsageRepository(client);
     const logger = pino({ level: process.env.LOG_LEVEL ?? 'info' });
-    const generation = await runEditorialCycle(repository, logger, {
+    const generationRequest = createMeteredResponsesRequest({
       apiKey,
+      operation: 'generation',
+      config: budgetConfig,
+      repository: usageRepository,
+    });
+    const validationRequest = createMeteredResponsesRequest({
+      apiKey,
+      operation: 'validation',
+      config: budgetConfig,
+      repository: usageRepository,
+    });
+    const regenerationRequest = createMeteredResponsesRequest({
+      apiKey,
+      operation: 'regeneration',
+      config: budgetConfig,
+      repository: usageRepository,
+    });
+    const generation = await runEditorialCycle(repository, logger, {
       model,
+      generate: (input) =>
+        generateEditorialDraft(input, { model, request: generationRequest }),
       minimumScore: Number.parseInt(
         process.env.RANKING_MINIMUM_SCORE ?? '45',
         10,
@@ -34,9 +65,18 @@ async function main(): Promise<void> {
     });
 
     const validation = await runEditorialValidationCycle(repository, logger, {
-      apiKey,
       model,
-      validatorModel: process.env.OPENAI_VALIDATION_MODEL || model,
+      validatorModel,
+      validate: (input) =>
+        validateEditorialDraft(input, {
+          model: validatorModel,
+          request: validationRequest,
+        }),
+      generate: (input) =>
+        generateEditorialDraft(input, {
+          model,
+          request: regenerationRequest,
+        }),
       limit: Number.parseInt(
         process.env.EDITORIAL_VALIDATION_BATCH_SIZE ??
           process.env.EDITORIAL_BATCH_SIZE ??

@@ -36,6 +36,13 @@
       "when": 1794714600000,
       "tag": "0004_publication_position_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794783600000,
+      "tag": "0005_ai_usage_events",
+      "breakpoints": true
     }
   ]
 }

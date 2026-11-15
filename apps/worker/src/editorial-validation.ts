@@ -12,6 +12,7 @@ import {
 } from '@coresignal/editorial';
 import type { GeneratedEditorialContent } from '@coresignal/domain';
 import type { Logger } from 'pino';
+import { isAiBudgetExceededError } from './ai-usage.js';
 
 export interface EditorialValidationCycleSummary {
   draftsFound: number;
@@ -140,6 +141,7 @@ export async function runEditorialValidationCycle(
     try {
       firstResult = await validate(validationInput(candidate, draft));
     } catch (error) {
+      if (isAiBudgetExceededError(error)) throw error;
       summary.failed += 1;
       logger.error(
         { err: error, editorialArticleId: candidate.editorialArticleId },
@@ -163,6 +165,7 @@ export async function runEditorialValidationCycle(
         });
         if (recorded) summary.validated += 1;
       } catch (error) {
+        if (isAiBudgetExceededError(error)) throw error;
         summary.failed += 1;
         logger.error(
           { err: error, editorialArticleId: candidate.editorialArticleId },
@@ -196,6 +199,7 @@ export async function runEditorialValidationCycle(
           );
         }
       } catch (error) {
+        if (isAiBudgetExceededError(error)) throw error;
         summary.failed += 1;
         logger.error(
           { err: error, editorialArticleId: candidate.editorialArticleId },
@@ -216,6 +220,7 @@ export async function runEditorialValidationCycle(
         ),
       );
     } catch (error) {
+      if (isAiBudgetExceededError(error)) throw error;
       if (error instanceof EditorialGenerationError) {
         const reasons = [...firstResult.reasons, regenerationFailure(error)];
         try {
@@ -266,6 +271,7 @@ export async function runEditorialValidationCycle(
       });
       if (!saved) continue;
     } catch (error) {
+      if (isAiBudgetExceededError(error)) throw error;
       summary.failed += 1;
       logger.error(
         { err: error, editorialArticleId: candidate.editorialArticleId },
@@ -280,6 +286,7 @@ export async function runEditorialValidationCycle(
     try {
       secondResult = await validate(validationInput(candidate, revisedDraft));
     } catch (error) {
+      if (isAiBudgetExceededError(error)) throw error;
       summary.failed += 1;
       logger.error(
         { err: error, editorialArticleId: candidate.editorialArticleId },
@@ -308,6 +315,7 @@ export async function runEditorialValidationCycle(
         }
       }
     } catch (error) {
+      if (isAiBudgetExceededError(error)) throw error;
       summary.failed += 1;
       logger.error(
         { err: error, editorialArticleId: candidate.editorialArticleId },
