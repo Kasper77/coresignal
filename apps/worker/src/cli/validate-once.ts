@@ -11,6 +11,7 @@ import {
 import pino from 'pino';
 import { runEditorialValidationCycle } from '../editorial-validation.js';
 import {
+  assertAiModelsPriced,
   createMeteredResponsesRequest,
   loadAiBudgetConfig,
 } from '../ai-usage.js';
@@ -24,6 +25,7 @@ async function main(): Promise<void> {
   const model = process.env.OPENAI_MODEL ?? DEFAULT_EDITORIAL_MODEL;
   const validatorModel = process.env.OPENAI_VALIDATION_MODEL || model;
   const budgetConfig = loadAiBudgetConfig();
+  assertAiModelsPriced(budgetConfig, [model, validatorModel]);
   const limit = Number.parseInt(
     process.env.EDITORIAL_VALIDATION_BATCH_SIZE ?? '5',
     10,
