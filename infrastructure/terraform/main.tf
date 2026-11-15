@@ -75,10 +75,12 @@ resource "google_secret_manager_secret" "runtime" {
 resource "google_service_account" "web" {
   account_id   = "${local.resource_prefix}-web"
   display_name = "CoreSignal web runtime"
+  depends_on   = [google_project_service.required]
 }
 resource "google_service_account" "worker" {
   account_id   = "${local.resource_prefix}-worker"
   display_name = "CoreSignal Temporal worker runtime"
+  depends_on   = [google_project_service.required]
 }
 resource "google_project_iam_member" "web_cloud_sql_client" {
   project = var.project_id
