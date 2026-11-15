@@ -123,7 +123,13 @@ describe('daily edition publication', () => {
         ]),
       publishEdition: vi.fn().mockResolvedValue({
         created: true,
-        edition: { ...existing, articles: [...existing.articles, candidate('a2', 'cybersecurity', 'meta', 95)] },
+        edition: {
+          ...existing,
+          articles: [
+            ...existing.articles,
+            candidate('a2', 'cybersecurity', 'meta', 95),
+          ],
+        },
       }),
     } as unknown as PublicationRepository;
 
