@@ -128,7 +128,7 @@ export class WorkerMetrics {
             '",le="' +
             upperBound +
             '"} ' +
-            metrics.durationBuckets[index] ?? 0,
+            (metrics.durationBuckets[index] ?? 0),
         );
       });
 
