@@ -1,4 +1,7 @@
-import { createDatabase, createEditorialRepository } from '@coresignal/database';
+import {
+  createDatabase,
+  createEditorialRepository,
+} from '@coresignal/database';
 import { writeFile } from 'node:fs/promises';
 
 interface Insight {
@@ -32,9 +35,8 @@ async function main(): Promise<void> {
   const { client, db } = createDatabase(databaseUrl);
   try {
     const repository = createEditorialRepository(db);
-    const article = await repository.getValidatedArticleByCanonicalUrl(
-      canonicalUrl,
-    );
+    const article =
+      await repository.getValidatedArticleByCanonicalUrl(canonicalUrl);
     if (!article) {
       throw new Error(
         'No independently validated article exists for the requested source URL.',
