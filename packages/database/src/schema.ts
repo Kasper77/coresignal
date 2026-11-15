@@ -171,6 +171,8 @@ export const aiUsageEvents = pgTable(
     usageMonth: varchar('usage_month', { length: 7 }).notNull(),
     model: varchar('model', { length: 128 }).notNull(),
     operation: varchar('operation', { length: 32 }).notNull(),
+    reservedInputTokens: integer('reserved_input_tokens').notNull(),
+    reservedOutputTokens: integer('reserved_output_tokens').notNull(),
     inputTokens: integer('input_tokens'),
     outputTokens: integer('output_tokens'),
     budgetCostMicrosEur: bigint('budget_cost_micros_eur', {
