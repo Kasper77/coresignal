@@ -29,8 +29,7 @@ export async function GET(): Promise<Response> {
     .filter((edition) => edition !== null)
     .flatMap((edition) => edition.articles)
     .sort(
-      (left, right) =>
-        right.publishedAt.getTime() - left.publishedAt.getTime(),
+      (left, right) => right.publishedAt.getTime() - left.publishedAt.getTime(),
     )
     .slice(0, 50);
 
@@ -45,8 +44,11 @@ export async function GET(): Promise<Response> {
         `<pubDate>${article.publishedAt.toUTCString()}</pubDate>`,
         `<description>${escapeXml(article.bigIdea)}</description>`,
         `<category>${escapeXml(article.category)}</category>`,
-        `<source url="${escapeXml(article.originalSource.url)}">` +
-          `${escapeXml(article.originalSource.publisher)}</source>`,
+        [
+          `<source url="${escapeXml(article.originalSource.url)}">`,
+          escapeXml(article.originalSource.publisher),
+          '</source>',
+        ].join(''),
         '</item>',
       ].join('');
     })

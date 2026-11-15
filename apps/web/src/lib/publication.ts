@@ -171,8 +171,8 @@ export async function getEdition(
 }
 
 export async function getPublishedArticleIds(): Promise<string[]> {
-  const rows = await withDatabase((db) =>
-    db
+  const ids = await withDatabase(async (db) => {
+    const rows = await db
       .select({ id: editorialArticles.id })
       .from(publications)
       .innerJoin(
@@ -180,13 +180,12 @@ export async function getPublishedArticleIds(): Promise<string[]> {
         eq(publications.editorialArticleId, editorialArticles.id),
       )
       .where(eq(editorialArticles.status, 'published'))
-      .orderBy(
-        desc(publications.editionDate),
-        asc(publications.position),
-      ),
-  );
+      .orderBy(desc(publications.editionDate), asc(publications.position));
 
-  return rows?.map((row) => row.id) ?? [];
+    return rows.map((row) => row.id);
+  });
+
+  return ids ?? [];
 }
 
 export async function getEditionDates(): Promise<Date[]> {
