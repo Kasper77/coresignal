@@ -6,9 +6,9 @@ This runbook describes the owner-operated steps after the M7 code is reviewed an
 
 At the time this runbook was written:
 
-- PRs #17, #19, #20 and #21 are open and unmerged.
-- PR #20 contains the ISO edition-date parser fix and regression tests.
-- PR #21 contains the editorial redesign and a post-build static-output smoke check.
+- PR #17 (AI usage ledger), PR #23 (AI settlement serialisation) and PR #24 (daily workflow) are merged into `main`.
+- PR #25 is the active static-publication PR based on `main`; its full CI run passed, including static route generation, container builds and Terraform validation.
+- PR #21 is the editorial redesign PR, stacked on PR #25. Its previous implementation passed CI, but the clean rebase still needs a fresh full CI run and visual QA with real published content.
 - No Supabase project, Cloudflare Pages project, production domain, GitHub secret, provider variable or public deployment has been configured.
 - The scheduled daily workflow and automatic Cloudflare deployment are disabled by default.
 - The M6 GCP/Temporal production architecture remains deferred.
@@ -19,10 +19,18 @@ Do not enable schedules, migrate a hosted database, incur OpenAI usage, create a
 
 Merge the code in dependency order, with CI green on the exact head being merged:
 
-1. PR #17 — AI budget guard.
-2. PR #19 — daily GitHub Actions workflow, after PR #17 is in `main`.
-3. PR #20 — static publication target and ISO edition-date parsing fix, after PR #17 is in `main`.
-4. PR #21 — editorial redesign, after PR #20 is in `main`.
+The following are already merged into `main`:
+
+- PR #17 — AI usage ledger and application-level budget guard.
+- PR #23 — serialise actual-cost settlement with monthly budget reservations.
+- PR #24 — daily GitHub Actions workflow and separately confirmed migration workflow. The schedule/manual execution gates remain disabled until configured and approved.
+
+The remaining code-review and release order is:
+
+1. PR #25 — static publication target, ISO edition-date fix/regression tests, production-output checks, and gated Cloudflare Pages workflow.
+2. PR #21 — editorial redesign and M7.5 launch-readiness runbook, based directly on PR #25.
+
+Merge PR #25 before PR #21. Re-run CI after any retarget or conflict resolution.
 
 Retarget stacked PRs to `main` only after the parent PR has merged. Re-run CI after any retarget or conflict resolution. A green PR check verifies repository code; it does not verify a hosted Supabase database, a Cloudflare project, real provider pricing, a live daily run or a public deployment.
 
