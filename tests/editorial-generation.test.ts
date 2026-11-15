@@ -126,6 +126,24 @@ describe('editorial generation', () => {
     expect(result.readingTimeMinutes).toBeGreaterThan(0);
   });
 
+  it('extracts structured text from the raw Responses API output envelope', async () => {
+    const request = mockRequest({
+      id: 'resp_test',
+      status: 'completed',
+      output: [
+        {
+          type: 'message',
+          role: 'assistant',
+          content: [{ type: 'output_text', text: JSON.stringify(output) }],
+        },
+      ],
+    });
+
+    const result = await generateEditorialDraft(input, { request });
+
+    expect(result.headline).toBe(output.headline);
+  });
+
   it('rejects summaries that do not contain enough source material before calling the model', async () => {
     const request = mockRequest({
       status: 'completed',
