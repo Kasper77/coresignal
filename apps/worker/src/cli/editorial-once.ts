@@ -108,6 +108,17 @@ async function main(): Promise<void> {
         2,
       ),
     );
+
+    if (
+      generation.failed > 0 ||
+      generation.draftsCreated !== 1 ||
+      validation.failed > 0 ||
+      validation.validated !== 1
+    ) {
+      throw new Error(
+        'Editorial preview acceptance gate failed: expected exactly one generated and independently validated draft with no generation or validation failures.',
+      );
+    }
   } finally {
     await client.end({ timeout: 5 });
   }
