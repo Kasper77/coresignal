@@ -90,7 +90,10 @@ export function loadAiBudgetConfig(
     Object.keys(parsed).length === 0
   ) {
     throw new Error(
-      'AI_MODEL_PRICING_EUR_PER_MILLION must be a non-empty model pricing object.',
+      [
+        'AI_MODEL_PRICING_EUR_PER_MILLION must be a non-empty',
+        'model pricing object.',
+      ].join(' '),
     );
   }
 
@@ -131,8 +134,8 @@ export function assertAiModelsPriced(
   );
   if (missing.length > 0) {
     throw new Error(
-      `AI budget pricing is missing for enabled model(s): ${missing.join(', ')}. ` +
-        'No editorial API calls were made.',
+      `AI budget pricing is missing for enabled model(s): ` +
+        `${missing.join(', ')}. No editorial API calls were made.`,
     );
   }
 }
@@ -306,7 +309,8 @@ export function createMeteredResponsesRequest(
     if (actualCostMicrosEur > reservedCostMicrosEur) {
       throw new Error(
         [
-          'Actual OpenAI usage exceeded its conservative reservation. The actual',
+          'Actual OpenAI usage exceeded its conservative reservation. ' +
+            'The actual',
           'cost was recorded and further calls will be blocked if the monthly',
           'budget is exhausted.',
         ].join(' '),
