@@ -50,7 +50,9 @@ export function createEditorialRepository(db: Database) {
             eq(articleScores.scoringVersion, scoringVersion),
             gte(articleScores.total, minimumScore),
             notInArray(rawArticles.id, existingDrafts),
-            canonicalUrl ? eq(rawArticles.canonicalUrl, canonicalUrl) : undefined,
+            canonicalUrl
+              ? eq(rawArticles.canonicalUrl, canonicalUrl)
+              : undefined,
           ),
         )
         .orderBy(desc(articleScores.total), desc(rawArticles.publishedAt))
