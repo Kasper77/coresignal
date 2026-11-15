@@ -100,6 +100,8 @@ export function createAiUsageRepository(client: PostgresClient) {
             "usage_month",
             "model",
             "operation",
+            "reserved_input_tokens",
+            "reserved_output_tokens",
             "budget_cost_micros_eur",
             "status"
           )
@@ -107,6 +109,8 @@ export function createAiUsageRepository(client: PostgresClient) {
             ${input.usageMonth},
             ${input.model},
             ${input.operation},
+            ${input.reservedInputTokens},
+            ${input.reservedOutputTokens},
             ${input.reservedCostMicrosEur},
             'reserved'
           )
