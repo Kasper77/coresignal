@@ -4,6 +4,8 @@
 
 `.github/workflows/m7-static-site.yml` builds the M7 Next.js static export after a successful daily publication workflow on `main`. It can also be triggered manually.
 
+For workflow-run-triggered builds, the workflow verifies that the upstream `Run daily CoreSignal pipeline` job itself completed successfully. A skipped daily job is not sufficient to trigger a build or deployment.
+
 The build:
 
 - Connects to Supabase using the server-only `SUPABASE_DATABASE_URL` secret.
