@@ -51,6 +51,6 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: coresignal-editorial-preview
-          path: editorial-preview.md
+          path: apps/worker/editorial-preview.md
           if-no-files-found: error
           retention-days: 7
