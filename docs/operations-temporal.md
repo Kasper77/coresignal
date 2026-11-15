@@ -39,6 +39,7 @@ It exposes:
 
 - `GET /healthz` — process liveness.
 - `GET /readyz` — readiness after PostgreSQL and Temporal connections have been established and the worker has started polling.
+- `GET /metrics` — Prometheus text exposition for low-cardinality Activity execution counters and duration histograms.
 
 The worker handles SIGTERM/SIGINT by stopping polling, draining the Temporal worker, closing the Temporal connection, and closing the PostgreSQL pool. In Cloud Run, deploy it with instance-based CPU allocation and at least one minimum instance so task polling is not suspended by scale-to-zero.
 
