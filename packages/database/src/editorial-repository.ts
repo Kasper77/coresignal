@@ -130,7 +130,9 @@ export function createEditorialRepository(db: Database) {
           and(
             eq(editorialArticles.status, 'draft'),
             eq(articleScores.scoringVersion, SCORING_VERSION),
-            canonicalUrl ? eq(rawArticles.canonicalUrl, canonicalUrl) : undefined,
+            canonicalUrl
+              ? eq(rawArticles.canonicalUrl, canonicalUrl)
+              : undefined,
           ),
         )
         .orderBy(asc(editorialArticles.createdAt))
