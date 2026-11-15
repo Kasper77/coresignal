@@ -14,9 +14,9 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 | M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Complete    | [PR #7](https://github.com/Kasper77/coresignal/pull/7)                                                                                                                                                                                                                                           |
 | M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Complete    | [PR #8](https://github.com/Kasper77/coresignal/pull/8)                                                                                                                                                                                                                                           |
 | M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | Paused — deferred during M7 validation | [PR #10](https://github.com/Kasper77/coresignal/pull/10), [PR #11](https://github.com/Kasper77/coresignal/pull/11), [PR #12](https://github.com/Kasper77/coresignal/pull/12), [PR #13](https://github.com/Kasper77/coresignal/pull/13), [PR #14](https://github.com/Kasper77/coresignal/pull/14) |
-| M7 — Low-cost product validation and public launch | Cost-capped daily pipeline, static validation deployment, editorial website redesign and reader validation | In progress — implementation in PRs | [PR #17 — AI budget guard](https://github.com/Kasper77/coresignal/pull/17), [PR #18 — daily workflow](https://github.com/Kasper77/coresignal/pull/19); neither merged or deployed |
+| M7 — Low-cost product validation and public launch | Cost-capped daily pipeline, static validation deployment, editorial website redesign and reader validation | In progress — implementation under review | [PR #17 — AI budget guard](https://github.com/Kasper77/coresignal/pull/17), [PR #22 — settlement race fix](https://github.com/Kasper77/coresignal/pull/22), [PR #19 — daily workflow](https://github.com/Kasper77/coresignal/pull/19), [PR #20 — static export](https://github.com/Kasper77/coresignal/pull/20), [PR #21 — editorial redesign](https://github.com/Kasper77/coresignal/pull/21) |
 
-**Current position:** M0–M5 are complete and merged into `main`. M6 implementation includes durable Temporal orchestration, production container packaging, a cost-gated GCP Terraform foundation, worker Activity metrics, and Terraform-defined Cloud Monitoring collection/dashboard/alerts. M6 is paused; no GCP infrastructure has been provisioned. M7 implementation is now in progress in [PR #17 — AI budget guard](https://github.com/Kasper77/coresignal/pull/17) and [PR #19 — daily GitHub Actions workflow](https://github.com/Kasper77/coresignal/pull/19). Both are open and unmerged. The AI guard and daily workflows are code under review, not live services. No Supabase project, provider credentials/pricing variables, Cloudflare project, custom domain or public deployment has been configured. The agreed M7 architecture remains GitHub Actions, Supabase Free PostgreSQL and an M7-only statically exported Next.js site on Cloudflare Pages, under a hard €50/month total-spend ceiling. Keep M6 Temporal/GCP code and Terraform in the repository, but do not provision or pay for that architecture during validation. M7 also requires a deliberate visual redesign: the site must feel like a premium technical publication, not a SaaS dashboard or generic AI blog.
+**Current position (15 November 2026):** M0–M5 are complete and merged into `main`. M6 implementation includes durable Temporal orchestration, production container packaging, a cost-gated GCP Terraform foundation, worker Activity metrics, and Terraform-defined Cloud Monitoring collection/dashboard/alerts. M6 is paused; no GCP infrastructure has been provisioned. M7 code is being developed in open PRs #17, #19, #20, #21 and #22; none is merged or deployed yet. PR #21's latest CI run #258 passed all validation, Terraform and container-build jobs. PR #22 adds serialization of actual-cost settlement with monthly reservations; its CI run #259 was queued at the last check. The budget guard, daily workflow, static export and redesigned site remain code under review, not live services. No Supabase project, provider credentials/pricing variables, Cloudflare project, custom domain or public deployment has been configured. The agreed M7 architecture remains GitHub Actions, Supabase Free PostgreSQL and an M7-only statically exported Next.js site on Cloudflare Pages, under a €50/month total-spend ceiling. The €35 AI guard is application-level: provider-reported actual usage is recorded even if it exceeds an estimate, after which further reservations are blocked; it is not a provider-enforced absolute billing cap. Keep M6 Temporal/GCP code and Terraform in the repository, but do not provision or pay for that architecture during validation.
 
 ## Milestone details
 
@@ -193,8 +193,22 @@ Production infrastructure should be provisioned only after the GCP project, regi
 
 ### M7 — Low-cost product validation and public launch
 
-**Status:** In progress — initial code slices are under review in PR #17 and PR #18; no PR is merged and no validation infrastructure is provisioned.  
-**Decision record date:** 15 November 2026.  
+**Status:** In progress — M7.1 through M7.4 have implementation PRs under review; no M7 PR is merged and no validation infrastructure is provisioned.  
+**Decision record date:** 15 November 2026.
+
+#### Implementation checkpoint — 15 November 2026
+
+| Slice | Status | Evidence / remaining work |
+| --- | --- | --- |
+| M7.1 — Validation foundation | In progress | AI usage ledger and budget guard in PR #17; settlement concurrency fix in PR #22. Merge after CI and review. Supabase project, migrations on hosted PostgreSQL, current model pricing and secrets remain unconfigured. |
+| M7.2 — Daily pipeline | Implemented in PR, not merged or exercised | PR #19 adds the gated daily/manual GitHub Actions pipeline and controlled migration workflow. Hosted-database execution and failure/recovery validation remain outstanding. |
+| M7.3 — Static publication site | Implemented in PR, not merged or deployed | PR #20 adds the static Next.js export, routes, RSS, sitemap, robots and gated Cloudflare Pages deployment. Provider setup and a real-content build/deploy remain outstanding. |
+| M7.4 — Editorial redesign | Implemented in PR, visual review pending | PR #21 adds the publication redesign, About/editorial policy, SEO metadata, post-build smoke checks and owner runbook. CI run #258 passed; real-content desktop/mobile review still requires a hosted preview. |
+| M7.5 — Launch readiness | Not started | Complete provider configuration, real end-to-end publishing, spend/backup/restore/failure tests, accessibility and public launch verification. |
+
+**Latest repository checks:** PR #21 run [#258](https://github.com/Kasper77/coresignal/actions/runs/43714756313) passed `validate`, `terraform-check` and `container-build`. PR #22 run [#259](https://github.com/Kasper77/coresignal/actions/runs/43715061853) was queued at the last check. These checks do not prove provider-backed operation or deployment.
+
+  
 **Purpose:** Put CoreSignal in front of real readers, validate the publication's editorial value and reader demand, and avoid spending on production-scale infrastructure before there is evidence that the product warrants it.
 
 M7 has two equally important outcomes:
@@ -422,7 +436,7 @@ When continuing CoreSignal in a new ChatGPT conversation:
 6. Start with M7.1 and create small, independently testable PRs. Update this roadmap in the same PR whenever a strategy decision, status or acceptance criterion changes.
 7. Do not provision paid GCP/Temporal infrastructure or increase the €50/month ceiling without explicit owner approval.
 
-**Immediate next engineering action:** inspect the current worker CLI, database configuration/migrations, Next.js routes/static-export constraints and repository Actions configuration; then create the M7.1 implementation plan and first focused PR. Do not begin by applying the existing GCP Terraform.
+**Immediate next engineering actions:** finish the AI settlement fix and review/merge the M7 code PRs in dependency order; then provision Supabase Free and Cloudflare Pages, configure secrets/variables directly in GitHub, apply migrations through the controlled workflow, and run a real end-to-end publication. Do not enable scheduled AI calls or deploy until the model prices are current, the AI guard is merged, and the hosted database is ready. Do not begin by applying the existing GCP Terraform.
 
 #### Provider documentation to re-check before implementation
 
