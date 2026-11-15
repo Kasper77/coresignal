@@ -1,0 +1,23 @@
+# Copy this file to terraform.tfvars and replace the project ID.
+# Keep terraform.tfvars out of version control.
+project_id  = "replace-with-existing-gcp-project-id"
+region      = "europe-west1"
+environment = "prod"
+app_name    = "coresignal"
+
+# Safe defaults: create no Cloud SQL instance and no Cloud Run services.
+enable_database  = false
+enable_cloud_run = false
+
+# Review the chosen region and tier against your budget before enabling the database.
+database_tier         = "db-custom-1-3840"
+database_disk_size_gb = 20
+
+# Set these only when you are ready to create Cloud Run revisions.
+# Use immutable Artifact Registry image references (prefer @sha256 digests).
+# web_image    = "europe-west1-docker.pkg.dev/your-project/coresignal-prod-images/web@sha256:..."
+# worker_image = "europe-west1-docker.pkg.dev/your-project/coresignal-prod-images/worker@sha256:..."
+#
+# Temporal Cloud settings are required when enable_cloud_run = true.
+# temporal_address   = "your-namespace.tmprl.cloud:7233"
+# temporal_namespace = "your-namespace.your-account"
