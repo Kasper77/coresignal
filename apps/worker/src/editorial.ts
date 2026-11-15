@@ -31,6 +31,7 @@ export async function runEditorialCycle(
     model?: string;
     minimumScore?: number;
     limit?: number;
+    canonicalUrl?: string;
     generate?: GenerateDraft;
   } = {},
 ): Promise<EditorialCycleSummary> {
@@ -51,6 +52,7 @@ export async function runEditorialCycle(
     SCORING_VERSION,
     minimumScore,
     limit,
+    options.canonicalUrl,
   );
 
   const summary: EditorialCycleSummary = {
