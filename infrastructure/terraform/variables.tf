@@ -165,8 +165,13 @@ variable "ranking_minimum_score" {
   type        = number
   default     = 45
 }
-variable "database_url_secret_version" {
-  description = "Pinned Secret Manager version for DATABASE_URL. Create the version outside Terraform."
+variable "database_url_web_secret_version" {
+  description = "Pinned Secret Manager version for the read-only web DATABASE_URL. Create the version outside Terraform."
+  type        = string
+  default     = "1"
+}
+variable "database_url_worker_secret_version" {
+  description = "Pinned Secret Manager version for the read/write worker DATABASE_URL. Create the version outside Terraform."
   type        = string
   default     = "1"
 }
