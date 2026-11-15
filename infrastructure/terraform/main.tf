@@ -15,6 +15,7 @@ resource "google_project_service" "required" {
     "cloudresourcemanager.googleapis.com",
     "compute.googleapis.com",
     "iam.googleapis.com",
+    "logging.googleapis.com",
     "monitoring.googleapis.com",
     "run.googleapis.com",
     "secretmanager.googleapis.com",
@@ -97,6 +98,11 @@ resource "google_project_iam_member" "worker_cloud_sql_client" {
 resource "google_project_iam_member" "worker_monitoring_metric_writer" {
   project = var.project_id
   role    = "roles/monitoring.metricWriter"
+  member  = "serviceAccount:${google_service_account.worker.email}"
+}
+resource "google_project_iam_member" "worker_logging_log_writer" {
+  project = var.project_id
+  role    = "roles/logging.logWriter"
   member  = "serviceAccount:${google_service_account.worker.email}"
 }
 resource "google_secret_manager_secret_iam_member" "web_database_url" {
@@ -261,9 +267,18 @@ resource "google_cloud_run_v2_service" "worker" {
   location            = var.region
   ingress             = "INGRESS_TRAFFIC_INTERNAL_ONLY"
   deletion_protection = true
+  annotations = {
+    "run.googleapis.com/launch-stage"   = "ALPHA"
+    "run.googleapis.com/cpu-throttling" = "false"
+  }
   template {
     service_account       = google_service_account.worker.email
     execution_environment = "EXECUTION_ENVIRONMENT_GEN2"
+    annotations = {
+      "run.googleapis.com/container-dependencies" = jsonencode({
+        collector = ["worker"]
+      })
+    }
     scaling {
       min_instance_count = var.worker_min_instances
       max_instance_count = var.worker_max_instances
@@ -386,12 +401,11 @@ resource "google_cloud_run_v2_service" "worker" {
       }
     }
     containers {
-      name       = "collector"
-      image      = "us-docker.pkg.dev/cloud-ops-agents-artifacts/cloud-run-gmp-sidecar/cloud-run-gmp-sidecar:1.2.0"
-      depends_on = ["worker"]
+      name  = "collector"
+      image = "us-docker.pkg.dev/cloud-ops-agents-artifacts/cloud-run-gmp-sidecar/cloud-run-gmp-sidecar:1.2.0"
       resources {
         limits = {
-          cpu    = "1"
+          cpu    = "0.25"
           memory = "256Mi"
         }
         cpu_idle = false
@@ -409,6 +423,7 @@ resource "google_cloud_run_v2_service" "worker" {
     google_sql_database.core,
     google_project_iam_member.worker_cloud_sql_client,
     google_project_iam_member.worker_monitoring_metric_writer,
+    google_project_iam_member.worker_logging_log_writer,
     google_secret_manager_secret_iam_member.worker_database_url,
     google_secret_manager_secret_iam_member.worker_openai_api_key,
     google_secret_manager_secret_iam_member.worker_temporal_api_key
