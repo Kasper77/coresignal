@@ -40,11 +40,7 @@ interface ResponsesUsage {
 }
 
 function parsePositivePrice(value: unknown, label: string): number {
-  if (
-    typeof value !== 'number' ||
-    !Number.isFinite(value) ||
-    value <= 0
-  ) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
     throw new Error(`${label} must be a finite, positive EUR price.`);
   }
   return value;
@@ -137,10 +133,7 @@ export function assertAiModelsPriced(
   }
 }
 
-export function getAiUsageMonth(
-  date: Date,
-  timeZone: string,
-): string {
+export function getAiUsageMonth(date: Date, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
@@ -155,11 +148,7 @@ export function getAiUsageMonth(
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    !Array.isArray(value)
-  );
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function costMicrosEur(
