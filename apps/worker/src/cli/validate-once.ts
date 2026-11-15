@@ -1,10 +1,19 @@
 import {
+  createAiUsageRepository,
   createDatabase,
   createEditorialRepository,
 } from '@coresignal/database';
-import { DEFAULT_EDITORIAL_MODEL } from '@coresignal/editorial';
+import {
+  DEFAULT_EDITORIAL_MODEL,
+  generateEditorialDraft,
+  validateEditorialDraft,
+} from '@coresignal/editorial';
 import pino from 'pino';
 import { runEditorialValidationCycle } from '../editorial-validation.js';
+import {
+  createMeteredResponsesRequest,
+  loadAiBudgetConfig,
+} from '../ai-usage.js';
 
 async function main(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
@@ -14,6 +23,7 @@ async function main(): Promise<void> {
 
   const model = process.env.OPENAI_MODEL ?? DEFAULT_EDITORIAL_MODEL;
   const validatorModel = process.env.OPENAI_VALIDATION_MODEL || model;
+  const budgetConfig = loadAiBudgetConfig();
   const limit = Number.parseInt(
     process.env.EDITORIAL_VALIDATION_BATCH_SIZE ?? '5',
     10,
@@ -21,10 +31,35 @@ async function main(): Promise<void> {
   const { client, db } = createDatabase(databaseUrl);
 
   try {
+    const usageRepository = createAiUsageRepository(client);
     const result = await runEditorialValidationCycle(
       createEditorialRepository(db),
       pino({ level: process.env.LOG_LEVEL ?? 'info' }),
-      { apiKey, model, validatorModel, limit },
+      {
+        model,
+        validatorModel,
+        limit,
+        validate: (input) =>
+          validateEditorialDraft(input, {
+            model: validatorModel,
+            request: createMeteredResponsesRequest({
+              apiKey,
+              operation: 'validation',
+              config: budgetConfig,
+              repository: usageRepository,
+            }),
+          }),
+        generate: (input) =>
+          generateEditorialDraft(input, {
+            model,
+            request: createMeteredResponsesRequest({
+              apiKey,
+              operation: 'regeneration',
+              config: budgetConfig,
+              repository: usageRepository,
+            }),
+          }),
+      },
     );
     console.info(
       JSON.stringify(
