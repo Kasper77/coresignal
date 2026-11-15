@@ -52,6 +52,18 @@ jobs:
         run: pnpm test
       - name: Build
         run: pnpm build
+      - name: TEMP — format M7 files and print exact diff
+        run: |
+          pnpm exec prettier --write \
+            apps/worker/src/ai-usage.ts \
+            packages/database/src/ai-usage-repository.ts \
+            tests/ai-usage-repository.test.ts \
+            tests/ai-usage.test.ts
+          git diff -- \
+            apps/worker/src/ai-usage.ts \
+            packages/database/src/ai-usage-repository.ts \
+            tests/ai-usage-repository.test.ts \
+            tests/ai-usage.test.ts
       - name: Check formatting
         run: pnpm format:check
   container-build:
