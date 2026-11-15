@@ -73,15 +73,15 @@ jobs:
         with:
           terraform_version: 1.11.4
           terraform_wrapper: false
-      - name: Show Terraform formatting diff
-        working-directory: infrastructure/terraform
-        run: terraform fmt -recursive -diff
       - name: Check Terraform formatting
         working-directory: infrastructure/terraform
-        run: terraform fmt -check -recursive
+        run: terraform fmt -check -diff -recursive
       - name: Initialise without a remote backend
         working-directory: infrastructure/terraform
         run: terraform init -backend=false -input=false
       - name: Validate Terraform
         working-directory: infrastructure/terraform
         run: terraform validate
+      - name: Print provider lockfile for review
+        working-directory: infrastructure/terraform
+        run: cat .terraform.lock.hcl
