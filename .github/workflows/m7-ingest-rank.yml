@@ -1,0 +1,49 @@
+name: CoreSignal M7 — Register, ingest and rank
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_run:
+        description: 'Register the seven approved feeds, ingest articles and rank candidates (no AI calls)'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coresignal-m7-ingest-rank
+  cancel-in-progress: false
+
+jobs:
+  ingest-rank:
+    if: ${{ inputs.confirm_run == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+      RANKING_MINIMUM_SCORE: '45'
+      LOG_LEVEL: info
+    steps:
+      - name: Check database configuration
+        run: test -n "$DATABASE_URL" || { echo "::error::Missing SUPABASE_DATABASE_URL."; exit 1; }
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.22.0
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Register seven verified sources (idempotent)
+        run: pnpm --filter @coresignal/worker sources:register
+      - name: Ingest publisher feeds
+        run: pnpm --filter @coresignal/worker ingest:once
+      - name: Rank articles and print candidate shortlist
+        run: pnpm --filter @coresignal/worker rank:once
