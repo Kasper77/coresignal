@@ -2,6 +2,10 @@ export const categories = [
   'distributed-systems',
   'cybersecurity',
   'software-architecture',
+  'ai-ml',
+  'data-engineering',
+  'cloud-infrastructure',
+  'developer-tools',
 ] as const;
 
 export type Category = (typeof categories)[number];

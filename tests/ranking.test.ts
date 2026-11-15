@@ -123,6 +123,48 @@ describe('article scoring', () => {
     expect(result.score.rationale.relevance.length).toBeGreaterThan(0);
   });
 
+  it('classifies the expanded engineering taxonomy from technical signals', () => {
+    expect(
+      classifyCategory(
+        {
+          title: 'Optimising large language model inference',
+          summary: 'GPU kernels and transformer serving.',
+        },
+        ['software-architecture'],
+      ),
+    ).toBe('ai-ml');
+
+    expect(
+      classifyCategory(
+        {
+          title: 'Building reliable data pipelines',
+          summary: 'Streaming ingestion with Kafka and Flink.',
+        },
+        ['software-architecture'],
+      ),
+    ).toBe('data-engineering');
+
+    expect(
+      classifyCategory(
+        {
+          title: 'Kubernetes cluster autoscaling',
+          summary: 'Cloud-native infrastructure with Terraform.',
+        },
+        ['software-architecture'],
+      ),
+    ).toBe('cloud-infrastructure');
+
+    expect(
+      classifyCategory(
+        {
+          title: 'Improving developer experience with a new CLI',
+          summary: 'A code review and debugging tool.',
+        },
+        ['software-architecture'],
+      ),
+    ).toBe('developer-tools');
+  });
+
   it('supports custom weights and rejects invalid weight configurations', () => {
     const article = {
       title: 'Distributed database replication guide',
