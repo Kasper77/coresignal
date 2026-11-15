@@ -61,7 +61,8 @@ resource "google_artifact_registry_repository" "images" {
 }
 resource "google_secret_manager_secret" "runtime" {
   for_each = toset([
-    "database-url",
+    "database-url-web",
+    "database-url-worker",
     "openai-api-key",
     "temporal-api-key"
   ])
@@ -93,12 +94,12 @@ resource "google_project_iam_member" "worker_cloud_sql_client" {
   member  = "serviceAccount:${google_service_account.worker.email}"
 }
 resource "google_secret_manager_secret_iam_member" "web_database_url" {
-  secret_id = google_secret_manager_secret.runtime["database-url"].id
+  secret_id = google_secret_manager_secret.runtime["database-url-web"].id
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.web.email}"
 }
 resource "google_secret_manager_secret_iam_member" "worker_database_url" {
-  secret_id = google_secret_manager_secret.runtime["database-url"].id
+  secret_id = google_secret_manager_secret.runtime["database-url-worker"].id
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.worker.email}"
 }
@@ -190,8 +191,8 @@ resource "google_cloud_run_v2_service" "web" {
         name = "DATABASE_URL"
         value_source {
           secret_key_ref {
-            secret  = google_secret_manager_secret.runtime["database-url"].secret_id
-            version = var.database_url_secret_version
+            secret  = google_secret_manager_secret.runtime["database-url-web"].secret_id
+            version = var.database_url_web_secret_version
           }
         }
       }
@@ -285,8 +286,8 @@ resource "google_cloud_run_v2_service" "worker" {
         name = "DATABASE_URL"
         value_source {
           secret_key_ref {
-            secret  = google_secret_manager_secret.runtime["database-url"].secret_id
-            version = var.database_url_secret_version
+            secret  = google_secret_manager_secret.runtime["database-url-worker"].secret_id
+            version = var.database_url_worker_secret_version
           }
         }
       }
