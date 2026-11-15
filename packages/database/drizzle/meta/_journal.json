@@ -43,6 +43,13 @@
       "when": 1794783600000,
       "tag": "0005_ai_usage_events",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794787200000,
+      "tag": "0006_expand_editorial_categories",
+      "breakpoints": true
     }
   ]
 }

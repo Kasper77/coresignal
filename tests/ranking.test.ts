@@ -123,6 +123,19 @@ describe('article scoring', () => {
     expect(result.score.rationale.relevance.length).toBeGreaterThan(0);
   });
 
+  it('classifies the expanded engineering taxonomy from technical signals', () => {
+    const examples = [
+      [{ title: 'Optimising large language model inference', summary: 'GPU kernels and transformer serving.' }, 'ai-ml'],
+      [{ title: 'Building reliable data pipelines', summary: 'Streaming ingestion with Kafka and Flink.' }, 'data-engineering'],
+      [{ title: 'Kubernetes cluster autoscaling', summary: 'Cloud-native infrastructure with Terraform.' }, 'cloud-infrastructure'],
+      [{ title: 'Improving developer experience with a new CLI', summary: 'A code review and debugging tool.' }, 'developer-tools'],
+    ] as const;
+
+    for (const [article, expected] of examples) {
+      expect(classifyCategory(article, ['software-architecture'])).toBe(expected);
+    }
+  });
+
   it('supports custom weights and rejects invalid weight configurations', () => {
     const article = {
       title: 'Distributed database replication guide',
