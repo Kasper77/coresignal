@@ -92,7 +92,7 @@ async function main(): Promise<void> {
           request: regenerationRequest,
         }),
       limit: 1,
-      canonicalUrl,
+      ...(canonicalUrl ? { canonicalUrl } : {}),
     });
 
     console.info(
