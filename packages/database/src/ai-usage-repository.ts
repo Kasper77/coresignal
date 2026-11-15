@@ -146,7 +146,9 @@ export function createAiUsageRepository(client: PostgresClient) {
         RETURNING "id"
       `;
       if (rows.length !== 1) {
-        throw new Error('AI usage reservation was missing or already settled.');
+        throw new Error(
+          'AI usage reservation was missing or already settled.',
+        );
       }
     },
 
@@ -162,7 +164,9 @@ export function createAiUsageRepository(client: PostgresClient) {
         RETURNING "id"
       `;
       if (rows.length !== 1) {
-        throw new Error('AI usage reservation was missing or already finalised.');
+        throw new Error(
+          'AI usage reservation was missing or already finalised.',
+        );
       }
     },
 
