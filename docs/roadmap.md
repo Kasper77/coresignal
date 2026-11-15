@@ -97,7 +97,9 @@ Implemented in this slice:
 - Make draft persistence idempotent per source article and prompt version.
 - Provide `pnpm editorial:once` for a bounded local generation cycle.
 - Cover generation, refusal/incomplete responses, evidence validation, orchestration, and PostgreSQL persistence with tests.
+
 The generator targets 400–700 words, with an application limit of 1,000 words. It currently requires at least 100 words of publisher-provided feed summary before attempting generation.
+
 ### M4 — Independent editorial quality gates
 
 **Status:** Complete · [Implementation: PR #7](https://github.com/Kasper77/coresignal/pull/7)
@@ -195,8 +197,10 @@ Production infrastructure should be provisioned only after the GCP project, regi
 
 ### M7 — Low-cost product validation and public launch
 
-**Status:** In progress — M7.1 code foundation (AI ledger, budget guard and settlement hardening) is merged. Supabase Free project, Cloudflare credentials and the three required safety/deployment repository variables are configured. The controlled database migration workflow and its six committed Drizzle migrations have been reviewed; migrations remain unapplied. Cloudflare Pages project creation and hosted validation remain outstanding. M7.2 is merged but not exercised; M7.3 is merged; M7.4 CI is green but PR #21 has a merge conflict and remains unmerged.
-**Decision record date:** 15 November 2026.#### Implementation checkpoint — 15 November 2026
+**Status:** In progress — M7.1 code foundation (AI ledger, budget guard and settlement hardening) is merged. Supabase Free project, Cloudflare credentials and the three required safety/deployment repository variables are configured. The controlled database migration workflow and its six committed Drizzle migrations have been reviewed; migrations remain unapplied. Cloudflare Pages project creation and hosted validation remain outstanding. M7.2 is merged but not exercised; M7.3 is merged; M7.4 CI is green but PR #21 has a merge conflict and remains unmerged.  
+**Decision record date:** 15 November 2026.
+
+#### Implementation checkpoint — 15 November 2026
 
 | Slice | Status | Evidence / remaining work |
 | --- | --- | --- |
@@ -294,8 +298,11 @@ For M7 only, we intend to change the web deployment mode to static export:
 - Document export-specific limitations and add checks that make the future dynamic path straightforward to restore.
 
 **Summary of the decision:** M7 uses build-time data access and static hosting to minimise recurring costs. The underlying product/data architecture remains compatible with dynamic Next.js rendering when we later choose to provision and pay for the M6 server architecture. Static export is an M7 deployment optimisation, not a permanent architectural decision.
+
 #### Database, security and backup constraints
-- Use Supabase as a managed PostgreSQL host, not as a replacement for the current domain/repository layer. Preserve schema and migration history.- Store database and OpenAI credentials in GitHub Actions secrets. Use SSL and a connection method suitable for CI/build-time access.
+
+- Use Supabase as a managed PostgreSQL host, not as a replacement for the current domain/repository layer. Preserve schema and migration history.
+- Store database and OpenAI credentials in GitHub Actions secrets. Use SSL and a connection method suitable for CI/build-time access.
 - Verify current Supabase Free database, storage and egress limits, pause policy and backup entitlements before launch. Do not treat a daily workflow access as a guarantee against project pausing.
 - Free-tier database hosting does not remove the need for backups. Implement encrypted database exports and a tested restoration procedure before public launch; repeat exports regularly.
 - Do not assume the free tier provides point-in-time recovery or production-grade automated backups.
@@ -395,7 +402,8 @@ M7 is complete only when:
 - Each edition contains no more than five qualifying articles and is never padded with filler.
 - The workflow is idempotent and safe under retries/manual reruns.
 - The M7 Next.js build emits static HTML for the homepage, every published article, every available edition, archive and 404 page.
-- A successful publication triggers a successful static build and Pages deployment; failed builds preserve the last known-good public site.- The public site has the agreed premium technical-publication look and is compelling, readable and responsive on desktop and mobile.
+- A successful publication triggers a successful static build and Pages deployment; failed builds preserve the last known-good public site.
+- The public site has the agreed premium technical-publication look and is compelling, readable and responsive on desktop and mobile.
 - Each article explains the big idea, why it matters, key insights and practical takeaways, and clearly attributes/links the original source.
 - About/editorial policy, RSS, sitemap, robots and metadata are present.
 - Accessibility basics, links, navigation, canonical URLs and social previews are checked.
@@ -529,3 +537,4 @@ The goal is to make the daily pipeline process only recent, unpublished material
 - No schedule or Cloudflare deployment gate is enabled as part of this implementation.
 
 **Next action when work resumes:** inspect the current ranking, editorial and publication repository queries; implement the freshness and published-URL filters with tests first, then wire stage-level counts through the worker/workflow and verify the complete flow. This work is intentionally deferred and no implementation was started in this roadmap update.
+
