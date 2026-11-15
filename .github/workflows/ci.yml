@@ -52,6 +52,10 @@ jobs:
         run: pnpm test
       - name: Build
         run: pnpm build
+      - name: Show Markdown formatting diff
+        run: |
+          pnpm exec prettier --write docs/roadmap.md infrastructure/terraform/README.md
+          git diff -- docs/roadmap.md infrastructure/terraform/README.md
       - name: Check formatting
         run: pnpm format:check
   container-build:
