@@ -82,10 +82,7 @@ export function createAiUsageRepository(client: PostgresClient) {
           WHERE "usage_month" = ${input.usageMonth}
         `;
         const spentMicrosEur = Number(usage?.spent ?? 0);
-        if (
-          !Number.isSafeInteger(spentMicrosEur) ||
-          spentMicrosEur < 0
-        ) {
+        if (!Number.isSafeInteger(spentMicrosEur) || spentMicrosEur < 0) {
           throw new Error(
             'Stored AI usage total is outside the safe integer range.',
           );
@@ -149,9 +146,7 @@ export function createAiUsageRepository(client: PostgresClient) {
         RETURNING "id"
       `;
       if (rows.length !== 1) {
-        throw new Error(
-          'AI usage reservation was missing or already settled.',
-        );
+        throw new Error('AI usage reservation was missing or already settled.');
       }
     },
 
@@ -180,10 +175,7 @@ export function createAiUsageRepository(client: PostgresClient) {
         WHERE "usage_month" = ${usageMonth}
       `;
       const spentMicrosEur = Number(usage?.spent ?? 0);
-      if (
-        !Number.isSafeInteger(spentMicrosEur) ||
-        spentMicrosEur < 0
-      ) {
+      if (!Number.isSafeInteger(spentMicrosEur) || spentMicrosEur < 0) {
         throw new Error(
           'Stored AI usage total is outside the safe integer range.',
         );
