@@ -52,10 +52,6 @@ jobs:
         run: pnpm test
       - name: Build
         run: pnpm build
-      - name: Show observability Markdown formatter diff
-        run: |
-          pnpm exec prettier --write docs/operations-observability.md
-          git diff -- docs/operations-observability.md
       - name: Check formatting
         run: pnpm format:check
   container-build:
