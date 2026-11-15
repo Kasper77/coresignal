@@ -60,8 +60,6 @@ jobs:
         env:
           CORESIGNAL_REQUIRE_PUBLISHED_EDITION: 'true'
         run: pnpm --filter @coresignal/web-static exec node scripts/assert-static-output.mjs
-      - name: Diagnose source CLI formatting
-        run: pnpm exec prettier apps/worker/src/cli/register-sources.ts
       - name: Check formatting
         run: pnpm format:check
   container-build:
