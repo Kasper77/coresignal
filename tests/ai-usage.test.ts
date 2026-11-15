@@ -55,7 +55,9 @@ describe('AI budget configuration', () => {
   });
 
   it('fails closed when an enabled model has no configured price', () => {
-    expect(() => assertAiModelsPriced(config(), ['test-model', 'unpriced-model'])).toThrow(
+    expect(() =>
+      assertAiModelsPriced(config(), ['test-model', 'unpriced-model']),
+    ).toThrow(
       /No editorial API calls were made/,
     );
   });
@@ -64,7 +66,10 @@ describe('AI budget configuration', () => {
     expect(() =>
       loadAiBudgetConfig({
         AI_MODEL_PRICING_EUR_PER_MILLION: JSON.stringify({
-          'test-model': { inputEurPerMillionTokens: 0, outputEurPerMillionTokens: 2 },
+          'test-model': {
+            inputEurPerMillionTokens: 0,
+            outputEurPerMillionTokens: 2,
+          },
         }),
       }),
     ).toThrow(/positive EUR price/);
@@ -90,10 +95,12 @@ describe('AI budget configuration', () => {
 describe('metered OpenAI Responses requests', () => {
   it('reserves budget before the request and settles using the provider-reported token usage', async () => {
     const repo = repository();
-    const fetchImpl = vi.fn().mockResolvedValue(okResponse({
+    const fetchImpl = vi.fn().mockResolvedValue(
+      okResponse({
       input_tokens: 100,
       output_tokens: 20,
-    }));
+      }),
+    );
     const request = createMeteredResponsesRequest({
       apiKey: 'test-key',
       operation: 'generation',
@@ -111,7 +118,9 @@ describe('metered OpenAI Responses requests', () => {
 
     expect(result).toMatchObject({ id: 'response-1' });
     expect(repo.reserve).toHaveBeenCalledOnce();
-    expect(repo.reserve).toHaveBeenCalledWith(expect.objectContaining({
+    expect(
+      repo.reserve,
+    ).toHaveBeenCalledWith(expect.objectContaining({
       usageMonth: '2026-11',
       model: 'test-model',
       operation: 'generation',
@@ -138,10 +147,12 @@ describe('metered OpenAI Responses requests', () => {
       fetchImpl,
     });
 
-    await expect(request({
+    await expect(
+      request({
       model: 'unpriced-model',
       max_output_tokens: 100,
-    })).rejects.toThrow(/No EUR token pricing is configured/);
+      }),
+    ).rejects.toThrow(/No EUR token pricing is configured/);
     expect(repo.reserve).not.toHaveBeenCalled();
     expect(fetchImpl).not.toHaveBeenCalled();
   });
@@ -160,10 +171,12 @@ describe('metered OpenAI Responses requests', () => {
       fetchImpl,
     });
 
-    await expect(request({
+    await expect(
+      request({
       model: 'test-model',
       max_output_tokens: 100,
-    })).rejects.toThrow(/monthly budget exceeded/);
+      }),
+    ).rejects.toThrow(/monthly budget exceeded/);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
@@ -179,10 +192,12 @@ describe('metered OpenAI Responses requests', () => {
       repository: repo,
       fetchImpl: clientErrorFetch,
     });
-    await expect(clientRequest({
+    await expect(
+      clientRequest({
       model: 'test-model',
       max_output_tokens: 100,
-    })).rejects.toThrow(/HTTP 400/);
+    })),
+    ).rejects.toThrow(/HTTP 400/);
     expect(repo.release).toHaveBeenCalledOnce();
 
     const serverErrorFetch = vi.fn().mockResolvedValue(
@@ -195,10 +210,12 @@ describe('metered OpenAI Responses requests', () => {
       repository: repo,
       fetchImpl: serverErrorFetch,
     });
-    await expect(serverRequest({
+    await expect(
+      serverRequest({
       model: 'test-model',
       max_output_tokens: 100,
-    })).rejects.toThrow(/HTTP 500/);
+    })),
+    ).rejects.toThrow(/HTTP 500/);
     expect(repo.release).toHaveBeenCalledOnce();
   });
 
@@ -218,7 +235,8 @@ describe('metered OpenAI Responses requests', () => {
     await expect(request({
       model: 'test-model',
       max_output_tokens: 100,
-    })).rejects.toThrow(/usage; the budget reservation was retained/);
+      }),
+    ).rejects.toThrow(/usage; the budget reservation was retained/);
     expect(repo.settle).not.toHaveBeenCalled();
     expect(repo.release).not.toHaveBeenCalled();
   });
