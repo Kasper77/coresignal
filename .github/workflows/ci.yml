@@ -42,6 +42,8 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Check formatting
+        run: pnpm format:check
       - name: Apply PostgreSQL migrations
         run: pnpm --filter @coresignal/database db:migrate
       - name: Lint
@@ -60,8 +62,6 @@ jobs:
         env:
           CORESIGNAL_REQUIRE_PUBLISHED_EDITION: 'true'
         run: pnpm --filter @coresignal/web-static exec node scripts/assert-static-output.mjs
-      - name: Check formatting
-        run: pnpm format:check
   container-build:
     needs: validate
     runs-on: ubuntu-latest
