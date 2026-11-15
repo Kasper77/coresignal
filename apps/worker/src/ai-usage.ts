@@ -166,10 +166,7 @@ function costMicrosEur(
   const amount =
     inputTokens * price.inputEurPerMillionTokens +
     outputTokens * price.outputEurPerMillionTokens;
-  if (
-    !Number.isFinite(amount) ||
-    !Number.isSafeInteger(Math.ceil(amount))
-  ) {
+  if (!Number.isFinite(amount) || !Number.isSafeInteger(Math.ceil(amount))) {
     throw new Error(
       'Calculated AI usage cost is outside the safe integer range.',
     );
@@ -179,11 +176,7 @@ function costMicrosEur(
 }
 
 function assertTokenCount(value: unknown, label: string): number {
-  if (
-    !Number.isSafeInteger(value) ||
-    typeof value !== 'number' ||
-    value < 0
-  ) {
+  if (!Number.isSafeInteger(value) || typeof value !== 'number' || value < 0) {
     throw new Error(`OpenAI response did not include valid ${label} usage.`);
   }
   return value;
@@ -294,11 +287,7 @@ export function createMeteredResponsesRequest(
     const usage = result.usage as ResponsesUsage;
     const inputTokens = assertTokenCount(usage.input_tokens, 'input token');
     const outputTokens = assertTokenCount(usage.output_tokens, 'output token');
-    const actualCostMicrosEur = costMicrosEur(
-      inputTokens,
-      outputTokens,
-      price,
-    );
+    const actualCostMicrosEur = costMicrosEur(inputTokens, outputTokens, price);
     await options.repository.settle({
       reservationId,
       inputTokens,
