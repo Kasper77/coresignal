@@ -53,7 +53,13 @@ jobs:
       - name: Seed a published fixture for static export
         run: node apps/web-static/scripts/seed-ci-fixture.mjs
       - name: Build
+        env:
+          CORESIGNAL_STATIC_EXPORT_CI_FIXTURE: 'true'
         run: pnpm build
+      - name: Verify production-mode static output path
+        env:
+          CORESIGNAL_REQUIRE_PUBLISHED_EDITION: 'true'
+        run: pnpm --filter @coresignal/web-static exec node scripts/assert-static-output.mjs
       - name: Check formatting
         run: pnpm format:check
   container-build:

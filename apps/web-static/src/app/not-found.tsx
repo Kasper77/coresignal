@@ -1,16 +1,23 @@
 import Link from 'next/link';
+import SiteFooter from '../../../web/src/components/site-footer';
+import SiteHeader from '../../../web/src/components/site-header';
 
 export default function NotFound() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <p className="text-xs uppercase text-blue-300">404 · Signal not found</p>
-      <h1 className="mt-4 text-4xl font-semibold">
-        This page is not in the edition.
-      </h1>
-      <p className="mt-5 text-slate-400">
-        Sorry, this page could not be found.
-      </p>
-      <Link href="/">Back to CoreSignal</Link>
-    </main>
+    <>
+      <SiteHeader />
+      <main className="site-shell not-found">
+        <p className="eyebrow">404 / Signal not found</p>
+        <h1>This page is not in the edition.</h1>
+        <p>
+          The page may have moved, or the article may no longer be published.
+          Head back to the latest engineering signal.
+        </p>
+        <Link href="/" className="editorial-link">
+          Back to CoreSignal <span aria-hidden="true">→</span>
+        </Link>
+      </main>
+      <SiteFooter />
+    </>
   );
 }
