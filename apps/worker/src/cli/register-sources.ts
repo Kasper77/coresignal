@@ -17,7 +17,9 @@ async function main(): Promise<void> {
       });
       console.info(`Registered source: ${source.name}`);
     }
-    console.info(`Registered/updated ${approvedEditorialSources.length} approved sources.`);
+    console.info(
+      `Registered/updated ${approvedEditorialSources.length} approved sources.`,
+    );
   } finally {
     await client.end({ timeout: 5 });
   }
