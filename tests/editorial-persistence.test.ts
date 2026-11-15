@@ -178,6 +178,23 @@ describe.skipIf(!databaseUrl)('PostgreSQL editorial persistence', () => {
     });
     expect(candidate?.summary).toContain('replication lag');
 
+    const exactCandidates = await editorial.listCandidatesWithoutDraft(
+      EDITORIAL_PROMPT_VERSION,
+      SCORING_VERSION,
+      0,
+      1000,
+      articleUrl,
+    );
+    expect(exactCandidates.map((item) => item.id)).toEqual([rawArticleId]);
+    const wrongUrlCandidates = await editorial.listCandidatesWithoutDraft(
+      EDITORIAL_PROMPT_VERSION,
+      SCORING_VERSION,
+      0,
+      1000,
+      'https://editorial.integration.test/not-this-article',
+    );
+    expect(wrongUrlCandidates).toHaveLength(0);
+
     const firstSave = await editorial.saveDraft({
       ...draft,
       rawArticleId,
@@ -215,6 +232,20 @@ describe.skipIf(!databaseUrl)('PostgreSQL editorial persistence', () => {
       1000,
     );
     expect(afterSave.some((item) => item.id === rawArticleId)).toBe(false);
+
+    const exactPending = await editorial.listDraftsPendingValidation(
+      10,
+      articleUrl,
+    );
+    expect(exactPending.map((item) => item.rawArticleId)).toEqual([
+      rawArticleId,
+    ]);
+    expect(
+      await editorial.listDraftsPendingValidation(
+        10,
+        'https://example.com/not-this-article',
+      ),
+    ).toHaveLength(0);
 
     const pendingValidation = await editorial.listDraftsPendingValidation(10);
     const pending = pendingValidation.find(

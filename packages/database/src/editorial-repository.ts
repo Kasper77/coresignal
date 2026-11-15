@@ -23,6 +23,7 @@ export function createEditorialRepository(db: Database) {
       scoringVersion: string,
       minimumScore: number,
       limit = 5,
+      canonicalUrl?: string,
     ) {
       const existingDrafts = db
         .select({ rawArticleId: editorialArticles.rawArticleId })
@@ -49,6 +50,9 @@ export function createEditorialRepository(db: Database) {
             eq(articleScores.scoringVersion, scoringVersion),
             gte(articleScores.total, minimumScore),
             notInArray(rawArticles.id, existingDrafts),
+            canonicalUrl
+              ? eq(rawArticles.canonicalUrl, canonicalUrl)
+              : undefined,
           ),
         )
         .orderBy(desc(articleScores.total), desc(rawArticles.publishedAt))
@@ -88,7 +92,7 @@ export function createEditorialRepository(db: Database) {
       return saved ?? null;
     },
 
-    async listDraftsPendingValidation(limit = 5) {
+    async listDraftsPendingValidation(limit = 5, canonicalUrl?: string) {
       return db
         .select({
           editorialArticleId: editorialArticles.id,
@@ -126,6 +130,9 @@ export function createEditorialRepository(db: Database) {
           and(
             eq(editorialArticles.status, 'draft'),
             eq(articleScores.scoringVersion, SCORING_VERSION),
+            canonicalUrl
+              ? eq(rawArticles.canonicalUrl, canonicalUrl)
+              : undefined,
           ),
         )
         .orderBy(asc(editorialArticles.createdAt))

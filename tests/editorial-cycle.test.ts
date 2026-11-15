@@ -93,8 +93,16 @@ describe('editorial generation cycle', () => {
     const generate = vi.fn().mockResolvedValue(generated);
     const result = await runEditorialCycle(repository, mockLogger(), {
       generate,
+      canonicalUrl: candidate.canonicalUrl,
     });
 
+    expect(repository.listCandidatesWithoutDraft).toHaveBeenCalledWith(
+      'coresignal-editorial-v1',
+      expect.any(String),
+      45,
+      5,
+      candidate.canonicalUrl,
+    );
     expect(generate).toHaveBeenCalledOnce();
     expect(repository.saveDraft).toHaveBeenCalledWith({
       rawArticleId: candidate.id,

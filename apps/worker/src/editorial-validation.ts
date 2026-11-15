@@ -103,6 +103,7 @@ export async function runEditorialValidationCycle(
     model?: string;
     validatorModel?: string;
     limit?: number;
+    canonicalUrl?: string;
     validate?: ValidateDraft;
     generate?: GenerateDraft;
   } = {},
@@ -125,7 +126,10 @@ export async function runEditorialValidationCycle(
         model,
       }));
 
-  const candidates = await repository.listDraftsPendingValidation(limit);
+  const candidates = await repository.listDraftsPendingValidation(
+    limit,
+    options.canonicalUrl,
+  );
   const summary: EditorialValidationCycleSummary = {
     draftsFound: candidates.length,
     validated: 0,
