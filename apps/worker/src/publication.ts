@@ -90,26 +90,15 @@ export async function runPublicationCycle(
     options.editionDate ?? new Date().toISOString().slice(0, 10);
   const editionDate = parseEditionDate(editionDateValue);
   const existing = await repository.getEdition(editionDate);
-
-  if (existing) {
-    const summary: PublicationCycleSummary = {
-      editionDate: editionDateValue,
-      candidatesFound: 0,
-      selected: 0,
-      created: false,
-      articleCount: existing.articles.length,
-    };
-    logger.info(summary, 'Daily edition already exists; publication skipped');
-    return summary;
-  }
-
+  const currentArticleCount = existing?.articles.length ?? 0;
+  const remainingSlots = Math.max(5 - currentArticleCount, 0);
   const candidates = await repository.listCandidatesForEdition(
     options.minimumScore ?? 45,
     options.candidateLimit ?? 100,
   );
   const selected = selectEditionCandidates(
     candidates,
-    options.maximumArticles ?? 5,
+    Math.min(options.maximumArticles ?? 5, remainingSlots),
   );
 
   if (selected.length === 0) {
@@ -118,7 +107,7 @@ export async function runPublicationCycle(
       candidatesFound: candidates.length,
       selected: 0,
       created: false,
-      articleCount: 0,
+      articleCount: currentArticleCount,
     };
     logger.info(summary, 'No validated articles qualify for this edition');
     return summary;
