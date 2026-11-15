@@ -17,31 +17,31 @@ Create a dedicated GCS bucket before initialising Terraform. Enable object versi
 
 The backend is declared as GCS without a hard-coded bucket. Initialise it with:
 
-~~~bash
+```bash
 cd infrastructure/terraform
 terraform init \
   -backend-config="bucket=YOUR_TERRAFORM_STATE_BUCKET" \
   -backend-config="prefix=coresignal/prod"
-~~~
+```
 
 Configure a local terraform.tfvars from terraform.tfvars.example. The local file is ignored by Git. CI uses terraform init -backend=false for validation and does not authenticate to GCP.
 
 ## Configure and inspect
 
-~~~bash
+```bash
 cp terraform.tfvars.example terraform.tfvars
 # Edit terraform.tfvars and set an existing project_id and approved region.
 
 terraform fmt -recursive
 terraform validate
 terraform plan -var-file=terraform.tfvars
-~~~
+```
 
 Apply only after reviewing the complete plan and confirming the project, region, budget, and approvals:
 
-~~~bash
+```bash
 terraform apply -var-file=terraform.tfvars
-~~~
+```
 
 The baseline plan enables required APIs and creates the network, Artifact Registry, service accounts, IAM grants, and empty Secret Manager secrets. It does not create the billable database or Cloud Run services while their flags remain false.
 
