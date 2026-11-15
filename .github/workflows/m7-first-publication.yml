@@ -1,0 +1,49 @@
+name: CoreSignal M7 — First publication (validated drafts only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_publish:
+        description: 'Publish already validated drafts to the first public edition (no AI calls)'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coresignal-m7-first-publication
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish validated first edition
+    if: ${{ inputs.confirm_publish == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+      RANKING_MINIMUM_SCORE: '45'
+      LOG_LEVEL: info
+    steps:
+      - name: Check database configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "::error::Missing SUPABASE_DATABASE_URL secret."; exit 1; }
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.22.0
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Publish validated drafts only
+        run: pnpm --filter @coresignal/worker publication:first-once
