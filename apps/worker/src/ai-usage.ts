@@ -39,9 +39,9 @@ interface ResponsesUsage {
   output_tokens?: unknown;
 }
 
-function parseNonNegativePrice(value: unknown, label: string): number {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
-    throw new Error(`${label} must be a finite, non-negative EUR price.`);
+function parsePositivePrice(value: unknown, label: string): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    throw new Error(`${label} must be a finite, positive EUR price.`);
   }
   return value;
 }
@@ -98,11 +98,11 @@ export function loadAiBudgetConfig(
     }
     const record = rates as Record<string, unknown>;
     modelPricing[model] = {
-      inputEurPerMillionTokens: parseNonNegativePrice(
+      inputEurPerMillionTokens: parsePositivePrice(
         record.inputEurPerMillionTokens,
         `Input rate for ${model}`,
       ),
-      outputEurPerMillionTokens: parseNonNegativePrice(
+      outputEurPerMillionTokens: parsePositivePrice(
         record.outputEurPerMillionTokens,
         `Output rate for ${model}`,
       ),
