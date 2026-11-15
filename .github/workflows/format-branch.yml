@@ -13,17 +13,32 @@ permissions:
   actions: write
 
 concurrency:
-  group: prettier-format-\${{ inputs.branch }}
+  group: prettier-format-${{ inputs.branch }}
   cancel-in-progress: false
 
 jobs:
   format:
     runs-on: ubuntu-latest
     steps:
+      - name: Validate target branch
+        shell: bash
+        env:
+          TARGET_BRANCH: ${{ inputs.branch }}
+        run: |
+          set -euo pipefail
+          test -n "$TARGET_BRANCH"
+          if [[ "$TARGET_BRANCH" == "main" || "$TARGET_BRANCH" == "master" ]]; then
+            echo "::error::Refusing to format a protected default branch."
+            exit 1
+          fi
+          if [[ ! "$TARGET_BRANCH" =~ ^[A-Za-z0-9._/-]+$ || "$TARGET_BRANCH" == */../* || "$TARGET_BRANCH" == ../* || "$TARGET_BRANCH" == */.. ]]; then
+            echo "::error::Invalid branch name."
+            exit 1
+          fi
       - name: Check out target branch
         uses: actions/checkout@v7
         with:
-          ref: \${{ inputs.branch }}
+          ref: ${{ inputs.branch }}
           fetch-depth: 0
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
@@ -39,27 +54,30 @@ jobs:
       - name: Format changed files
         id: format
         shell: bash
+        env:
+          TARGET_BRANCH: ${{ inputs.branch }}
         run: |
+          set -euo pipefail
           git fetch origin main
-          mapfile -t files < <(git diff --name-only origin/main...HEAD | grep -E '\.(cjs|css|html|js|jsx|json|md|mjs|scss|ts|tsx|yml|yaml)$' || true)
-          if [ "\${#files[@]}" -eq 0 ]; then
+          mapfile -t files < <(git diff --name-only origin/main...HEAD | grep -E '\\.(cjs|css|html|js|jsx|json|md|mjs|scss|ts|tsx|yml|yaml)$' || true)
+          if [ "${#files[@]}" -eq 0 ]; then
             echo "No supported changed files to format."
             exit 0
           fi
-          pnpm exec prettier --write "\${files[@]}"
+          pnpm exec prettier --write "${files[@]}"
           if ! git diff --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- "\${files[@]}"
+            git add -- "${files[@]}"
             git commit -m "chore: apply Prettier formatting"
-            git push origin "HEAD:\${{ inputs.branch }}"
+            git push origin "HEAD:$TARGET_BRANCH"
             echo "formatted=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Run CI on formatted branch
         if: steps.format.outputs.formatted == 'true'
         env:
-          GH_TOKEN: \${{ github.token }}
-        run: gh workflow run ci.yml --ref "\${{ inputs.branch }}"
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref "${{ inputs.branch }}"
       - name: Verify formatting
         if: steps.format.outputs.formatted != 'true'
         run: pnpm format:check
