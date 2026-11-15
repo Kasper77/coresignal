@@ -5,6 +5,8 @@ import {
 } from '../../../web/src/lib/publication';
 import { getSiteUrl } from '../lib/site-url';
 
+export const dynamic = 'force-static';
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
   const [articleIds, editionDates] = await Promise.all([
