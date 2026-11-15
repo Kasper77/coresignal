@@ -50,6 +50,8 @@ jobs:
         run: pnpm typecheck
       - name: Test
         run: pnpm test
+      - name: Seed a published fixture for static export
+        run: node apps/web-static/scripts/seed-ci-fixture.mjs
       - name: Build
         run: pnpm build
       - name: Check formatting
