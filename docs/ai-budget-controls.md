@@ -27,6 +27,19 @@ The placeholder values above are not actual model prices; this is a template, no
 
 Store `OPENAI_API_KEY` as a GitHub Actions secret. Pricing and budget settings are configuration, not credentials, and can be supplied as GitHub Actions variables or environment variables.
 
+## Verified M7 pricing snapshot — 15 November 2026
+
+The successful single-article preview workflow run exposed these configured models and EUR rates:
+
+| Model           | Input EUR / 1M tokens | Output EUR / 1M tokens |
+| --------------- | --------------------: | ---------------------: |
+| `gpt-6.1-terra` |                  0.95 |                   4.75 |
+| `gpt-6.1-sol`   |                  1.90 |                   9.50 |
+
+OpenAI's standard global rates on 15 November 2026 were USD 1.00 / 5.00 for Terra and USD 2.00 / 10.00 for Sol per million input/output tokens. Using the ECB reference rate of EUR 1 = USD 1.1052 on 13 November 2026, the configured EUR rates are approximately 5% above the converted standard rates. This is a deliberate buffer, not a provider quote in EUR. Sources: [OpenAI API pricing](https://developers.openai.com/api/docs/pricing) and [ECB USD reference rate](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-usd.en.html).
+
+**Residency caveat:** the current application code sends Responses API requests to `https://api.openai.com/v1/responses` (global endpoint). OpenAI project data residency is configured per project; Europe processing uses `https://eu.api.openai.com` and adds a 10% uplift for eligible models. The CoreSignal project's selected residency region has not been verified. Before another metered run, confirm the project setting. If it is Europe, update the application endpoint and EUR rates to cover the regional uplift. Sources: [OpenAI data residency](https://developers.openai.com/api/docs/guides/data-residency) and [OpenAI pricing](https://developers.openai.com/api/docs/pricing).
+
 ## Reservation and settlement behaviour
 
 Every Responses API request made by the M7 one-shot editorial and validation commands goes through `createMeteredResponsesRequest`:
