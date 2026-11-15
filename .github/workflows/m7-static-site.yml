@@ -1,0 +1,103 @@
+name: CoreSignal M7 — Static website
+
+on:
+  workflow_run:
+    workflows:
+      - CoreSignal M7 — Daily publication
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Deploy the successful static export to the production Cloudflare Pages project'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build static publication
+    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      CORESIGNAL_REQUIRE_SITE_URL: ${{ (github.event_name == 'workflow_run' && vars.CORESIGNAL_M7_STATIC_DEPLOY_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && inputs.deploy == true) }}
+      CORESIGNAL_REQUIRE_PUBLISHED_EDITION: 'true'
+    steps:
+      - name: Check build configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "::error::Missing SUPABASE_DATABASE_URL secret."; exit 1; }
+          if [[ "$CORESIGNAL_REQUIRE_SITE_URL" == "true" ]]; then
+            test -n "$NEXT_PUBLIC_SITE_URL" || { echo "::error::Missing NEXT_PUBLIC_SITE_URL repository variable."; exit 1; }
+          fi
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.22.0
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build static Next.js export
+        run: pnpm --filter @coresignal/web-static build
+      - name: Upload static-site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coresignal-static-site
+          path: apps/web-static/out/
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Cloudflare Pages
+    needs: build
+    if: ${{ (github.event_name == 'workflow_run' && vars.CORESIGNAL_M7_STATIC_DEPLOY_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && inputs.deploy == true) }}
+    permissions:
+      contents: read
+      deployments: write
+    concurrency:
+      group: coresignal-m7-static-production-deploy
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check Cloudflare configuration
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN secret."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID secret."; exit 1; }
+          test -n "$CLOUDFLARE_PAGES_PROJECT_NAME" || { echo "::error::Missing CLOUDFLARE_PAGES_PROJECT_NAME repository variable."; exit 1; }
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Download static-site artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: coresignal-static-site
+          path: apps/web-static/out/
+      - name: Deploy static files
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          packageManager: pnpm
+          command: pages deploy apps/web-static/out --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }} --branch=main

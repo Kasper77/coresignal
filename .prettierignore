@@ -6,3 +6,4 @@ apps/web/next-env.d.ts
 
 # The roadmap is a manually maintained strategy/decision log with intentionally wide tables.
 docs/roadmap.md
+apps/web-static/next-env.d.ts
