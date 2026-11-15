@@ -77,6 +77,52 @@ describe.skipIf(!databaseUrl)('PostgreSQL AI usage reservations', () => {
     expect(await repository.getMonthlySpend(usageMonth)).toBe(95);
   });
 
+  it('records an actual-cost overrun and blocks subsequent reservations', async () => {
+    if (!repository || !database) {
+      throw new Error('Repository was not initialised.');
+    }
+    const overrunMonth = '2099-10';
+    await database.client`
+      DELETE FROM ai_usage_events WHERE usage_month = ${overrunMonth}
+    `;
+
+    const reservation = await repository.reserve({
+      usageMonth: overrunMonth,
+      model: 'test-model',
+      operation: 'generation',
+      reservedInputTokens: 100,
+      reservedOutputTokens: 100,
+      reservedCostMicrosEur: 90,
+      monthlyBudgetMicrosEur: 100,
+    });
+
+    // The provider has already incurred this cost, so it must be recorded
+    // even though it is higher than the reservation and monthly allocation.
+    await repository.settle({
+      reservationId: reservation,
+      inputTokens: 10_000,
+      outputTokens: 10_000,
+      actualCostMicrosEur: 110,
+    });
+    expect(await repository.getMonthlySpend(overrunMonth)).toBe(110);
+
+    await expect(
+      repository.reserve({
+        usageMonth: overrunMonth,
+        model: 'test-model',
+        operation: 'validation',
+        reservedInputTokens: 1,
+        reservedOutputTokens: 1,
+        reservedCostMicrosEur: 1,
+        monthlyBudgetMicrosEur: 100,
+      }),
+    ).rejects.toBeInstanceOf(AiMonthlyBudgetExceededError);
+
+    await database.client`
+      DELETE FROM ai_usage_events WHERE usage_month = ${overrunMonth}
+    `;
+  });
+
   it('allows at most one concurrent reservation when the combined amount exceeds the cap', async () => {
     if (!repository || !database) {
       throw new Error('Repository was not initialised.');
