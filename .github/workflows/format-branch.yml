@@ -41,7 +41,7 @@ jobs:
         shell: bash
         run: |
           git fetch origin main
-          mapfile -t files < <(git diff --name-only origin/main...HEAD | grep -E '\\.(cjs|css|html|js|jsx|json|md|mjs|scss|ts|tsx|yml|yaml)$' || true)
+          mapfile -t files < <(git diff --name-only origin/main...HEAD | grep -E '\.(cjs|css|html|js|jsx|json|md|mjs|scss|ts|tsx|yml|yaml)$' || true)
           if [ "${#files[@]}" -eq 0 ]; then
             echo "No supported changed files to format."
             exit 0
