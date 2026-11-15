@@ -486,3 +486,6 @@ CoreSignal is developed using trunk-based development:
 6. Update this roadmap in the same PR when milestone status or scope changes.
 
 Keep changes small and independently releasable. Avoid long-lived feature branches, speculative abstractions, and unrelated refactoring in a vertical-slice PR.
+
+
+**Editorial preview failure investigation (15 November 2026):** The second manual preview run (#43743270070) selected the intended Netflix article but created no draft. The workflow was incorrectly green because the editorial cycle records per-article failures without failing the CLI process. The recorded error was `INVALID_MODEL_OUTPUT`: the metered raw HTTP Responses API envelope contains text under `output[].content[]`, while the editorial parser only read the SDK convenience field `output_text`. A focused fix is in progress to support both response shapes and to make the one-article preview command fail unless exactly one draft is generated and independently validated. No publication, deployment or scheduled generation is enabled. The preview must not be rerun until this fix passes CI.
