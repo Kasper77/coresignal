@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "workflow:worker": "tsx src/cli/temporal-worker.ts",
     "workflow:start": "tsx src/cli/temporal-start.ts",
-    "workflow:schedule": "tsx src/cli/temporal-schedule.ts"
+    "workflow:schedule": "tsx src/cli/temporal-schedule.ts",
+    "sources:validate": "tsx src/cli/validate-sources.ts"
   },
   "dependencies": {
     "@coresignal/database": "workspace:*",
