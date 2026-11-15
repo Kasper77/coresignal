@@ -48,6 +48,12 @@ The public Next.js application reads only rows whose editorial status is `publis
 
 The web app is packaged using Next.js standalone output, with the monorepo root included in output file tracing for shared workspace code. The Temporal worker is packaged separately and runs the TypeScript entry point through the production-installed `tsx` runtime. Both images target Node.js 24 on Debian slim, run without root privileges in the final runtime, listen on port 8080, and expose liveness/readiness endpoints. CI builds both images without publishing or deploying them.
 
+## Planned GCP runtime
+
+The production target is a public Cloud Run web service and a separate internal-ingress Cloud Run Temporal worker, backed by Cloud SQL PostgreSQL over private IP. Cloud Run uses Direct VPC egress; the database connection is mounted at /cloudsql. Artifact Registry stores the web and worker images, and Secret Manager provides runtime credentials through per-service IAM grants.
+
+The Terraform configuration is checked in but deliberately not applied. Cloud SQL and Cloud Run creation are opt-in flags; the always-on worker has a minimum instance of one and CPU allocated while idle. Production deployment additionally requires secret versions, pushed immutable images, schema migration execution, Temporal Cloud configuration, and an approved GCP project, region, and budget.
+
 ## Workflow boundaries
 
 1. **Ingestion:** discover enabled sources, fetch permitted feeds, normalize items, fingerprint/deduplicate, persist.
