@@ -12,7 +12,7 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 | M3 — Editorial generation                         | Structured engineering drafts with source-backed evidence and persistence         | Complete    | [PR #5](https://github.com/Kasper77/coresignal/pull/5)                                                                                                                                                                                 |
 | M4 — Editorial quality gates                      | Independent validation, retries, rejection reasons                                | Complete    | [PR #7](https://github.com/Kasper77/coresignal/pull/7)                                                                                                                                                                                 |
 | M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Complete    | [PR #8](https://github.com/Kasper77/coresignal/pull/8)                                                                                                                                                                                 |
-| M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | In progress | [PR #10](https://github.com/Kasper77/coresignal/pull/10), [PR #11](https://github.com/Kasper77/coresignal/pull/11), [PR #12](https://github.com/Kasper77/coresignal/pull/12), [PR #13](https://github.com/Kasper77/coresignal/pull/13) |
+| M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | In progress | [PR #10](https://github.com/Kasper77/coresignal/pull/10), [PR #11](https://github.com/Kasper77/coresignal/pull/11), [PR #12](https://github.com/Kasper77/coresignal/pull/12), [PR #13](https://github.com/Kasper77/coresignal/pull/13), [PR #15](https://github.com/Kasper77/coresignal/pull/15) |
 
 **Current position:** M0–M5 are complete and merged into `main`. M6 now includes durable daily orchestration, production container packaging, a validated, cost-gated GCP Terraform foundation, and worker Activity metrics. This M6.5 slice adds the Cloud Run Managed Prometheus sidecar, Cloud Monitoring dashboard, alert policies, and notification-channel configuration. GCP infrastructure remains unprovisioned, so live metric collection and visibility are not yet verified.
 
@@ -160,12 +160,19 @@ Implemented in the third M6 slice · [GCP Terraform foundation: PR #12](https://
 - Gate Cloud SQL and Cloud Run resource creation behind explicit variables that default to false; secret values remain outside Terraform state.
 - Add a pinned Google provider lockfile and CI formatting/provider-schema validation without GCP credentials or resource provisioning.
 
-Implemented in the fourth M6 slice · [Worker observability: PR #13](https://github.com/Kasper77/coresignal/pull/13):
+Implemented in the fourth M6 slice · [Worker observability instrumentation: PR #13](https://github.com/Kasper77/coresignal/pull/13):
 
 - Expose an internal Prometheus metrics endpoint from the Temporal worker.
 - Instrument ingestion, ranking, editorial generation, validation, and publication Activity attempts with success/failure counters and duration histograms.
 - Keep metric labels bounded to fixed Activity names and outcomes; never attach source/article IDs.
 - Add tests and operator documentation for metric semantics, process-local reset behaviour, and the monitoring boundary.
+
+Implemented in the fifth M6 slice · [Cloud Monitoring collection and alerting: PR #15](https://github.com/Kasper77/coresignal/pull/15):
+
+- Add the Cloud Run Managed Prometheus sidecar to scrape worker metrics privately and export them to Cloud Monitoring.
+- Create a worker reliability dashboard and actionable readiness, missing-telemetry, and Activity-failure alerts.
+- Add explicit on-call email notification channels, ownership labels, and an alert response runbook.
+- Keep deployment and live-telemetry verification gated on approved GCP project, budget, and operational acceptance.
 
 Remaining M6 scope:
 
