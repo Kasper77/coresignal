@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_run:
-        description: 'Register the seven approved feeds, ingest articles and rank candidates (no AI calls)'
+        description: 'Register the eight approved feeds, ingest articles and rank candidates (no AI calls)'
         required: true
         default: false
         type: boolean
@@ -41,7 +41,7 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Register seven verified sources (idempotent)
+      - name: Register eight verified sources (idempotent)
         run: pnpm --filter @coresignal/worker sources:register
       - name: Ingest publisher feeds
         run: pnpm --filter @coresignal/worker ingest:once
