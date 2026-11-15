@@ -121,7 +121,9 @@ export function assertAiModelsPriced(
   config: AiBudgetConfig,
   models: string[],
 ): void {
-  const missing = [...new Set(models)].filter((model) => !config.modelPricing[model]);
+  const missing = [...new Set(models)].filter(
+    (model) => !config.modelPricing[model],
+  );
   if (missing.length > 0) {
     throw new Error(
       `AI budget pricing is missing for enabled model(s): ${missing.join(', ')}. No editorial API calls were made.`,
@@ -147,7 +149,11 @@ export function getAiUsageMonth(
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value)
+  );
 }
 
 function costMicrosEur(
@@ -158,7 +164,10 @@ function costMicrosEur(
   const amount =
     inputTokens * price.inputEurPerMillionTokens +
     outputTokens * price.outputEurPerMillionTokens;
-  if (!Number.isFinite(amount) || !Number.isSafeInteger(Math.ceil(amount))) {
+  if (
+    !Number.isFinite(amount) ||
+    !Number.isSafeInteger(Math.ceil(amount))
+  ) {
     throw new Error('Calculated AI usage cost is outside the safe integer range.');
   }
   // One token at a EUR-per-million rate equals that many micro-euros.
@@ -166,7 +175,11 @@ function costMicrosEur(
 }
 
 function assertTokenCount(value: unknown, label: string): number {
-  if (!Number.isSafeInteger(value) || typeof value !== 'number' || value < 0) {
+  if (
+    !Number.isSafeInteger(value) ||
+    typeof value !== 'number' ||
+    value < 0
+  ) {
     throw new Error(`OpenAI response did not include valid ${label} usage.`);
   }
   return value;
