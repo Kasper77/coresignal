@@ -42,9 +42,9 @@ resource "google_monitoring_dashboard" "worker" {
       columns = 2
       tiles = [
         {
-          xPos = 0
-          yPos = 0
-          width = 1
+          xPos   = 0
+          yPos   = 0
+          width  = 1
           height = 1
           widget = {
             title = "Worker readiness"
@@ -69,9 +69,9 @@ resource "google_monitoring_dashboard" "worker" {
           }
         },
         {
-          xPos = 1
-          yPos = 0
-          width = 1
+          xPos   = 1
+          yPos   = 0
+          width  = 1
           height = 1
           widget = {
             title = "Temporal Activity attempts per second"
@@ -82,8 +82,8 @@ resource "google_monitoring_dashboard" "worker" {
                   timeSeriesFilter = {
                     filter = local.worker_activity_executions_metric_filter
                     aggregation = {
-                      alignmentPeriod   = "60s"
-                      perSeriesAligner  = "ALIGN_RATE"
+                      alignmentPeriod    = "60s"
+                      perSeriesAligner   = "ALIGN_RATE"
                       crossSeriesReducer = "REDUCE_SUM"
                       groupByFields = [
                         "metric.label.activity",
@@ -101,9 +101,9 @@ resource "google_monitoring_dashboard" "worker" {
           }
         },
         {
-          xPos = 0
-          yPos = 1
-          width = 2
+          xPos   = 0
+          yPos   = 1
+          width  = 2
           height = 1
           widget = {
             title = "Temporal Activity p99 duration"
@@ -182,7 +182,7 @@ resource "google_monitoring_alert_policy" "worker_activity_failure_rate" {
     display_name = "More than three failed Activity attempts per minute for five minutes"
 
     condition_threshold {
-      filter = "${local.worker_activity_executions_metric_filter} AND metric.label.outcome = \"failure\""
+      filter          = "${local.worker_activity_executions_metric_filter} AND metric.label.outcome = \"failure\""
       comparison      = "COMPARISON_GT"
       threshold_value = 0.05
       duration        = "300s"
