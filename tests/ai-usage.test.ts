@@ -161,7 +161,9 @@ describe('metered OpenAI Responses requests', () => {
     },
   );
 
-  it('does not call the provider if the monthly reservation is rejected', async () => {
+  it(
+    'does not call the provider if the monthly reservation is rejected',
+    async () => {
     const repo = repository();
     vi.mocked(repo.reserve).mockRejectedValue(
       new Error('monthly budget exceeded'),
@@ -181,8 +183,9 @@ describe('metered OpenAI Responses requests', () => {
         max_output_tokens: 100,
       }),
     ).rejects.toThrow(/monthly budget exceeded/);
-    expect(fetchImpl).not.toHaveBeenCalled();
-  });
+      expect(fetchImpl).not.toHaveBeenCalled();
+    },
+  );
 
   it(
     'releases a reservation after a client error but retains it after a server error',
@@ -226,7 +229,9 @@ describe('metered OpenAI Responses requests', () => {
     },
   );
 
-  it('retains a reservation when a successful response has no usage information', async () => {
+  it(
+    'retains a reservation when a successful response has no usage information',
+    async () => {
     const repo = repository();
     const fetchImpl = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ id: 'response-1' }), { status: 200 }),
@@ -246,6 +251,7 @@ describe('metered OpenAI Responses requests', () => {
       }),
     ).rejects.toThrow(/usage; the budget reservation was retained/);
     expect(repo.settle).not.toHaveBeenCalled();
-    expect(repo.release).not.toHaveBeenCalled();
-  });
+      expect(repo.release).not.toHaveBeenCalled();
+    },
+  );
 });
