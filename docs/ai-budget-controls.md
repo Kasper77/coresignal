@@ -17,13 +17,13 @@ Configure `AI_MODEL_PRICING_EUR_PER_MILLION` as JSON. Keys must exactly match th
 ```json
 {
   "exact-model-name": {
-    "inputEurPerMillionTokens": 0.0,
-    "outputEurPerMillionTokens": 0.0
+    "inputEurPerMillionTokens": "<positive EUR rate>",
+    "outputEurPerMillionTokens": "<positive EUR rate>"
   }
 }
 ```
 
-The numeric values above are placeholders, not actual model prices. Before enabling the workflow, look up current OpenAI API prices for each configured model and convert the USD prices to EUR using a documented exchange-rate date. Update the pricing variable whenever a model or provider price changes. Do not put USD amounts into these EUR fields.
+The placeholder values above are not actual model prices; this is a template, not copy-paste configuration. Before enabling the workflow, look up current OpenAI API prices for each configured model and convert the USD prices to EUR using a documented exchange-rate date. Update the pricing variable whenever a model or provider price changes. Do not put USD amounts into these EUR fields.
 
 Store `OPENAI_API_KEY` as a GitHub Actions secret. Pricing and budget settings are configuration, not credentials, and can be supplied as GitHub Actions variables or environment variables.
 
