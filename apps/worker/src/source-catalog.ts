@@ -49,6 +49,18 @@ export const approvedEditorialSources: EditorialSourceDefinition[] = [
     ],
   },
   {
+    name: 'InfoQ',
+    url: 'https://www.infoq.com/',
+    feedUrl: 'https://feed.infoq.com/',
+    categories: [
+      'ai-ml',
+      'cloud-infrastructure',
+      'distributed-systems',
+      'developer-tools',
+      'software-architecture',
+    ],
+  },
+  {
     name: 'Azure Blog',
     url: 'https://azure.microsoft.com/en-us/blog/',
     feedUrl: 'https://azure.microsoft.com/en-us/blog/feed/',

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import ThemeToggle from './theme-toggle';
 
 interface SiteHeaderProps {
   current?: 'latest' | 'archive' | 'about';
@@ -31,6 +32,7 @@ export default function SiteHeader({ current }: SiteHeaderProps) {
             About
           </Link>
           <Link href="/feed.xml">RSS</Link>
+          <ThemeToggle />
         </nav>
       </div>
       <div className="site-header-note">
