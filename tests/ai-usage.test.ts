@@ -64,10 +64,10 @@ describe('AI budget configuration', () => {
     expect(() =>
       loadAiBudgetConfig({
         AI_MODEL_PRICING_EUR_PER_MILLION: JSON.stringify({
-          'test-model': { inputEurPerMillionTokens: -1, outputEurPerMillionTokens: 2 },
+          'test-model': { inputEurPerMillionTokens: 0, outputEurPerMillionTokens: 2 },
         }),
       }),
-    ).toThrow(/non-negative EUR price/);
+    ).toThrow(/positive EUR price/);
 
     expect(() =>
       loadAiBudgetConfig({
