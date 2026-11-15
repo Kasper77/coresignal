@@ -10,7 +10,7 @@ const databaseUrl = process.env.DATABASE_URL;
 describe.skipIf(!databaseUrl)('PostgreSQL AI usage reservations', () => {
   const usageMonth = '2099-12';
   let database: ReturnType<typeof createDatabase> | undefined;
-  let repository: ReturnType<typeof createAiUsageRepository>;
+  let repository: ReturnType<typeof createAiUsageRepository> | undefined;
 
   beforeAll(async () => {
     if (!databaseUrl) throw new Error('DATABASE_URL is required.');
