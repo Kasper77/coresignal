@@ -25,6 +25,13 @@ async function main(): Promise<void> {
   if (!databaseUrl) throw new Error('DATABASE_URL is required.');
   if (!apiKey) throw new Error('OPENAI_API_KEY is required.');
 
+  const canonicalUrl = process.env.EDITORIAL_SOURCE_URL;
+  if (!canonicalUrl) throw new Error('EDITORIAL_SOURCE_URL is required for a targeted editorial preview.');
+  const parsedSourceUrl = new URL(canonicalUrl);
+  if (parsedSourceUrl.protocol !== 'https:' || parsedSourceUrl.hostname !== 'netflixtechblog.com') {
+    throw new Error('EDITORIAL_SOURCE_URL must be an HTTPS Netflix TechBlog URL.');
+  }
+
   const model = process.env.OPENAI_MODEL ?? DEFAULT_EDITORIAL_MODEL;
   const validatorModel = process.env.OPENAI_VALIDATION_MODEL || model;
   const budgetConfig = loadAiBudgetConfig();
@@ -61,7 +68,8 @@ async function main(): Promise<void> {
         process.env.RANKING_MINIMUM_SCORE ?? '45',
         10,
       ),
-      limit: Number.parseInt(process.env.EDITORIAL_BATCH_SIZE ?? '5', 10),
+      limit: 1,
+      canonicalUrl,
     });
 
     const validation = await runEditorialValidationCycle(repository, logger, {
@@ -78,11 +86,10 @@ async function main(): Promise<void> {
           request: regenerationRequest,
         }),
       limit: Number.parseInt(
-        process.env.EDITORIAL_VALIDATION_BATCH_SIZE ??
-          process.env.EDITORIAL_BATCH_SIZE ??
-          '5',
+        '1',
         10,
       ),
+      canonicalUrl,
     });
 
     console.info(
