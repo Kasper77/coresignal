@@ -42,17 +42,17 @@ describe('AI budget configuration', () => {
   it(
     'requires explicit model pricing and caps the configured AI budget at EUR 35',
     () => {
-    expect(() =>
-      loadAiBudgetConfig({
-        AI_MODEL_PRICING_EUR_PER_MILLION: '{}',
-      }),
-    ).toThrow(/non-empty model pricing object/);
+      expect(() =>
+        loadAiBudgetConfig({
+          AI_MODEL_PRICING_EUR_PER_MILLION: '{}',
+        }),
+      ).toThrow(/non-empty model pricing object/);
 
-    expect(() =>
-      loadAiBudgetConfig({
-        AI_MONTHLY_BUDGET_EUR: '35.01',
-        AI_MODEL_PRICING_EUR_PER_MILLION: JSON.stringify(pricing),
-      }),
+      expect(() =>
+        loadAiBudgetConfig({
+          AI_MONTHLY_BUDGET_EUR: '35.01',
+          AI_MODEL_PRICING_EUR_PER_MILLION: JSON.stringify(pricing),
+        }),
       ).toThrow(/no more than 35 EUR/);
     },
   );
