@@ -26,9 +26,16 @@ async function main(): Promise<void> {
   if (!apiKey) throw new Error('OPENAI_API_KEY is required.');
 
   const canonicalUrl = process.env.EDITORIAL_SOURCE_URL;
-  if (!canonicalUrl) throw new Error('EDITORIAL_SOURCE_URL is required for a targeted editorial preview.');
+  if (!canonicalUrl) {
+    throw new Error(
+      'EDITORIAL_SOURCE_URL is required for a targeted editorial preview.',
+    );
+  }
   const parsedSourceUrl = new URL(canonicalUrl);
-  if (parsedSourceUrl.protocol !== 'https:' || parsedSourceUrl.hostname !== 'netflixtechblog.com') {
+  if (
+    parsedSourceUrl.protocol !== 'https:' ||
+    parsedSourceUrl.hostname !== 'netflixtechblog.com'
+  ) {
     throw new Error('EDITORIAL_SOURCE_URL must be an HTTPS Netflix TechBlog URL.');
   }
 
@@ -85,10 +92,7 @@ async function main(): Promise<void> {
           model,
           request: regenerationRequest,
         }),
-      limit: Number.parseInt(
-        '1',
-        10,
-      ),
+      limit: 1,
       canonicalUrl,
     });
 
