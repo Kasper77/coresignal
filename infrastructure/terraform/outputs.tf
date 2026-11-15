@@ -6,9 +6,13 @@ output "database_instance_connection_name" {
   description = "Cloud SQL connection name. Null until enable_database is true."
   value       = try(google_sql_database_instance.core[0].connection_name, null)
 }
-output "database_url_secret_id" {
-  description = "Secret Manager resource ID for the PostgreSQL DATABASE_URL."
-  value       = google_secret_manager_secret.runtime["database-url"].id
+output "database_url_web_secret_id" {
+  description = "Secret Manager resource ID for the read-only web PostgreSQL DATABASE_URL."
+  value       = google_secret_manager_secret.runtime["database-url-web"].id
+}
+output "database_url_worker_secret_id" {
+  description = "Secret Manager resource ID for the read/write worker PostgreSQL DATABASE_URL."
+  value       = google_secret_manager_secret.runtime["database-url-worker"].id
 }
 output "openai_api_key_secret_id" {
   description = "Secret Manager resource ID for the OpenAI API key."
