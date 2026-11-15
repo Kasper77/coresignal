@@ -1,7 +1,15 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import SiteFooter from '../../components/site-footer';
+import SiteHeader from '../../components/site-header';
 import { getEditionDates } from '../../lib/publication';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'Edition archive',
+  description: 'Browse every published CoreSignal engineering edition.',
+};
 
 function formatEditionDate(date: Date): string {
   return new Intl.DateTimeFormat('en-IE', {
@@ -10,58 +18,85 @@ function formatEditionDate(date: Date): string {
   }).format(date);
 }
 
+function formatMonth(date: Date): string {
+  return new Intl.DateTimeFormat('en-IE', {
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(date);
+}
+
 export default async function ArchivePage() {
   const dates = await getEditionDates();
+  const editionsByYear = new Map<string, Date[]>();
+
+  for (const date of dates) {
+    const year = String(date.getUTCFullYear());
+    const yearDates = editionsByYear.get(year) ?? [];
+    yearDates.push(date);
+    editionsByYear.set(year, yearDates);
+  }
+
+  const years = [...editionsByYear.entries()];
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-4xl px-6 py-8 md:px-10">
-      <header className="flex items-center justify-between border-b border-white/10 pb-6">
-        <Link href="/" className="text-xl font-semibold tracking-tight">
-          CoreSignal<span className="text-blue-300">.</span>
-        </Link>
-        <Link
-          href="/"
-          className="text-sm text-slate-300 transition hover:text-white"
-        >
-          Latest edition
-        </Link>
-      </header>
+    <>
+      <SiteHeader current="archive" />
+      <main className="site-shell">
+        <header className="page-intro">
+          <p className="eyebrow">The back catalogue</p>
+          <h1 className="page-title editorial-serif">The archive.</h1>
+          <p className="page-deck">
+            Every published edition, collected in one place. Each date opens the
+            complete selection for that day.
+          </p>
+        </header>
 
-      <section className="py-14 md:py-20">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-300">
-          The back catalogue
-        </p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">
-          Edition archive
-        </h1>
-        <p className="mt-5 max-w-2xl text-base leading-7 text-slate-400">
-          Every published edition, in one place. Each edition contains only
-          articles that passed CoreSignal&apos;s editorial checks.
-        </p>
+        {years.length > 0 ? (
+          years.map(([year, yearDates]) => {
+            const groupedByMonth = new Map<string, Date[]>();
+            for (const date of yearDates) {
+              const month = formatMonth(date);
+              const monthDates = groupedByMonth.get(month) ?? [];
+              monthDates.push(date);
+              groupedByMonth.set(month, monthDates);
+            }
 
-        {dates.length > 0 ? (
-          <div className="mt-10 divide-y divide-white/10 border-y border-white/10">
-            {dates.map((date) => {
-              const dateValue = date.toISOString().slice(0, 10);
-              return (
-                <Link
-                  key={dateValue}
-                  href={'/editions/' + dateValue}
-                  className="flex items-center justify-between gap-4 py-5 transition hover:text-blue-200"
-                >
-                  <span className="font-medium">{formatEditionDate(date)}</span>
-                  <span className="text-sm text-slate-500">View edition →</span>
-                </Link>
-              );
-            })}
-          </div>
+            return (
+              <section className="archive-year" key={year}>
+                <h2>{year}</h2>
+                {[...groupedByMonth.entries()].map(([month, monthDates]) => (
+                  <div className="archive-month" key={month}>
+                    <span className="archive-month-label">{month}</span>
+                    <div>
+                      {monthDates.map((date) => {
+                        const dateValue = date.toISOString().slice(0, 10);
+                        return (
+                          <Link
+                            href={'/editions/' + dateValue + '/'}
+                            key={dateValue}
+                            className="archive-date-link"
+                          >
+                            {formatEditionDate(date)}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </section>
+            );
+          })
         ) : (
-          <div className="mt-10 rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-8 text-sm leading-6 text-slate-400">
-            No editions have been published yet. The archive will appear here
-            after the first daily edition is released.
+          <div className="empty-edition">
+            <h2 className="editorial-serif">The archive starts here.</h2>
+            <p>
+              No editions have been published yet. Once the first edition is
+              released, it will appear here.
+            </p>
           </div>
         )}
-      </section>
-    </main>
+      </main>
+      <SiteFooter />
+    </>
   );
 }

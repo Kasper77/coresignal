@@ -24,7 +24,7 @@ From the repository root, with a PostgreSQL database that has been migrated:
 pnpm --filter @coresignal/web-static build
 ```
 
-The static files are written to `apps/web-static/out`.
+The static files are written to `apps/web-static/out`. The post-build smoke check verifies the homepage, archive, About page, RSS, robots and sitemap artifacts. In CI and production builds that require published content, it also verifies generated article/edition pages, their sitemap/feed entries and that the database connection string is absent from the static output.
 
 In CI, a single temporary published article and edition are inserted into the disposable PostgreSQL service after tests. This exercises the generated article and edition routes without adding sample content to any hosted database. A real deployment reads published content from Supabase and should set:
 

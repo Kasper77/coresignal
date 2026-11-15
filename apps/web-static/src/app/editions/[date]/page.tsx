@@ -1,5 +1,9 @@
-import EditionPage from '../../../../../web/src/app/editions/[date]/page';
+import EditionPage, {
+  generateMetadata,
+} from '../../../../../web/src/app/editions/[date]/page';
 import { getEditionDates } from '../../../../../web/src/lib/publication';
+
+export { generateMetadata };
 
 export const dynamicParams = false;
 

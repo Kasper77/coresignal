@@ -1,13 +1,9 @@
 import Link from 'next/link';
+import SiteFooter from '../components/site-footer';
+import SiteHeader from '../components/site-header';
 import { getLatestEdition } from '../lib/publication';
 
 export const dynamic = 'force-dynamic';
-
-const categories = [
-  'Distributed Systems',
-  'Cybersecurity',
-  'Software Architecture',
-];
 
 function formatEditionDate(date: Date): string {
   return new Intl.DateTimeFormat('en-IE', {
@@ -22,139 +18,162 @@ function formatCategory(category: string): string {
 
 export default async function HomePage() {
   const edition = await getLatestEdition();
+  const lead = edition?.articles[0];
+  const supportingArticles = edition?.articles.slice(1) ?? [];
+  const categories = [
+    ...new Set(
+      edition?.articles.map((article) => formatCategory(article.category)) ??
+        [],
+    ),
+  ];
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-6 py-8 md:px-10">
-      <header className="flex items-center justify-between border-b border-white/10 pb-6">
-        <Link href="/" className="text-xl font-semibold tracking-tight">
-          CoreSignal<span className="text-blue-300">.</span>
-        </Link>
-        <nav aria-label="Main navigation" className="flex items-center gap-6">
-          <span className="hidden text-xs uppercase tracking-[0.2em] text-slate-500 sm:inline">
-            Daily engineering brief
-          </span>
-          <Link
-            href="/archive"
-            className="text-sm text-slate-300 transition hover:text-white"
-          >
-            Archive
-          </Link>
-        </nav>
-      </header>
-
-      <section className="flex flex-col py-20 md:py-24">
-        <p className="mb-6 text-xs font-semibold uppercase tracking-[0.25em] text-blue-300">
-          Engineering signal. Zero noise.
-        </p>
-        <h1 className="max-w-4xl text-5xl font-semibold leading-[1.08] tracking-tight md:text-7xl">
-          The ideas that make
-          <br className="hidden md:block" /> better engineers.
-        </h1>
-        <p className="mt-8 max-w-2xl text-lg leading-8 text-slate-400">
-          A daily, carefully curated briefing on the engineering ideas worth
-          your attention. Less noise, more signal — built for people who build
-          and operate software.
-        </p>
-        <div className="mt-10 flex flex-wrap gap-3">
-          {categories.map((category) => (
-            <span
-              key={category}
-              className="rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-sm text-slate-300"
-            >
-              {category}
-            </span>
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="latest-edition" className="flex-1 pb-20">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-5">
+    <>
+      <SiteHeader current="latest" />
+      <main className="site-shell">
+        <section className="home-intro">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-300">
-              The daily signal
+            <p className="eyebrow">A daily journal for modern engineering</p>
+            <h1 className="home-title editorial-serif">
+              Engineering signal,
+              <br />
+              <em>without the noise.</em>
+            </h1>
+            <p className="home-deck">
+              A small, source-backed selection of ideas worth your attention.
+              For the people who design systems, solve hard problems and keep
+              software running.
             </p>
-            <h2
-              id="latest-edition"
-              className="mt-2 text-2xl font-semibold tracking-tight"
-            >
-              Latest edition
-            </h2>
           </div>
-          {edition ? (
-            <p className="text-sm text-slate-400">
-              {formatEditionDate(edition.editionDate)} ·{' '}
-              {edition.articles.length}{' '}
-              {edition.articles.length === 1 ? 'article' : 'articles'}
+          <aside className="home-manifesto">
+            <strong>Fewer stories. Better questions.</strong>
+            <p>
+              We look for technical depth, practical value and ideas that change
+              how engineers think — not another feed to keep up with.
             </p>
-          ) : null}
-        </div>
+          </aside>
+        </section>
 
-        {edition && edition.articles.length > 0 ? (
-          <div className="grid gap-4">
-            {edition.articles.map((article) => (
-              <article
-                key={article.id}
-                className="rounded-2xl border border-white/10 bg-white/[0.025] p-6 transition hover:border-white/20 hover:bg-white/[0.04] md:p-8"
-              >
-                <div className="mb-4 flex flex-wrap items-center gap-3 text-xs uppercase tracking-[0.15em] text-slate-500">
-                  <span className="text-blue-300">
-                    {formatCategory(article.category)}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{article.readingTimeMinutes} min read</span>
-                  <span aria-hidden="true">·</span>
-                  <span>#{article.position}</span>
-                </div>
-                <h3 className="text-2xl font-semibold leading-tight tracking-tight md:text-3xl">
-                  <Link
-                    href={'/articles/' + article.id}
-                    className="transition hover:text-blue-200"
-                  >
-                    {article.headline}
-                  </Link>
-                </h3>
-                <p className="mt-4 max-w-4xl text-base leading-7 text-slate-300">
-                  {article.bigIdea}
-                </p>
-                <p className="mt-3 max-w-4xl text-sm leading-6 text-slate-400">
-                  {article.whyItMatters}
-                </p>
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 text-sm">
-                  <span className="text-slate-500">
-                    Source: {article.originalSource.publisher}
-                  </span>
-                  <Link
-                    href={'/articles/' + article.id}
-                    className="font-medium text-blue-300 transition hover:text-blue-200"
-                  >
-                    Read article <span aria-hidden="true">→</span>
-                  </Link>
-                </div>
-              </article>
-            ))}
+        <section aria-labelledby="latest-edition" className="edition-section">
+          <div className="edition-heading">
+            <div>
+              <p className="eyebrow">The daily signal</p>
+              <h2 id="latest-edition">Latest edition</h2>
+            </div>
+            {edition ? (
+              <p className="edition-date">
+                {formatEditionDate(edition.editionDate)} ·{' '}
+                {edition.articles.length}{' '}
+                {edition.articles.length === 1 ? 'story' : 'stories'}
+              </p>
+            ) : null}
           </div>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-14 text-center">
-            <h3 className="text-lg font-medium">
-              The next edition is being prepared.
-            </h3>
-            <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-400">
-              CoreSignal publishes only articles that pass its editorial quality
-              checks. There is no filler when nothing is ready.
-            </p>
-          </div>
-        )}
-      </section>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 py-6 text-sm text-slate-500">
-        <span>
-          © {new Date().getFullYear()} CoreSignal. Independent engineering
-          curation.
-        </span>
-        <Link href="/archive" className="transition hover:text-slate-300">
-          Browse editions
-        </Link>
-      </footer>
-    </main>
+          {lead ? (
+            <>
+              <div className="edition-grid">
+                <article className="lead-story">
+                  <div className="story-meta">
+                    <span className="story-category">
+                      {formatCategory(lead.category)}
+                    </span>
+                    <span aria-hidden="true">/</span>
+                    <span>{lead.readingTimeMinutes} min read</span>
+                    <span aria-hidden="true">/</span>
+                    <span>Lead story</span>
+                  </div>
+                  <h3>
+                    <Link href={'/articles/' + lead.id + '/'}>
+                      {lead.headline}
+                    </Link>
+                  </h3>
+                  <p className="lead-story-summary">{lead.bigIdea}</p>
+                  <p className="lead-story-context">{lead.whyItMatters}</p>
+                  <div className="story-source-line">
+                    <span>Source: {lead.originalSource.publisher}</span>
+                    <Link
+                      href={'/articles/' + lead.id + '/'}
+                      className="editorial-link"
+                    >
+                      Read the story <span aria-hidden="true">→</span>
+                    </Link>
+                  </div>
+                </article>
+
+                <aside className="edition-index">
+                  <p className="eyebrow">Inside this edition</p>
+                  {supportingArticles.length > 0 ? (
+                    <ol className="edition-index-list">
+                      {supportingArticles.map((article, index) => (
+                        <li key={article.id}>
+                          <span className="index-number">
+                            0{index + 2} / {article.readingTimeMinutes} MIN
+                          </span>
+                          <Link
+                            href={'/articles/' + article.id + '/'}
+                            className="index-title"
+                          >
+                            {article.headline}
+                          </Link>
+                          <span className="index-category">
+                            {formatCategory(article.category)}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="page-deck">
+                      One strong idea is better than a longer edition padded
+                      with filler.
+                    </p>
+                  )}
+                </aside>
+              </div>
+
+              {categories.length > 0 ? (
+                <div
+                  className="topic-strip"
+                  aria-label="Topics in this edition"
+                >
+                  {categories.map((category) => (
+                    <span className="topic-chip" key={category}>
+                      {category}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <div className="empty-edition">
+              <h3>The next edition is being prepared.</h3>
+              <p>
+                CoreSignal publishes only articles that pass its editorial
+                quality checks. There is no filler when nothing is ready.
+              </p>
+            </div>
+          )}
+        </section>
+
+        <section className="about-grid" aria-label="About the publication">
+          <div className="about-copy">
+            <p className="eyebrow">A publication, not another feed</p>
+            <h2>Make room for the ideas that stay with you.</h2>
+            <p>
+              Every edition is intentionally small. We prioritise technical
+              substance, a clear explanation of why an idea matters, and
+              practical takeaways you can bring back to your team.
+            </p>
+            <Link href="/about/" className="editorial-link">
+              How we work <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+          <aside className="about-note">
+            <span className="eyebrow">Our principle</span>
+            <p>Selection is the product. Volume is not the goal.</p>
+          </aside>
+        </section>
+      </main>
+      <SiteFooter />
+    </>
   );
 }
