@@ -8,7 +8,7 @@ This directory defines the parameterised GCP foundation for CoreSignal. It manag
 - Cloud SQL is billable once enabled. Review the tier, region, disk growth, and backup configuration before applying.
 - The Temporal worker keeps one instance with CPU allocated while idle. That is required for continuous polling and incurs ongoing compute cost once deployed.
 - Terraform creates Secret Manager containers and IAM bindings, but not secret values or versions. Database/API credentials stay outside Terraform state.
-- Terraform creates the PostgreSQL database but not a password-bearing user. Create the restricted application user through a secured database session, then add its connection URI as a Secret Manager version.
+- Terraform creates the PostgreSQL database but not password-bearing users. Create separate application principals through a secured database session: a read-only user for the web service and a read/write user for the Temporal worker. Keep their credentials in distinct Secret Manager secrets.
 - Cloud SQL uses private IP. Both Cloud Run services use Direct VPC egress and a Cloud SQL socket mount.
 
 ## Remote state
@@ -50,13 +50,13 @@ The baseline plan enables required APIs and creates the network, Artifact Regist
 After the GCP foundation has been approved and applied:
 
 1. Set enable_database = true, review the Cloud SQL tier, disk, backups, and region in the plan, then apply.
-2. Create a dedicated least-privilege PostgreSQL application user in a secured database administration session.
-3. Build a DATABASE_URL using the Cloud SQL Unix socket path:
+2. Create two least-privilege PostgreSQL application users in a secured database administration session: a read-only principal for the web service and a read/write principal for the worker.
+3. Build a DATABASE_URL for each user using the Cloud SQL Unix socket path:
 
    postgresql://DB_USER:URL_ENCODED_PASSWORD@/DATABASE_NAME?host=/cloudsql/PROJECT_ID:REGION:INSTANCE_NAME
 
-4. Add the database URL, OpenAI key, and Temporal Cloud API key as new Secret Manager versions. Do this outside Terraform; never commit the values.
-5. Pin the secret version numbers in terraform.tfvars for repeatable Cloud Run revisions.
+4. Add the web URL to database-url-web and the worker URL to database-url-worker as Secret Manager versions. Add the OpenAI and Temporal Cloud keys to their own secrets. Do this outside Terraform; never commit the values.
+5. Pin all secret version numbers in terraform.tfvars for repeatable Cloud Run revisions.
 
 Before setting enable_cloud_run = true, publish both images to the Artifact Registry repository and set web_image, worker_image, temporal_address, and temporal_namespace. Use immutable image digests, not mutable tags. The referenced Secret Manager versions must already exist.
 
