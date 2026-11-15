@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  assertAiModelsPriced,
   createMeteredResponsesRequest,
   getAiUsageMonth,
   loadAiBudgetConfig,
@@ -53,6 +54,12 @@ describe('AI budget configuration', () => {
     ).toThrow(/no more than 35 EUR/);
   });
 
+  it('fails closed when an enabled model has no configured price', () => {
+    expect(() => assertAiModelsPriced(config(), ['test-model', 'unpriced-model'])).toThrow(
+      /No editorial API calls were made/,
+    );
+  });
+
   it('rejects invalid pricing and invalid time zones', () => {
     expect(() =>
       loadAiBudgetConfig({
@@ -75,8 +82,8 @@ describe('AI budget configuration', () => {
       getAiUsageMonth(new Date('2026-11-01T00:30:00.000Z'), 'Europe/Dublin'),
     ).toBe('2026-11');
     expect(
-      getAiUsageMonth(new Date('2026-10-31T23:30:00.000Z'), 'Europe/Dublin'),
-    ).toBe('2026-11');
+      getAiUsageMonth(new Date('2026-03-31T23:30:00.000Z'), 'Europe/Dublin'),
+    ).toBe('2026-04');
   });
 });
 
