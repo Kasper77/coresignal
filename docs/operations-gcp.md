@@ -29,11 +29,14 @@ Terraform defaults enable_database and enable_cloud_run to false. The deployment
 
 - Cloud SQL uses private IP, automated backups, and point-in-time recovery. Review database tier, disk growth, backup retention, and regional pricing before provisioning.
 - The worker uses one minimum instance by default and has CPU allocated while idle. It is intentionally not configured to scale to zero.
+- The worker runs Google's Managed Service for Prometheus sidecar (1 vCPU / 256 MiB) alongside the 1 vCPU / 1 GiB worker container. This raises the configured worker instance allocation to 2 vCPU / 1.25 GiB; include that additional always-on capacity in the approved budget.
 - The web service can scale to zero and is public only when the web_public flag is true.
 - Keep database and API credentials in Secret Manager. Terraform creates secret containers and IAM bindings but never stores secret values or database passwords in state.
 - Keep Terraform state in a restricted, versioned GCS bucket.
 - Configure GCP budget alerts before provisioning billable services. Budget alerts notify; they do not cap spend.
+- Enable the Cloud Monitoring API and grant the worker service account roles/monitoring.metricWriter. Terraform adds both and runs the official Cloud Run Managed Prometheus sidecar to scrape port 8080 at /metrics every 30 seconds.
+- Set alert_notification_emails and alert_owner before enabling Cloud Run; verify the email channels after Terraform creates them.
 
 ## Operational checks still required
 
-The initial Terraform layer does not yet create dashboards, SLOs, alert policies, log-based metrics, or deployment automation. Those must be added before production traffic. Verify Cloud Run revision health, worker readiness, Temporal workflow history, PostgreSQL backups, restore procedures, and the daily publication result.
+Terraform creates the worker reliability dashboard and readiness, missing-telemetry, and repeated-Activity-failure alert policies when Cloud Run is enabled. The configured email notification channels must be verified, and live metric ingestion and alert delivery must be tested before production traffic. SLOs, log-based metrics, and deployment automation remain separate work. Verify Cloud Run revision and collector health, the worker reliability dashboard, live Managed Prometheus samples, notification delivery, Temporal workflow history, PostgreSQL backups, restore procedures, and the daily publication result.

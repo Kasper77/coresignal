@@ -21,3 +21,8 @@ database_disk_size_gb = 20
 # Temporal Cloud settings are required when enable_cloud_run = true.
 # temporal_address   = "your-namespace.tmprl.cloud:7233"
 # temporal_namespace = "your-namespace.your-account"
+
+# Required before setting enable_cloud_run = true. Cloud Monitoring sends a
+# verification email when the channels are first created.
+# alert_owner               = "coresignal-oncall"
+# alert_notification_emails = ["your-oncall-address@example.com"]

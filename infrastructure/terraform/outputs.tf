@@ -34,3 +34,24 @@ output "worker_service_account" {
   description = "Service account used by the Temporal worker."
   value       = google_service_account.worker.email
 }
+
+
+output "worker_monitoring_dashboard_name" {
+  description = "Cloud Monitoring dashboard for the Temporal worker. Null until Cloud Run is enabled."
+  value       = try(google_monitoring_dashboard.worker[0].name, null)
+}
+
+output "worker_not_ready_alert_policy_name" {
+  description = "Alert policy resource name for sustained worker un-readiness."
+  value       = try(google_monitoring_alert_policy.worker_not_ready[0].name, null)
+}
+
+output "worker_metrics_missing_alert_policy_name" {
+  description = "Alert policy resource name for missing worker telemetry."
+  value       = try(google_monitoring_alert_policy.worker_metrics_missing[0].name, null)
+}
+
+output "worker_activity_failures_alert_policy_name" {
+  description = "Alert policy resource name for repeated Activity failures."
+  value       = try(google_monitoring_alert_policy.worker_activity_failures[0].name, null)
+}

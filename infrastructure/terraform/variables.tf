@@ -80,9 +80,10 @@ variable "enable_cloud_run" {
       var.worker_image != null &&
       try(trimspace(var.worker_image) != "", false) &&
       length(trimspace(var.temporal_address)) > 0 &&
-      length(trimspace(var.temporal_namespace)) > 0
+      length(trimspace(var.temporal_namespace)) > 0 &&
+      length(var.alert_notification_emails) > 0
     )
-    error_message = "enable_cloud_run requires enable_database=true, non-empty web_image and worker_image references, temporal_address, and temporal_namespace."
+    error_message = "enable_cloud_run requires enable_database=true, non-empty image references and Temporal settings, plus at least one alert_notification_emails recipient."
   }
 }
 variable "web_image" {
@@ -184,4 +185,30 @@ variable "temporal_api_key_secret_version" {
   description = "Pinned Secret Manager version for TEMPORAL_API_KEY. Create the version outside Terraform."
   type        = string
   default     = "1"
+}
+
+
+variable "alert_owner" {
+  description = "Stable on-call owner label attached to CoreSignal worker alert policies."
+  type        = string
+  default     = "coresignal-oncall"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9_-]{1,62}$", var.alert_owner))
+    error_message = "alert_owner must be a lowercase label value containing letters, digits, underscores, or hyphens."
+  }
+}
+
+variable "alert_notification_emails" {
+  description = "Email notification recipients for production worker alerts. Each channel must be verified in Cloud Monitoring after creation."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition = alltrue([
+      for address in var.alert_notification_emails :
+      can(regex("^[^@ ]+@[^@ ]+\\.[^@ ]+$", address))
+    ])
+    error_message = "Each alert_notification_emails entry must be a valid email address."
+  }
 }
