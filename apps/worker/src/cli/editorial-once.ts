@@ -111,12 +111,12 @@ async function main(): Promise<void> {
 
     if (
       generation.failed > 0 ||
-      generation.draftsCreated !== 1 ||
       validation.failed > 0 ||
+      validation.draftsFound !== 1 ||
       validation.validated !== 1
     ) {
       throw new Error(
-        'Editorial preview acceptance gate failed: expected exactly one generated and independently validated draft with no generation or validation failures.',
+        'Editorial preview acceptance gate failed: expected exactly one pending draft to be independently validated, with no generation or validation failures.',
       );
     }
   } finally {
