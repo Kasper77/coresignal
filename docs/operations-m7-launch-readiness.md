@@ -4,6 +4,21 @@
 
 This runbook describes the owner-operated steps after the M7 code is reviewed and merged. It does not mean the product is deployed.
 
+### Verified environment state — 15 November 2026
+
+This snapshot supersedes older setup-status statements in the historical procedure below:
+
+<!-- prettier-ignore -->
+- PRs #17, #23, #24, #25, #26, #29, #43 and #44 are merged into `main`. PR #44 is merge commit `9f95d68cc0b4d3f99f5264a9cf4df0956fa5a70b`; its CI passed all jobs.
+- Supabase Free project `coresignal` exists in France. The six Drizzle migrations were applied successfully. Seven approved feeds are registered; 74 article records have been ingested and ranked.
+- One Netflix TimeSeries article has a saved draft that passed independent validation. The read-only Markdown export workflow completed successfully after PR #44 fixed its artifact path. The exported artifact was downloaded and reviewed.
+- Cloudflare Pages project `coresignal` exists, but it has not received a deployment. No custom domain is attached.
+- The owner previously confirmed the required repository secrets and variables for the validation setup. This runbook does not independently verify secret values, provider account billing controls, current model prices or spend limits.
+- `CORESIGNAL_M7_ENABLED=false` and `CORESIGNAL_M7_STATIC_DEPLOY_ENABLED=false` remain the required safe settings. No scheduled daily pipeline, public publication or deployment is authorised by this status update.
+- M6 GCP/Temporal infrastructure remains deferred and must not be provisioned under the current €50/month ceiling.
+
+The remaining launch gates include a reviewed real-content static build, an explicitly approved first publication/deployment, visual and accessibility review against deployed output, backup encryption and a successful restore test, rollback verification, cost/account-control verification, and operational failure-path evidence. The procedural sections below are a checklist: skip setup actions already completed, and do not interpret them as approval to incur usage or deploy.
+
 At the time this runbook was written:
 
 - PR #17 (AI usage ledger), PR #23 (AI settlement serialisation) and PR #24 (daily workflow) are merged into `main`.
