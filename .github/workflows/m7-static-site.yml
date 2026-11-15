@@ -4,6 +4,7 @@ on:
   workflow_run:
     workflows:
       - CoreSignal M7 — Daily publication
+      - CoreSignal M7 — First publication (validated drafts only)
     types:
       - completed
     branches:
@@ -52,8 +53,8 @@ jobs:
         run: |
           set -euo pipefail
           jobs="$(gh api "repos/${REPOSITORY}/actions/runs/${RUN_ID}/jobs?per_page=100")"
-          if ! jq -e '[.jobs[] | select(.name == "Run daily CoreSignal pipeline" and .conclusion == "success")] | length == 1' <<< "$jobs" >/dev/null; then
-            echo "::error::The upstream daily publication job did not complete successfully; refusing to build or deploy."
+          if ! jq -e '[.jobs[] | select((.name == "Run daily CoreSignal pipeline" or .name == "Publish validated first edition") and .conclusion == "success")] | length == 1' <<< "$jobs" >/dev/null; then
+            echo "::error::The upstream publication job did not complete successfully; refusing to build or deploy."
             exit 1
           fi
       - name: Check out repository
