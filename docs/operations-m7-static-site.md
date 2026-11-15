@@ -11,7 +11,7 @@ The build:
 - Generates `apps/web-static/out` and uploads it as a short-lived GitHub Actions artifact.
 - Requires an absolute public URL when a production deployment is enabled.
 
-The deployment job is disabled by default. A successful build does not automatically deploy until the repository variable `CORESIGNAL_M7_STATIC_DEPLOY_ENABLED` is set to the literal string `true`, or a manual workflow dispatch explicitly sets `deploy=true`.
+The deployment job is disabled by default. Deployment-write permission is scoped to that job only, and production Pages deploys are serialised so two releases cannot deploy concurrently. A successful build does not automatically deploy until the repository variable `CORESIGNAL_M7_STATIC_DEPLOY_ENABLED` is set to the literal string `true`, or a manual workflow dispatch explicitly sets `deploy=true`.
 
 ## Required GitHub configuration
 
