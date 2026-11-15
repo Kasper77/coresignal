@@ -35,16 +35,9 @@ curl --fail http://localhost:8080/metrics
 
 `/healthz` is process liveness. `/readyz` becomes healthy only after PostgreSQL and Temporal are connected and the worker starts polling. `/metrics` exposes process-local instrumentation.
 
-## Deployment and monitoring boundary
-
-Terraform now defines the Cloud Run Prometheus sidecar, Cloud Monitoring dashboard, alert policies, and optional email notification channels. CI validates application code and Terraform configuration, but it does not apply infrastructure or prove that live samples are visible. Do not treat M6.5 as operationally complete until the deployed project's dashboard shows live readiness and Activity series and alert delivery has been tested. Do not make the worker publicly accessible just to scrape metrics.
-
-Distributed traces are not emitted yet. Add trace propagation across Temporal Workflow and Activity boundaries as a separate slice, with an explicit collector/exporter and verified destination.
-
-
 ## Production collection in Cloud Monitoring
 
-The Temporal worker Cloud Run service runs Google's Managed Service for Prometheus sidecar alongside the worker container. The sidecar depends on the worker container for startup and shutdown ordering and scrapes localhost:8080/metrics every 30 seconds. The worker service remains internal-ingress only; the metrics endpoint is reachable only within the instance. The sidecar writes to Managed Service for Prometheus in the same GCP project using the worker service account, which receives only the roles/monitoring.metricWriter grant for telemetry export.
+The Temporal worker Cloud Run service runs Google's Managed Service for Prometheus sidecar alongside the worker container. The sidecar starts after the worker and shuts down before it, using Cloud Run's container-dependency annotation. It scrapes localhost:8080/metrics every 30 seconds. The worker service remains internal-ingress only; the metrics endpoint is reachable only within the instance. The sidecar writes to Managed Service for Prometheus in the same GCP project using the worker service account, which receives roles/monitoring.metricWriter for telemetry export and roles/logging.logWriter for sidecar logs.
 
 The Terraform configuration creates:
 
@@ -68,6 +61,18 @@ For repeated Activity failures, inspect the failed Activity and its Temporal ret
 
 After mitigation, verify that readiness returns to 1, new Activity samples arrive, the alert incident closes, and the next scheduled edition completes and is publicly readable. Record the cause, customer/product impact, mitigation, and follow-up action in the incident review.
 
+## Alert response and ownership
+
+**Service owner:** the CoreSignal service owner is accountable for the worker, daily edition outcome, dashboard hygiene, and ensuring that the named on-call recipients remain valid. The configured alert_owner value should name the operational team, not an individual who may rotate out.
+
+**First responder:** the configured on-call recipient acknowledges the incident and checks the worker reliability dashboard. Start with the alert condition and affected Activity label, then inspect Cloud Run revision logs and Temporal Workflow/Activity history for the same time window.
+
+For a readiness or missing-telemetry alert, verify the Cloud Run revision is healthy, the worker has connected to PostgreSQL and Temporal, and the collector sidecar is running. Check the worker startup/fatal logs and the sidecar logs before changing service configuration.
+
+For repeated Activity failures, inspect the failed Activity and its Temporal retry history. Check the corresponding dependency (PostgreSQL, Temporal, OpenAI API, or approved RSS sources), credentials/secret versions, connectivity, and provider quota/rate limits. Fix the dependency or code path first; do not increase retry limits or replay a workflow blindly. Existing ingestion, editorial, and publication operations are designed to be idempotent, but confirm the relevant workflow state before a manual retry.
+
+After mitigation, verify that readiness returns to 1, new Activity samples arrive, the alert incident closes, and the next scheduled edition completes and is publicly readable. Record the cause, customer/product impact, mitigation, and follow-up action in the incident review.
+
 ## Production acceptance check
 
 The Terraform resources and sidecar wiring are configuration, not proof of live telemetry. After an approved Terraform apply and Cloud Run deployment:
@@ -78,3 +83,9 @@ The Terraform resources and sidecar wiring are configuration, not proof of live 
 4. Confirm that the sidecar's scrape/export logs contain no errors and that the worker's /metrics endpoint remains inaccessible from outside the internal service boundary.
 
 Do not mark M6.5 complete until these checks pass against the deployed GCP project. CI and Terraform validation cannot prove that Cloud Monitoring has received live samples.
+
+## Deployment boundary
+
+Terraform defines the Cloud Run Prometheus sidecar, Cloud Monitoring dashboard, alert policies, and email notification channels. CI validates application code and Terraform configuration, but it does not apply infrastructure or prove that live samples are visible. Do not treat M6.5 as operationally complete until the deployed project's dashboard shows live readiness and Activity series and alert delivery has been tested. Do not make the worker publicly accessible just to scrape metrics.
+
+Distributed traces are not emitted yet. Add trace propagation across Temporal Workflow and Activity boundaries as a separate slice, with an explicit collector/exporter and verified destination.
