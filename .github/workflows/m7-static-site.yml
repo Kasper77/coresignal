@@ -3,7 +3,7 @@ name: CoreSignal M7 — Static website
 on:
   workflow_run:
     workflows:
-      - CoreSignal M7 — Daily publication
+      - CoreSignal M7 — Daily editorial pipeline
       - CoreSignal M7 — First publication (validated drafts only)
     types:
       - completed
@@ -43,7 +43,7 @@ jobs:
           if [[ "$CORESIGNAL_REQUIRE_SITE_URL" == "true" ]]; then
             test -n "$NEXT_PUBLIC_SITE_URL" || { echo "::error::Missing NEXT_PUBLIC_SITE_URL repository variable."; exit 1; }
           fi
-      - name: Verify the daily publication job actually succeeded
+      - name: Verify the upstream publication job actually succeeded
         if: ${{ github.event_name == 'workflow_run' }}
         env:
           GH_TOKEN: ${{ github.token }}
