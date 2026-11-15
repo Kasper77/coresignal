@@ -35,7 +35,7 @@ resource "google_compute_subnetwork" "cloud_run" {
   name                     = "${local.resource_prefix}-cloud-run"
   region                   = var.region
   network                  = google_compute_network.core.id
-  ip_cidr_range             = var.cloud_run_subnet_cidr
+  ip_cidr_range            = var.cloud_run_subnet_cidr
   private_ip_google_access = true
 }
 resource "google_compute_global_address" "private_services" {
@@ -111,7 +111,7 @@ resource "google_secret_manager_secret_iam_member" "worker_temporal_api_key" {
   member    = "serviceAccount:${google_service_account.worker.email}"
 }
 resource "google_sql_database_instance" "core" {
-  count = var.enable_database ? 1 : 0
+  count               = var.enable_database ? 1 : 0
   name                = "${local.resource_prefix}-postgres"
   region              = var.region
   database_version    = "POSTGRES_16"
@@ -151,7 +151,7 @@ resource "google_sql_database" "core" {
   instance = google_sql_database_instance.core[0].name
 }
 resource "google_cloud_run_v2_service" "web" {
-  count = var.enable_cloud_run ? 1 : 0
+  count               = var.enable_cloud_run ? 1 : 0
   name                = "${local.resource_prefix}-web"
   location            = var.region
   ingress             = "INGRESS_TRAFFIC_ALL"
@@ -392,7 +392,7 @@ resource "google_cloud_run_v2_service" "worker" {
   ]
 }
 resource "google_cloud_run_v2_service_iam_member" "web_public" {
-  count = var.enable_cloud_run && var.web_public ? 1 : 0
+  count    = var.enable_cloud_run && var.web_public ? 1 : 0
   project  = var.project_id
   location = var.region
   name     = google_cloud_run_v2_service.web[0].name
