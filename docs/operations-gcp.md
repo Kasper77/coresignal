@@ -34,6 +34,12 @@ Terraform defaults enable_database and enable_cloud_run to false. The deployment
 - Keep Terraform state in a restricted, versioned GCS bucket.
 - Configure GCP budget alerts before provisioning billable services. Budget alerts notify; they do not cap spend.
 
-## Operational checks still required
+## Monitoring and operational checks
 
-The initial Terraform layer does not yet create dashboards, SLOs, alert policies, log-based metrics, or deployment automation. Those must be added before production traffic. Verify Cloud Run revision health, worker readiness, Temporal workflow history, PostgreSQL backups, restore procedures, and the daily publication result.
+When `enable_cloud_run = true`, Terraform adds the Managed Service for Prometheus sidecar to the worker, grants the worker service account metric/log writing roles, and creates a Cloud Monitoring dashboard plus readiness and Activity-failure alert policies. The alert policies are visible in Cloud Monitoring, but notifications are not routed until existing channel resource names are supplied through `monitoring_notification_channels` and an operational owner is assigned.
+
+The sidecar scrapes the worker's internal `/metrics` endpoint. Do not make the worker public to facilitate collection. Review the additional sidecar CPU/memory allocation and Managed Prometheus sample-ingestion costs before applying.
+
+After provisioning, verify that the Prometheus target is healthy and that the three CoreSignal metric families appear in Metrics Explorer. Confirm dashboard data, trigger-test alert policies in a non-production window, and configure notification channels and ownership. Also verify Cloud Run revision health, Temporal workflow history, PostgreSQL backups, restore procedures, and the daily publication result.
+
+Distributed tracing, SLO-based alerting, deployment automation, rollback procedures, and budget alerts remain separate work.

@@ -1,6 +1,6 @@
 # GCP infrastructure (Terraform)
 
-This directory defines the parameterised GCP foundation for CoreSignal. It manages required APIs, private networking, Artifact Registry, Secret Manager secret containers, separate runtime service accounts, and optional Cloud SQL and Cloud Run services.
+This directory defines the parameterised GCP foundation for CoreSignal. It manages required APIs, private networking, Artifact Registry, Secret Manager secret containers, separate runtime service accounts, optional Cloud SQL and Cloud Run services, and the worker's Managed Service for Prometheus sidecar, dashboard, and alert policies.
 
 ## Safety defaults
 
@@ -64,6 +64,6 @@ The worker defaults to one minimum and one maximum instance with CPU always allo
 
 ## Deployment boundary
 
-This Terraform module describes the resources; it does not run terraform apply, push container images, create a Temporal Cloud namespace, run database migrations, or deploy anything by itself. CI validates Terraform syntax only and uses no GCP credentials. Image publishing, migration execution, controlled service rollout, rollback, dashboards, alerts, and budget alerts remain separate deployment/operations work.
+This Terraform module describes the resources; it does not run terraform apply, push container images, create a Temporal Cloud namespace, run database migrations, or deploy anything by itself. CI validates Terraform syntax only and uses no GCP credentials. Image publishing, migration execution, controlled service rollout, rollback, notification routing, alert ownership, live threshold tuning, and budget alerts remain separate deployment/operations work. The Managed Service for Prometheus sidecar, worker dashboard, and initial readiness/Activity-failure alert policies are defined in Terraform and are created with the Cloud Run service.
 
 Do not provision production infrastructure until the GCP project, region, budget, and operational ownership are agreed. See [GCP deployment and operations](../../docs/operations-gcp.md).

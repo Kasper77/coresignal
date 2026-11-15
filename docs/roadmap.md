@@ -14,7 +14,7 @@ This document is the source of truth for CoreSignal's delivery milestones, curre
 | M5 — Daily editions and public reading experience | Edition selection, publication, public article pages                              | Complete    | [PR #8](https://github.com/Kasper77/coresignal/pull/8)                                                                                                                                                                                 |
 | M6 — Production readiness                         | Durable workflows, GCP deployment, observability and operations                   | In progress | [PR #10](https://github.com/Kasper77/coresignal/pull/10), [PR #11](https://github.com/Kasper77/coresignal/pull/11), [PR #12](https://github.com/Kasper77/coresignal/pull/12), [PR #13](https://github.com/Kasper77/coresignal/pull/13) |
 
-**Current position:** M0–M5 are complete and merged into `main`. M6 now includes durable daily orchestration, production container packaging, a validated, cost-gated GCP Terraform foundation, and worker Activity metrics. Infrastructure remains unprovisioned; metrics are exposed locally but not yet scraped or alerted on.
+**Current position:** M0–M5 are complete and merged into `main`. M6 now includes durable daily orchestration, production container packaging, a validated, cost-gated GCP Terraform foundation, worker Activity metrics, and Terraform-defined Cloud Run Managed Prometheus collection, a Cloud Monitoring dashboard, and readiness/failure alert policies. Infrastructure remains unprovisioned, so the sidecar, dashboard, alerts, and metric ingestion are not live.
 
 ## Milestone details
 
@@ -173,8 +173,8 @@ Remaining M6 scope:
 - Deploy the web and Temporal worker to Cloud Run and PostgreSQL to Cloud SQL.
 - Configure service identities, secrets, networking, backups, and environment separation.
 - Ensure worker capacity and billing settings support the chosen workflow execution model.
-- Configure authenticated metrics scraping or an OpenTelemetry Collector; add distributed trace propagation across Temporal Workflow/Activity boundaries.
-- Add Cloud Monitoring dashboards, SLO-based alert policies, structured log queries, and alert ownership.
+- Add distributed trace propagation across Temporal Workflow/Activity boundaries and decide whether trace export is needed for the initial production workload.
+- Configure notification channels and alert ownership; tune thresholds against live worker behaviour, then add SLO-based alerting and any required structured log queries.
 - Add deployment automation, rollback procedures, and cost controls.
 
 Production infrastructure should be provisioned only after the GCP project, region, and budget are agreed.
