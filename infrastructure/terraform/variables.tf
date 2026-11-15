@@ -76,9 +76,9 @@ variable "enable_cloud_run" {
     condition = !var.enable_cloud_run || (
       var.enable_database &&
       var.web_image != null &&
-      trimspace(coalesce(var.web_image, "")) != "" &&
+      try(trimspace(var.web_image) != "", false) &&
       var.worker_image != null &&
-      trimspace(coalesce(var.worker_image, "")) != "" &&
+      try(trimspace(var.worker_image) != "", false) &&
       length(trimspace(var.temporal_address)) > 0 &&
       length(trimspace(var.temporal_namespace)) > 0
     )
