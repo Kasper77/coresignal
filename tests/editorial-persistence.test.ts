@@ -120,6 +120,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL editorial persistence', () => {
         title: 'Measuring replication lag and recovery in distributed systems',
         summary,
         canonicalUrl: articleUrl,
+        publishedAt: new Date(),
         contentFingerprint: testId,
       },
     ]);
