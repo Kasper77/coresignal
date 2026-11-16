@@ -12,12 +12,32 @@ import * as schema from '../../../../packages/database/src/schema';
 const { editorialArticles, publications, rawArticles, sources } = schema;
 
 function createWebDatabase(connectionString: string) {
-  const client = postgres(connectionString, { prepare: false });
+  // Reuse one bounded pool per process. Static generation can request many
+  // pages concurrently; creating a client for every read exhausts Supabase's
+  // session-mode connection limit.
+  const client = postgres(connectionString, {
+    prepare: false,
+    max: 1,
+    idle_timeout: 5,
+    connect_timeout: 10,
+  });
   const db = drizzle(client, { schema });
   return { client, db };
 }
 
-type Database = ReturnType<typeof createWebDatabase>['db'];
+type WebDatabase = ReturnType<typeof createWebDatabase>;
+type Database = WebDatabase['db'];
+
+const databases = new Map<string, WebDatabase>();
+
+function getWebDatabase(connectionString: string): WebDatabase {
+  let database = databases.get(connectionString);
+  if (!database) {
+    database = createWebDatabase(connectionString);
+    databases.set(connectionString, database);
+  }
+  return database;
+}
 
 export interface PublishedArticle {
   id: string;
@@ -57,12 +77,8 @@ async function withDatabase<T>(
 ): Promise<T | null> {
   if (!databaseUrl) return null;
 
-  const { client, db } = createWebDatabase(databaseUrl);
-  try {
-    return await action(db);
-  } finally {
-    await client.end({ timeout: 5 });
-  }
+  const { db } = getWebDatabase(databaseUrl);
+  return action(db);
 }
 
 export async function isDatabaseReady(
