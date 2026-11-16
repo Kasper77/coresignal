@@ -129,6 +129,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL daily publication', () => {
         title: 'Measuring replication lag and recovery in distributed systems',
         summary,
         canonicalUrl: articleUrl,
+        publishedAt: new Date(),
         contentFingerprint: testId,
       },
     ]);
