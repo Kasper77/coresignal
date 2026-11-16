@@ -1,4 +1,15 @@
-import { and, asc, desc, eq, gte, isNotNull, lte, max, notInArray, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  lte,
+  max,
+  notInArray,
+  sql,
+} from 'drizzle-orm';
 import type {
   Category,
   EditorialKeyInsight,
