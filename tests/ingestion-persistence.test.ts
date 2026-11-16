@@ -106,6 +106,7 @@ describe.skipIf(!databaseUrl)(
           'Learn how to design service boundaries, refactor a monolith, and improve production reliability.',
         canonicalUrl: `https://coresignal.integration.test/ranked/${databaseInstanceId}`,
         contentFingerprint: 'c'.repeat(64),
+        publishedAt: new Date(),
       };
       await ingestionRepository.saveArticles(sourceId, [article]);
 

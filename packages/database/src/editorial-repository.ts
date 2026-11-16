@@ -1,4 +1,13 @@
-import { and, asc, desc, eq, gte, notInArray } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  lte,
+  notInArray,
+} from 'drizzle-orm';
 import type { GeneratedEditorialContent } from '@coresignal/domain';
 import { SCORING_VERSION } from '@coresignal/ranking';
 import type { createDatabase } from './client.js';
@@ -6,6 +15,7 @@ import {
   articleScores,
   editorialArticles,
   editorialEvaluations,
+  publications,
   rawArticles,
   sources,
 } from './schema.js';
@@ -17,6 +27,21 @@ export interface SaveEditorialDraftInput extends GeneratedEditorialContent {
 }
 
 export function createEditorialRepository(db: Database) {
+  const publishedRawArticleIds = db
+    .select({ rawArticleId: editorialArticles.rawArticleId })
+    .from(publications)
+    .innerJoin(
+      editorialArticles,
+      eq(publications.editorialArticleId, editorialArticles.id),
+    );
+
+  function freshnessBounds() {
+    const now = new Date();
+    return {
+      now,
+      cutoff: new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000),
+    };
+  }
   return {
     async listCandidatesWithoutDraft(
       promptVersion: string,
@@ -25,6 +50,7 @@ export function createEditorialRepository(db: Database) {
       limit = 5,
       canonicalUrl?: string,
     ) {
+      const { now, cutoff } = freshnessBounds();
       const existingDrafts = db
         .select({ rawArticleId: editorialArticles.rawArticleId })
         .from(editorialArticles)
@@ -49,7 +75,11 @@ export function createEditorialRepository(db: Database) {
             eq(sources.enabled, true),
             eq(articleScores.scoringVersion, scoringVersion),
             gte(articleScores.total, minimumScore),
+            isNotNull(rawArticles.publishedAt),
+            gte(rawArticles.publishedAt, cutoff),
+            lte(rawArticles.publishedAt, now),
             notInArray(rawArticles.id, existingDrafts),
+            notInArray(rawArticles.id, publishedRawArticleIds),
             canonicalUrl
               ? eq(rawArticles.canonicalUrl, canonicalUrl)
               : undefined,
@@ -128,6 +158,7 @@ export function createEditorialRepository(db: Database) {
     },
 
     async listDraftsPendingValidation(limit = 5, canonicalUrl?: string) {
+      const { now, cutoff } = freshnessBounds();
       return db
         .select({
           editorialArticleId: editorialArticles.id,
@@ -165,6 +196,10 @@ export function createEditorialRepository(db: Database) {
           and(
             eq(editorialArticles.status, 'draft'),
             eq(articleScores.scoringVersion, SCORING_VERSION),
+            isNotNull(rawArticles.publishedAt),
+            gte(rawArticles.publishedAt, cutoff),
+            lte(rawArticles.publishedAt, now),
+            notInArray(rawArticles.id, publishedRawArticleIds),
             canonicalUrl
               ? eq(rawArticles.canonicalUrl, canonicalUrl)
               : undefined,

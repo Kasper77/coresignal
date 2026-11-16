@@ -41,6 +41,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL article ranking persistence', () => {
         summary:
           'A practical security postmortem covering authentication, encryption, vulnerability mitigation, and incident response.',
         canonicalUrl: articleUrl,
+        publishedAt: new Date(),
         contentFingerprint: testId,
       },
     ]);

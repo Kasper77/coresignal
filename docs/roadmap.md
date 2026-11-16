@@ -509,7 +509,7 @@ The goal is to make the daily pipeline process only recent, unpublished material
 ### Agreed six-stage flow
 
 1. **Register and ingest approved feeds.** Continue using the approved source registry and the existing idempotent RSS/Atom ingestion path.
-2. **Apply a seven-day freshness window.** Only consider articles published within the preceding seven days for editorial processing.
+2. **Apply a fourteen-day freshness window.** Only consider articles published within the preceding fourteen days for editorial processing.
 3. **Exclude already-published articles.** Compare canonical article URLs against existing publications and remove previously published items before ranking and generation.
 4. **Rank the remaining articles.** Apply the existing relevance scoring, ranking threshold, diversity constraints and candidate selection rules.
 5. **Generate and independently validate drafts.** Generate only for selected candidates, retain the existing evidence requirements and independent quality gate, and never promote pending or rejected drafts.
@@ -518,7 +518,7 @@ The goal is to make the daily pipeline process only recent, unpublished material
 ### Implementation requirements
 
 - Apply freshness and already-published filtering in the database-backed candidate-selection path so stale or previously published records do not consume ranking, generation or validation capacity.
-- Use the article's publisher-provided publication timestamp for the seven-day window; do not substitute ingestion/discovery time for publication time.
+- Use the article's publisher-provided publication timestamp for the fourteen-day window; do not substitute ingestion/discovery time for publication time.
 - Use canonical URLs consistently for duplicate-publication exclusion.
 - Preserve the current approved-source allowlist, ranking policy, editorial evidence requirements, independent validation, retry limits, AI metering and €35/month AI allocation.
 - Keep ingestion idempotent and retain feed records; the freshness filter governs editorial eligibility, not whether historical feed metadata is stored.
@@ -528,7 +528,7 @@ The goal is to make the daily pipeline process only recent, unpublished material
 
 ### Acceptance criteria
 
-- Only articles published in the rolling seven-day window are eligible for editorial processing.
+- Only articles published in the rolling fourteen-day window are eligible for editorial processing.
 - Previously published canonical URLs are excluded before ranking and generation.
 - A rerun does not create duplicate drafts or publications.
 - Only independently validated articles can be published.

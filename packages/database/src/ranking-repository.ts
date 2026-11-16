@@ -1,13 +1,44 @@
-import { and, asc, desc, eq, gte, notInArray } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  lte,
+  notInArray,
+} from 'drizzle-orm';
 import type { ArticleScore } from '@coresignal/ranking';
 import type { createDatabase } from './client.js';
-import { articleScores, rawArticles, sources } from './schema.js';
+import {
+  articleScores,
+  editorialArticles,
+  publications,
+  rawArticles,
+  sources,
+} from './schema.js';
 
 type Database = ReturnType<typeof createDatabase>['db'];
 
 export function createRankingRepository(db: Database) {
+  const publishedRawArticleIds = db
+    .select({ rawArticleId: editorialArticles.rawArticleId })
+    .from(publications)
+    .innerJoin(
+      editorialArticles,
+      eq(publications.editorialArticleId, editorialArticles.id),
+    );
+
+  function freshnessBounds() {
+    const now = new Date();
+    return {
+      now,
+      cutoff: new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000),
+    };
+  }
   return {
     async listUnscoredArticles(scoringVersion: string, limit = 100) {
+      const { now, cutoff } = freshnessBounds();
       const scoredIds = db
         .select({ rawArticleId: articleScores.rawArticleId })
         .from(articleScores)
@@ -30,7 +61,14 @@ export function createRankingRepository(db: Database) {
         .from(rawArticles)
         .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
         .where(
-          and(eq(sources.enabled, true), notInArray(rawArticles.id, scoredIds)),
+          and(
+            eq(sources.enabled, true),
+            isNotNull(rawArticles.publishedAt),
+            gte(rawArticles.publishedAt, cutoff),
+            lte(rawArticles.publishedAt, now),
+            notInArray(rawArticles.id, scoredIds),
+            notInArray(rawArticles.id, publishedRawArticleIds),
+          ),
         )
         .orderBy(asc(rawArticles.discoveredAt))
         .limit(limit);
@@ -72,6 +110,7 @@ export function createRankingRepository(db: Database) {
       minimumScore: number,
       limit = 100,
     ) {
+      const { now, cutoff } = freshnessBounds();
       return db
         .select({
           id: rawArticles.id,
@@ -104,6 +143,10 @@ export function createRankingRepository(db: Database) {
             eq(sources.enabled, true),
             eq(articleScores.scoringVersion, scoringVersion),
             gte(articleScores.total, minimumScore),
+            isNotNull(rawArticles.publishedAt),
+            gte(rawArticles.publishedAt, cutoff),
+            lte(rawArticles.publishedAt, now),
+            notInArray(rawArticles.id, publishedRawArticleIds),
           ),
         )
         .orderBy(desc(articleScores.total), desc(articleScores.evaluatedAt))
