@@ -1,7 +1,22 @@
-import { and, asc, desc, eq, gte, isNotNull, lte, notInArray } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  lte,
+  notInArray,
+} from 'drizzle-orm';
 import type { ArticleScore } from '@coresignal/ranking';
 import type { createDatabase } from './client.js';
-import { articleScores, editorialArticles, publications, rawArticles, sources } from './schema.js';
+import {
+  articleScores,
+  editorialArticles,
+  publications,
+  rawArticles,
+  sources,
+} from './schema.js';
 
 type Database = ReturnType<typeof createDatabase>['db'];
 
