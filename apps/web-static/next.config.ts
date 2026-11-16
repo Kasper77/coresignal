@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   poweredByHeader: false,
+  experimental: {
+    // Keep static-export worker processes bounded when reading Supabase.
+    cpus: 2,
+  },
   transpilePackages: ['@coresignal/domain', '@coresignal/database'],
 };
 
