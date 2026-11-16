@@ -132,6 +132,13 @@ export function createPublicationRepository(db: Database) {
       const publishedArticles = db
         .select({ editorialArticleId: publications.editorialArticleId })
         .from(publications);
+      const publishedRawArticleIds = db
+        .select({ rawArticleId: editorialArticles.rawArticleId })
+        .from(publications)
+        .innerJoin(
+          editorialArticles,
+          eq(publications.editorialArticleId, editorialArticles.id),
+        );
       const now = new Date();
       const cutoff = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
 
@@ -166,6 +173,7 @@ export function createPublicationRepository(db: Database) {
             gte(rawArticles.publishedAt, cutoff),
             lte(rawArticles.publishedAt, now),
             notInArray(editorialArticles.id, publishedArticles),
+            notInArray(rawArticles.id, publishedRawArticleIds),
           ),
         )
         .orderBy(
