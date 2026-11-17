@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1040" viewBox="0 0 1600 1040">
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#071326"/><stop offset="1" stop-color="#101d3b"/></linearGradient>
+ <linearGradient id="blue" x2="1" y2="1"><stop stop-color="#164d7b"/><stop offset="1" stop-color="#102847"/></linearGradient>
+ <linearGradient id="violet" x2="1" y2="1"><stop stop-color="#493078"/><stop offset="1" stop-color="#211d48"/></linearGradient>
+ <linearGradient id="teal" x2="1" y2="1"><stop stop-color="#12665e"/><stop offset="1" stop-color="#103b49"/></linearGradient>
+ <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#76501e"/><stop offset="1" stop-color="#3d2d25"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0 L0 6 L9 3z" fill="#75d7ff"/></marker>
+ <style>text{font-family:Inter,Arial,sans-serif;fill:#f4f7ff}.muted{fill:#bfd0e8}.small{font-size:17px}.head{font-size:24px;font-weight:700}.card{stroke-width:2}.flow{stroke:#75d7ff;stroke-width:4;fill:none;marker-end:url(#arr)}.tag{font-size:15px;font-weight:700;letter-spacing:1.4px;fill:#9bcfff}</style>
+</defs>
+<rect width="1600" height="1040" rx="28" fill="url(#bg)"/>
+<circle cx="1430" cy="90" r="190" fill="#1c4a83" opacity=".12"/><circle cx="90" cy="950" r="230" fill="#4d2d86" opacity=".12"/>
+<text x="55" y="68" font-size="34" font-weight="800">CORESIGNAL</text><text x="55" y="105" font-size="17" class="muted">SOFTWARE ARCHITECTURE  /  CURRENT MODULAR MONOLITH</text>
+<text x="1540" y="72" text-anchor="end" font-size="16" fill="#6ce4c8">LOGICAL VIEW</text>
+<!-- source lane -->
+<rect x="45" y="165" width="250" height="510" rx="22" fill="#111f39" stroke="#7762c5" stroke-width="2"/>
+<text x="75" y="210" class="tag">CONTENT INPUTS</text>
+<rect x="70" y="245" width="200" height="145" rx="16" fill="url(#violet)" stroke="#a48cff" class="card"/>
+<text x="170" y="290" text-anchor="middle" class="head">RSS / Atom</text><text x="170" y="325" text-anchor="middle" class="small muted">Approved publisher</text><text x="170" y="351" text-anchor="middle" class="small muted">feeds</text>
+<rect x="70" y="420" width="200" height="145" rx="16" fill="url(#blue)" stroke="#60bfff" class="card"/>
+<text x="170" y="466" text-anchor="middle" class="head">Publisher APIs</text><text x="170" y="501" text-anchor="middle" class="small muted">Only where permitted</text><text x="170" y="530" text-anchor="middle" class="small muted">and configured</text>
+<text x="170" y="625" text-anchor="middle" class="small muted">Source allowlist</text>
+<!-- worker pipeline -->
+<rect x="335" y="165" width="900" height="510" rx="24" fill="#0d1c34" stroke="#4e8ac9" stroke-width="2.5"/>
+<text x="370" y="210" class="tag">WORKER • NODE.JS / TYPESCRIPT</text><text x="1195" y="210" text-anchor="end" class="small muted">Sequential editorial pipeline</text>
+<g>
+ <rect x="365" y="265" width="180" height="260" rx="18" fill="url(#blue)" stroke="#55b9ff" class="card"/>
+ <text x="455" y="305" text-anchor="middle" class="head">01</text><text x="455" y="347" text-anchor="middle" font-size="21" font-weight="700">Ingestion</text><text x="455" y="393" text-anchor="middle" class="small muted">Fetch &amp; parse</text><text x="455" y="422" text-anchor="middle" class="small muted">Normalize</text><text x="455" y="451" text-anchor="middle" class="small muted">Fingerprint</text><text x="455" y="480" text-anchor="middle" class="small muted">Deduplicate</text>
+ <rect x="565" y="265" width="180" height="260" rx="18" fill="url(#blue)" stroke="#55b9ff" class="card"/>
+ <text x="655" y="305" text-anchor="middle" class="head">02</text><text x="655" y="347" text-anchor="middle" font-size="21" font-weight="700">Ranking</text><text x="655" y="393" text-anchor="middle" class="small muted">Weighted score</text><text x="655" y="422" text-anchor="middle" class="small muted">Eligibility</text><text x="655" y="451" text-anchor="middle" class="small muted">Freshness</text><text x="655" y="480" text-anchor="middle" class="small muted">Diversity</text>
+ <rect x="765" y="265" width="190" height="260" rx="18" fill="url(#gold)" stroke="#ffc66d" class="card"/>
+ <text x="860" y="305" text-anchor="middle" class="head">03</text><text x="860" y="347" text-anchor="middle" font-size="21" font-weight="700">Editorial AI</text><text x="860" y="393" text-anchor="middle" class="small muted">Generate drafts</text><text x="860" y="422" text-anchor="middle" class="small muted">Evidence anchors</text><text x="860" y="451" text-anchor="middle" class="small muted">Original summaries</text><text x="860" y="480" text-anchor="middle" class="small muted">Takeaways</text>
+ <rect x="975" y="265" width="220" height="260" rx="18" fill="url(#violet)" stroke="#b18cff" class="card"/>
+ <text x="1085" y="305" text-anchor="middle" class="head">04</text><text x="1085" y="347" text-anchor="middle" font-size="21" font-weight="700">Validation</text><text x="1085" y="393" text-anchor="middle" class="small muted">Deterministic gates</text><text x="1085" y="422" text-anchor="middle" class="small muted">Independent AI review</text><text x="1085" y="451" text-anchor="middle" class="small muted">Factual support</text><text x="1085" y="480" text-anchor="middle" class="small muted">Actionability</text>
+</g>
+<path class="flow" d="M295 405 H355"/><path class="flow" d="M545 395 H557"/><path class="flow" d="M745 395 H757"/><path class="flow" d="M955 395 H967"/>
+<rect x="570" y="565" width="330" height="75" rx="15" fill="url(#teal)" stroke="#51dfc2" stroke-width="2"/>
+<text x="735" y="596" text-anchor="middle" font-size="21" font-weight="700">05  Publication</text><text x="735" y="622" text-anchor="middle" class="small muted">Validated only • max 5 • idempotent edition</text>
+<path d="M1085 525 V545 H735 V557" class="flow"/>
+<!-- OpenAI -->
+<rect x="1290" y="265" width="265" height="210" rx="20" fill="url(#violet)" stroke="#b18cff" stroke-width="2"/>
+<text x="1422" y="315" text-anchor="middle" class="head">OpenAI API</text><text x="1422" y="358" text-anchor="middle" class="small muted">Editorial generation</text><text x="1422" y="388" text-anchor="middle" class="small muted">Independent validation</text><text x="1422" y="432" text-anchor="middle" font-size="15" fill="#d8caff">Two configured model roles</text>
+<path d="M955 310 H1278" stroke="#ffc66d" stroke-width="3" stroke-dasharray="9 8" fill="none" marker-end="url(#arr)"/><path d="M1195 460 H1278" stroke="#b18cff" stroke-width="3" stroke-dasharray="9 8" fill="none" marker-end="url(#arr)"/>
+<!-- DB -->
+<rect x="370" y="735" width="430" height="170" rx="22" fill="url(#blue)" stroke="#56c4ff" stroke-width="2.5" filter="url(#glow)"/>
+<text x="585" y="785" text-anchor="middle" font-size="29" font-weight="800">PostgreSQL</text><text x="585" y="823" text-anchor="middle" class="small muted">System of record • Drizzle</text><text x="585" y="855" text-anchor="middle" class="small muted">Sources • articles • scores • drafts • editions</text>
+<path d="M735 640 V720" class="flow"/><path d="M455 525 V700 H455 V727" stroke="#75d7ff" stroke-width="2.5" stroke-dasharray="7 7" fill="none"/>
+<!-- public site -->
+<rect x="875" y="735" width="680" height="170" rx="22" fill="url(#teal)" stroke="#50dfc0" stroke-width="2.5"/>
+<text x="920" y="785" font-size="26" font-weight="800">Next.js static website</text><text x="920" y="823" class="small muted">Latest edition • Archive • Dated editions • Article pages</text><text x="920" y="855" class="small muted">RSS • sitemap • robots • source attribution</text>
+<path d="M800 820 H865" class="flow"/><text x="832" y="800" text-anchor="middle" font-size="14" fill="#b9f3e4">published data</text>
+<!-- packages footer -->
+<rect x="45" y="935" width="1510" height="75" rx="16" fill="#121f39" stroke="#536b9c"/>
+<text x="70" y="978" class="tag">SHARED MONOREPO PACKAGES</text>
+<text x="390" y="978" class="small">domain</text><text x="545" y="978" class="small">database</text><text x="710" y="978" class="small">ingestion</text><text x="875" y="978" class="small">ranking</text><text x="1030" y="978" class="small">editorial</text><text x="1235" y="978" class="small muted">Shared code • not microservices</text>
+</svg>
