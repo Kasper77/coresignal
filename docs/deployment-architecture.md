@@ -8,16 +8,16 @@ The current production deployment is a GitHub Actions-driven batch pipeline. A G
 
 ## Production components
 
-| Component | Responsibility | Runtime / boundary |
-| --- | --- | --- |
-| GitHub repository | Source code, workflow definitions, configuration references | GitHub |
-| GitHub Actions | CI/CD and one-shot daily editorial pipeline | GitHub-hosted runner |
-| Approved RSS / Atom feeds | External content input | Publisher infrastructure |
-| OpenAI API | Editorial generation and independent validation | External API |
-| Supabase PostgreSQL | Persistent system of record | Managed PostgreSQL |
-| Next.js static export | Builds public pages from published database content | GitHub Actions runner |
-| Cloudflare Pages | Hosts and serves the generated static website | Cloudflare edge platform |
-| Readers / browsers | Consume the public publication | Internet clients |
+| Component                  | Responsibility                                              | Runtime / boundary       |
+| -------------------------- | ----------------------------------------------------------- | ------------------------ |
+| GitHub repository          | Source code, workflow definitions, configuration references | GitHub                   |
+| GitHub Actions             | CI/CD and one-shot daily editorial pipeline                | GitHub-hosted runner     |
+| Approved RSS / Atom feeds  | External content input                                     | Publisher infrastructure |
+| OpenAI API                 | Editorial generation and independent validation           | External API             |
+| Supabase PostgreSQL        | Persistent system of record                                | Managed PostgreSQL       |
+| Next.js static export      | Builds public pages from published database content        | GitHub Actions runner    |
+| Cloudflare Pages           | Hosts and serves the generated static website              | Cloudflare edge platform |
+| Readers / browsers         | Consume the public publication                             | Internet clients        |
 
 ## End-to-end release flow
 
