@@ -21,7 +21,7 @@ source.
   selection
 - `packages/editorial` — OpenAI-backed structured editorial generation
 - `docs/` — architecture, delivery roadmap, ranking evaluation, ingestion
-  design, operational guidance, and ADRs
+  design, operational guidance, architecture diagrams, and ADRs
 - `infrastructure/terraform` — planned GCP infrastructure
 
 ## Getting started
@@ -189,5 +189,6 @@ article pages are not fetched or copied.
 - Retrieved source text is untrusted input.
 - Publishing is automatic only after independent quality checks pass.
 
-See the [delivery roadmap](docs/roadmap.md), [architecture](docs/architecture.md),
+See the [delivery roadmap](docs/roadmap.md), [software architecture](docs/architecture.md),
+[production deployment architecture](docs/deployment-architecture.md),
 [ingestion documentation](docs/ingestion.md), and [ADRs](docs/adr/).
