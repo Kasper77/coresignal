@@ -44,6 +44,20 @@ jobs:
           if [[ "$CORESIGNAL_REQUIRE_SITE_URL" == "true" ]]; then
             test -n "$NEXT_PUBLIC_SITE_URL" || { echo "::error::Missing NEXT_PUBLIC_SITE_URL repository variable."; exit 1; }
           fi
+      - name: Verify the first-publication job actually succeeded
+        if: ${{ github.event_name == 'workflow_run' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          jobs="$(gh api "repos/${REPOSITORY}/actions/runs/${RUN_ID}/jobs?per_page=100")"
+          if ! jq -e '[.jobs[] | select(.name == "Publish validated first edition" and .conclusion == "success")] | length == 1' <<< "$jobs" >/dev/null; then
+            echo "::error::The first-publication job did not complete successfully; refusing to build or deploy."
+            exit 1
+          fi
       - name: Check out repository
         uses: actions/checkout@v7
       - name: Set up pnpm
