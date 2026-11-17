@@ -7,6 +7,7 @@
  <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#76501e"/><stop offset="1" stop-color="#3d2d25"/></linearGradient>
  <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
  <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0 L0 6 L9 3z" fill="#75d7ff"/></marker>
+ <marker id="arrBack" markerWidth="10" markerHeight="10" refX="1" refY="3" orient="auto"><path d="M9 0 L9 6 L0 3z" fill="#b18cff"/></marker>
  <style>text{font-family:Inter,Arial,sans-serif;fill:#f4f7ff}.muted{fill:#bfd0e8}.small{font-size:17px}.head{font-size:24px;font-weight:700}.card{stroke-width:2}.flow{stroke:#75d7ff;stroke-width:4;fill:none;marker-end:url(#arr)}.tag{font-size:15px;font-weight:700;letter-spacing:1.4px;fill:#9bcfff}</style>
 </defs>
 <rect width="1600" height="1040" rx="28" fill="url(#bg)"/>
@@ -40,8 +41,8 @@
 <path d="M1085 525 V545 H735 V557" class="flow"/>
 <!-- OpenAI -->
 <rect x="1290" y="265" width="265" height="210" rx="20" fill="url(#violet)" stroke="#b18cff" stroke-width="2"/>
-<text x="1422" y="315" text-anchor="middle" class="head">OpenAI API</text><text x="1422" y="358" text-anchor="middle" class="small muted">Editorial generation</text><text x="1422" y="388" text-anchor="middle" class="small muted">Independent validation</text><text x="1422" y="432" text-anchor="middle" font-size="15" fill="#d8caff">Two configured model roles</text>
-<path d="M955 310 H1278" stroke="#ffc66d" stroke-width="3" stroke-dasharray="9 8" fill="none" marker-end="url(#arr)"/><path d="M1195 460 H1278" stroke="#b18cff" stroke-width="3" stroke-dasharray="9 8" fill="none" marker-end="url(#arr)"/>
+<text x="1422" y="315" text-anchor="middle" class="head">OpenAI API</text><text x="1422" y="358" text-anchor="middle" class="small muted">Editorial generation</text><text x="1422" y="388" text-anchor="middle" class="small muted">Independent validation</text><text x="1422" y="420" text-anchor="middle" font-size="15" fill="#d8caff">Two configured model roles</text><text x="1422" y="446" text-anchor="middle" font-size="14" fill="#d8caff">HTTPS request / response</text>
+<path d="M955 310 H1278" stroke="#ffc66d" stroke-width="3" stroke-dasharray="9 8" fill="none" marker-end="url(#arr)" marker-start="url(#arrBack)"/><text x="1115" y="294" text-anchor="middle" font-size="14" fill="#ffd99d">generation prompt ↔ draft response</text><path d="M1195 460 H1278" stroke="#b18cff" stroke-width="3" stroke-dasharray="9 8" fill="none" marker-end="url(#arr)" marker-start="url(#arrBack)"/><text x="1230" y="447" text-anchor="middle" font-size="13" fill="#d8caff">review request ↔ verdict</text>
 <!-- DB -->
 <rect x="370" y="735" width="430" height="170" rx="22" fill="url(#blue)" stroke="#56c4ff" stroke-width="2.5" filter="url(#glow)"/>
 <text x="585" y="785" text-anchor="middle" font-size="29" font-weight="800">PostgreSQL</text><text x="585" y="823" text-anchor="middle" class="small muted">System of record • Drizzle</text><text x="585" y="855" text-anchor="middle" class="small muted">Sources • articles • scores • drafts • editions</text>
