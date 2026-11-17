@@ -16,10 +16,10 @@ The workflow entry point is `.github/workflows/m7-ingest-rank.yml`. A manually c
 
 ## OpenAI model configuration
 
-| Purpose | Configuration | Why it is used | Goal |
-|---|---|---|---|
-| Editorial generation | `OPENAI_MODEL` | A model suited to following a detailed editorial schema and producing coherent, evidence-constrained technical writing | Turn selected source summaries into useful, original engineering articles |
-| Independent validation | `OPENAI_VALIDATION_MODEL` | A separately configured reviewer model provides an independent check rather than trusting the generator's own output | Reject unsupported claims or weak takeaways before publication |
+| Purpose                | Configuration             | Why it is used                                                                                                         | Goal                                                                      |
+| ---------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Editorial generation   | `OPENAI_MODEL`            | A model suited to following a detailed editorial schema and producing coherent, evidence-constrained technical writing | Turn selected source summaries into useful, original engineering articles |
+| Independent validation | `OPENAI_VALIDATION_MODEL` | A separately configured reviewer model provides an independent check rather than trusting the generator's own output   | Reject unsupported claims or weak takeaways before publication            |
 
 The workflow reads model identifiers from GitHub repository variables; the workflow file does not hard-code them. The last recorded repository configuration in the roadmap history was `gpt-6.1-terra` for generation and `gpt-6.1-sol` for validation, but those values must be treated as historical until checked in current repository settings. The workflow requires both model variables and a matching `AI_MODEL_PRICING_EUR_PER_MILLION` map.
 
