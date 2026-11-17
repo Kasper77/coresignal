@@ -26,7 +26,8 @@
     "workflow:worker": "dotenv -e .env -- pnpm --filter @coresignal/worker workflow:worker",
     "workflow:start": "dotenv -e .env -- pnpm --filter @coresignal/worker workflow:start",
     "workflow:schedule": "dotenv -e .env -- pnpm --filter @coresignal/worker workflow:schedule",
-    "web:static:build": "pnpm --filter @coresignal/web-static build"
+    "web:static:build": "pnpm --filter @coresignal/web-static build",
+    "prepare": "node scripts/setup-git-hooks.mjs"
   },
   "devDependencies": {
     "dotenv-cli": "^10.0.0",
