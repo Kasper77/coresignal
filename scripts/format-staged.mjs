@@ -6,9 +6,34 @@ const stagedOutput = execFileSync(
   { encoding: 'utf8' },
 );
 const stagedFiles = stagedOutput.split('\0').filter(Boolean);
+const prettierExtensions = [
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.cjs',
+  '.ts',
+  '.tsx',
+  '.mts',
+  '.cts',
+  '.json',
+  '.jsonc',
+  '.md',
+  '.mdx',
+  '.yaml',
+  '.yml',
+  '.css',
+  '.scss',
+  '.less',
+  '.html',
+  '.graphql',
+  '.gql',
+  '.vue',
+  '.svelte',
+  '.svg',
+];
 const prettierFiles = stagedFiles.filter((file) =>
-  /\.(?:[cm]?[jt]sx?|jsonc?|mdx?|md|ya?ml|css|scss|less|html|graphql|gql|vue|svelte|svg)$/i.test(
-    file,
+  prettierExtensions.some((extension) =>
+    file.toLowerCase().endsWith(extension),
   ),
 );
 
@@ -16,7 +41,24 @@ if (prettierFiles.length === 0) {
   process.exit(0);
 }
 
-console.log(`Formatting ${prettierFiles.length} staged file(s) with Prettier...`);
+const filesWithUnstagedChanges = prettierFiles.filter(
+  (file) =>
+    spawnSync('git', ['diff', '--quiet', '--', file]).status !== 0,
+);
+
+if (filesWithUnstagedChanges.length > 0) {
+  console.error(
+    'Cannot format staged files that also have unstaged changes. Stage or stash these files first:',
+  );
+  for (const file of filesWithUnstagedChanges) {
+    console.error(`  - ${file}`);
+  }
+  process.exit(1);
+}
+
+console.log(
+  `Formatting ${prettierFiles.length} staged file(s) with Prettier...`,
+);
 const formatResult = spawnSync(
   'pnpm',
   ['exec', 'prettier', '--write', '--ignore-unknown', '--', ...prettierFiles],
