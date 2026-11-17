@@ -7,13 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       confirm_run:
-        description: 'Register feeds, ingest, rank, generate, validate, publish and export the editorial review (incurs metered OpenAI usage)'
+        description: 'Run the complete editorial, publication, static build and Cloudflare deployment pipeline (incurs metered OpenAI usage)'
         required: true
         default: false
         type: boolean
 
 permissions:
   contents: read
+  deployments: write
 
 concurrency:
   group: coresignal-m7-daily-editorial-pipeline
@@ -21,10 +22,10 @@ concurrency:
 
 jobs:
   pipeline:
-    name: Run daily CoreSignal pipeline
+    name: Editorial, publish and deploy
     if: ${{ (github.event_name == 'schedule' && vars.CORESIGNAL_M7_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && inputs.confirm_run == true) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -38,9 +39,16 @@ jobs:
       EDITORIAL_PREVIEW_OUTPUT: editorial-review.md
       RANKING_MINIMUM_SCORE: '45'
       LOG_LEVEL: info
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      CORESIGNAL_REQUIRE_SITE_URL: 'true'
+      CORESIGNAL_REQUIRE_PUBLISHED_EDITION: 'true'
     steps:
       - name: Check required configuration before any model call
         shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
         run: |
           set -euo pipefail
           test -n "$DATABASE_URL" || { echo "::error::Missing SUPABASE_DATABASE_URL secret."; exit 1; }
@@ -48,32 +56,47 @@ jobs:
           test -n "$OPENAI_MODEL" || { echo "::error::Missing OPENAI_MODEL repository variable."; exit 1; }
           test -n "$OPENAI_VALIDATION_MODEL" || { echo "::error::Missing OPENAI_VALIDATION_MODEL repository variable."; exit 1; }
           test -n "$AI_MODEL_PRICING_EUR_PER_MILLION" || { echo "::error::Missing AI_MODEL_PRICING_EUR_PER_MILLION repository variable."; exit 1; }
-          echo "The application will enforce exact model pricing and the EUR 35 monthly AI budget."
+          test -n "$NEXT_PUBLIC_SITE_URL" || { echo "::error::Missing NEXT_PUBLIC_SITE_URL repository variable."; exit 1; }
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN secret."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID secret."; exit 1; }
+          test -n "$CLOUDFLARE_PAGES_PROJECT_NAME" || { echo "::error::Missing CLOUDFLARE_PAGES_PROJECT_NAME repository variable."; exit 1; }
+          echo "Required database, AI, pricing, site and Cloudflare configuration is present. The application enforces the EUR 35 monthly AI budget."
+
       - name: Check out repository
         uses: actions/checkout@v7
+
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
         with:
           version: 10.22.0
+
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
       - name: Register approved editorial sources (idempotent)
         run: pnpm --filter @coresignal/worker sources:register
+
       - name: Ingest publisher feeds
         run: pnpm --filter @coresignal/worker ingest:once
+
       - name: Rank articles and print the candidate shortlist
         run: pnpm --filter @coresignal/worker rank:once
+
       - name: Generate drafts and independently validate editorial output
         run: pnpm --filter @coresignal/worker editorial:once
+
       - name: Export validated editorial review
         run: pnpm --filter @coresignal/worker editorial:export-preview
+
       - name: Publish the validated daily edition
         run: pnpm --filter @coresignal/worker publication:once
+
       - name: Upload editorial review artifact
         uses: actions/upload-artifact@v6
         with:
@@ -81,9 +104,32 @@ jobs:
           path: apps/worker/editorial-review.md
           if-no-files-found: error
           retention-days: 14
-      - name: Report successful pipeline
+
+      - name: Build static Next.js publication
+        run: pnpm --filter @coresignal/web-static build
+
+      - name: Upload static-site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coresignal-static-site
+          path: apps/web-static/out/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Deploy publication to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          packageManager: pnpm
+          workingDirectory: ./apps/web-static
+          command: pages deploy out --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }} --branch=main
+
+      - name: Report successful publication
         if: success()
-        run: echo "Registration, ingestion, ranking, generation, independent validation, editorial review export and publication completed."
+        run: echo "Editorial generation, independent validation, publication, static build and Cloudflare deployment completed."
+
       - name: Report pipeline failure
         if: failure()
-        run: echo "::error::CoreSignal editorial pipeline failed. Later stages were not run after a failed earlier stage; inspect this workflow log before retrying."
+        run: echo "::error::CoreSignal end-to-end pipeline failed. Later stages were not run after a failed earlier stage; inspect this workflow log before retrying."
