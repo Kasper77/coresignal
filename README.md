@@ -28,6 +28,8 @@ source.
 
 Requirements: Node.js 22+ and pnpm 10+.
 
+`pnpm install` also enables the repository's Prettier pre-commit hook. See the [development workflow](docs/development-workflow.md) for formatting and commit checks.
+
 ```bash
 cp .env.example .env
 pnpm install
