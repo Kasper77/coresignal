@@ -1,6 +1,8 @@
-# Durable workflows and daily operations
+# Planned durable workflows (M6 — not deployed)
 
-CoreSignal uses Temporal to coordinate the daily pipeline. The pipeline runs the existing application services as Activities in this order:
+> **Status:** This document describes the deferred Temporal implementation and its local development/target operations. It is not the runbook for the current M7 production pipeline. M7 currently runs as a manually dispatched GitHub Actions workflow, publishes validated articles to Supabase PostgreSQL, builds the static Next.js site, and deploys it to Cloudflare Pages. Temporal is not currently used to orchestrate production editions.
+
+The planned Temporal workflow will coordinate the existing application services as Activities in this order:
 
 1. Ingest enabled RSS/Atom sources.
 2. Score unscored articles and select ranked candidates.
@@ -10,7 +12,7 @@ CoreSignal uses Temporal to coordinate the daily pipeline. The pipeline runs the
 
 Business rules remain in the application services. Temporal stores workflow history and controls retries, timeouts, and scheduling.
 
-## Runtime configuration
+## Planned runtime configuration
 
 Set the following environment variables on both the Temporal worker and the workflow client:
 
@@ -27,7 +29,7 @@ The worker also requires `DATABASE_URL` and `OPENAI_API_KEY`. It reads the same 
 
 A local Temporal development server can be used with `TEMPORAL_ADDRESS=localhost:7233` and `TEMPORAL_NAMESPACE=default`. Temporal Cloud requires an API key and TLS. The namespace and endpoint values are supplied by the Temporal Cloud namespace configuration.
 
-## Start the worker
+## Run the worker locally or in a future M6 deployment
 
 Run the worker in a dedicated long-lived process:
 
@@ -43,7 +45,7 @@ It exposes:
 
 The worker handles SIGTERM/SIGINT by stopping polling, draining the Temporal worker, closing the Temporal connection, and closing the PostgreSQL pool. In Cloud Run, deploy it with instance-based CPU allocation and at least one minimum instance so task polling is not suspended by scale-to-zero.
 
-## Start one pipeline manually
+## Start one Temporal workflow manually
 
 ```bash
 pnpm workflow:start
@@ -51,7 +53,7 @@ pnpm workflow:start
 
 This starts a workflow for the current UTC date. Set `EDITION_DATE=YYYY-MM-DD` to run a specific edition date. The workflow ID is date-scoped, and the publication Activity retains the database-level idempotency guarantee.
 
-## Register the daily schedule
+## Register the planned Temporal daily schedule
 
 ```bash
 pnpm workflow:schedule
@@ -65,9 +67,9 @@ Each pipeline stage is a separate Activity with explicit start-to-close and sche
 
 A successful Activity means its application operation completed; a summary may still report individual source/article failures. Review those summary fields and Temporal workflow history rather than assuming every input item succeeded.
 
-## Container images
+## Container images (CI validation only)
 
-Build both images from the repository root:
+CI builds both images to validate packaging; it does not publish or deploy them. Build locally from the repository root:
 
 ```bash
 docker build --file apps/web/Dockerfile --tag coresignal-web:local .
@@ -80,4 +82,4 @@ CI builds both images on every pull request. It does not publish them to Artifac
 
 ## Current deployment boundary
 
-The worker, Activities, Workflow, start command, and Schedule command are in the repository, but they are not yet deployed. GCP infrastructure, container images, Temporal Cloud account/namespace provisioning, CI/CD, metrics/tracing, backups, alerting, and production runbooks remain part of M6. Do not provision billable infrastructure until project, region, and budget are approved.
+The worker, Activities, Workflow, start command, and Schedule command are in the repository, but they are not deployed or used by the current production pipeline. The live M7 path is GitHub Actions plus Supabase PostgreSQL and Cloudflare Pages. GCP infrastructure, production container publishing/deployment, Temporal Cloud account/namespace provisioning, metrics/tracing, backups, alerting, and M6 production runbooks remain deferred. Do not provision billable infrastructure until project, region, and budget are approved.
