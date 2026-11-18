@@ -8,16 +8,14 @@ The current production deployment is a GitHub Actions-driven batch pipeline. A G
 
 ## Production components
 
-| Component | Responsibility | Runtime / boundary |
-| --- | --- | --- |
-| GitHub repository | Source code, workflow definitions, configuration references | GitHub |
-| GitHub Actions | CI/CD and one-shot daily editorial pipeline | GitHub-hosted runner |
-| Approved RSS / Atom feeds | External content input | Publisher infrastructure |
-| OpenAI API | Editorial generation and independent validation | External API |
-| Supabase PostgreSQL | Persistent system of record | Managed PostgreSQL |
-| Next.js static export | Builds public pages from published database content | GitHub Actions runner |
-| Cloudflare Pages | Hosts and serves the generated static website | Cloudflare edge platform |
-| Readers / browsers | Consume the public publication | Internet clients |
+- **GitHub repository:** Source code, workflow definitions, and configuration references; hosted on GitHub.
+- **GitHub Actions:** CI/CD and one-shot daily editorial pipeline; runs on a GitHub-hosted runner.
+- **Approved RSS / Atom feeds:** External content input from publisher infrastructure.
+- **OpenAI API:** Editorial generation and independent validation through an external API.
+- **Supabase PostgreSQL:** Persistent system of record on managed PostgreSQL.
+- **Next.js static export:** Builds public pages from published database content on the GitHub Actions runner.
+- **Cloudflare Pages:** Hosts and serves the generated static website on the Cloudflare edge platform.
+- **Readers / browsers:** Consume the public publication through internet clients.
 
 ## End-to-end release flow
 
