@@ -20,17 +20,23 @@ The shared packages are `@coresignal/domain`, `@coresignal/database`, `@coresign
 
 See [Production deployment architecture](deployment-architecture.md) for the current end-to-end production topology.
 
-## System shape
+## Current production system shape (M7)
 
-A TypeScript-first modular monorepo contains independently deployed web and worker applications. It starts as a modular monolith, not a collection of microservices.
+The production editorial run is a manually dispatched GitHub Actions workflow. The GitHub-hosted runner executes the pipeline stages in sequence: source registration, feed ingestion, ranking, editorial generation, independent validation, review export, publication, static-site build, and Cloudflare Pages deployment. The workflow does not depend on a continuously running application worker or Temporal service.
 
-- **Web:** Next.js application, including the public publication and initial admin surface.
-- **Worker:** Node.js background process for ingestion and editorial workflows.
-- **Domain:** Shared business types and invariants.
-- **Database:** PostgreSQL is the source of truth; Drizzle manages schema and migrations.
-- **Workflow orchestration:** Temporal coordinates the daily pipeline through durable Workflows and Activities; Temporal Schedules trigger daily editions. Temporal Cloud is the intended production service.
-- **AI:** OpenAI API is used behind an application-owned editorial interface. Prompts are versioned; generated output is validated independently.
-- **Hosting:** Google Cloud Run for web and workers; Cloud SQL for PostgreSQL. Terraform defines infrastructure.
+- **Orchestration and execution:** GitHub Actions runs the one-shot daily pipeline. Scheduled execution remains disabled pending explicit approval.
+- **Database:** Supabase-hosted PostgreSQL is the source of truth; Drizzle manages schema and migrations.
+- **Public website:** The Next.js static-site application is built from published database content in the workflow and deployed to Cloudflare Pages.
+- **AI:** OpenAI API is used behind an application-owned editorial interface. Generated output is independently validated before publication.
+- **Shared code:** Domain, database, ingestion, ranking, and editorial packages are modules in the monorepo, not separately deployed services.
+
+## Deferred target system shape (M6)
+
+Temporal-based durable orchestration and the GCP runtime are future architecture, not the current M7 production path. The repository contains the worker, Temporal Workflows and Activities, start/schedule commands, Dockerfiles, and Terraform definitions, but these components are not deployed as production infrastructure.
+
+- **Workflow orchestration:** Temporal Workflows and Activities, with Temporal Schedules for daily editions; Temporal Cloud is the intended managed service.
+- **Runtime:** Separate Google Cloud Run web and worker services, with Cloud SQL for PostgreSQL.
+- **Infrastructure:** Terraform definitions and Artifact Registry images; production provisioning and deployment remain deferred and require an approved project, region, and budget.
 
 ## Data flow
 
@@ -58,9 +64,9 @@ The publication worker selects only editorial articles in the `validated` state 
 
 The public Next.js application reads only rows whose editorial status is `published`. The home page shows the latest edition; dated edition pages and an archive provide navigation; individual article pages display the editorial content and original-source attribution. The original publisher remains the authoritative source.
 
-## Container runtime
+## Container images (CI only)
 
-The web app is packaged using Next.js standalone output, with the monorepo root included in output file tracing for shared workspace code. The Temporal worker is packaged separately and runs the TypeScript entry point through the production-installed `tsx` runtime. Both images target Node.js 24 on Debian slim, run without root privileges in the final runtime, listen on port 8080, and expose liveness/readiness endpoints. CI builds both images without publishing or deploying them.
+The repository defines a Next.js standalone web image and a separate Temporal worker image. CI builds both images to validate their Dockerfiles and application packaging. These images are not currently published to Artifact Registry or deployed to production. The public M7 website is delivered as a static export through Cloudflare Pages.
 
 ## Planned GCP runtime (not current M7 production)
 
@@ -70,11 +76,13 @@ The Terraform configuration is checked in but deliberately not applied. Cloud SQ
 
 ## Workflow boundaries
 
-1. **Ingestion:** discover enabled sources, fetch permitted feeds, normalize items, fingerprint/deduplicate, persist.
-2. **Editorial processing:** score candidates, generate drafts above threshold, validate structure/factual support/attribution/length, retry at most once, then accept or reject with reasons.
-3. **Daily edition:** select the strongest eligible articles, cap at five, enforce diversity, and publish idempotently.
+The current M7 GitHub Actions workflow runs these stages in sequence:
 
-Temporal owns durable orchestration, workflow history, Activity timeouts, and retry state; business rules remain in domain/application modules. The daily workflow runs ingestion, ranking, generation, validation, and publication as separate Activities. The Schedule defaults to 06:00 UTC, uses a 24-hour catch-up window, and skips a scheduled run while the previous edition is still active. In production, the worker must remain available to poll its task queue; Cloud Run must use instance-based CPU allocation and a minimum instance count rather than scale to zero.
+1. **Ingestion:** register enabled sources, fetch permitted feeds, normalize items, fingerprint/deduplicate, and persist.
+2. **Ranking and editorial processing:** score candidates, generate drafts above threshold, independently validate structure/factual support/attribution/length, and apply the bounded regeneration limit.
+3. **Publication and delivery:** export the editorial review, select only validated articles (maximum five), publish the UTC edition idempotently, build the static site, and deploy it to Cloudflare Pages.
+
+The Temporal implementation is a deferred M6 orchestration option. If adopted, Temporal will own durable workflow history, Activity timeouts, and retry state while business rules remain in domain/application modules. Its planned Schedule defaults to 06:00 UTC, uses a 24-hour catch-up window, and skips overlapping editions. Those Temporal scheduling and Cloud Run worker availability settings do not describe the current M7 production runtime.
 
 ## Trust, rights, and safety
 
