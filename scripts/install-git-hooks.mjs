@@ -23,7 +23,9 @@ try {
     ? hooksPath
     : path.resolve(repositoryRoot, hooksPath);
 } catch {
-  console.log('CoreSignal: Git hooks not installed (not running inside a Git worktree).');
+  console.log(
+    'CoreSignal: Git hooks not installed (not running inside a Git worktree).',
+  );
   process.exit(0);
 }
 
