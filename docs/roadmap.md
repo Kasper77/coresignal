@@ -6,9 +6,9 @@
 |---|---|
 | M0–M5: foundation, ingestion, ranking, editorial generation, quality gates and publication experience | Complete |
 | M6: GCP/Temporal production infrastructure | Deferred; retain the code, but do not provision it during low-cost validation |
-| M7: low-cost validation and public launch | Implementation substantially complete; PR #58 adds the final single-action publish/build/deploy path and is awaiting CI review/merge |
-| First successful one-action production run | Pending |
-| Public Cloudflare deployment and reader validation | Pending verification |
+| M7: low-cost validation and public launch | End-to-end implementation deployed; first one-action production run succeeded on 2026-11-18; reader validation remains in progress |
+| First successful one-action production run | Complete — daily pipeline run #8 succeeded on 2026-11-18 |
+| Cloudflare Pages deployment | Complete — run #8 built and deployed the static publication successfully |\n| Independent live-site and reader validation | Pending — inspect the public pages and gather reader feedback |
 
 ## Product capabilities delivered
 
@@ -19,11 +19,11 @@
 - Independent editorial validation, bounded retry and rejection reasons.
 - Idempotent daily publication, archive and article pages.
 - Editorial review export and static Next.js website build.
-- Single-action Cloudflare Pages deployment is proposed in [PR #58](https://github.com/Kasper77/coresignal/pull/58).
+- Single-action Cloudflare Pages deployment is implemented by [PR #58](https://github.com/Kasper77/coresignal/pull/58) and has completed a successful production run.
 
 ## Current operating constraints
 
-- Manual runs only until the end-to-end production run is reviewed; keep scheduled execution disabled.
+- Continue manual runs only; scheduled execution remains disabled pending live-site review and explicit approval.
 - Maximum five articles per edition; publish only independently validated articles.
 - Fourteen-day publisher-timestamp freshness window; exclude already-published canonical URLs.
 - AI allocation: €35/month; overall operating ceiling: €50/month.
