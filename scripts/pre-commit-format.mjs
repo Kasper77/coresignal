@@ -38,9 +38,7 @@ for (const file of stagedFiles) {
     process.exit(1);
   }
   if (diff.status !== 0) {
-    console.error(
-      `Pre-commit formatting: unable to inspect "${file}".`,
-    );
+    console.error(`Pre-commit formatting: unable to inspect "${file}".`);
     process.exit(diff.status ?? 1);
   }
 }
