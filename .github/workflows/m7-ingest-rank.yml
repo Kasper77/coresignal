@@ -2,8 +2,8 @@ name: CoreSignal M7 — Daily editorial pipeline
 
 on:
   schedule:
-    # Daily at 06:00 UTC; scheduled runs require CORESIGNAL_M7_ENABLED=true.
-    - cron: '0 6 * * *'
+    # Daily at 06:17 UTC, away from the top of the hour; scheduled runs require CORESIGNAL_M7_ENABLED=true.
+    - cron: '17 6 * * *'
   workflow_dispatch:
     inputs:
       confirm_run:
