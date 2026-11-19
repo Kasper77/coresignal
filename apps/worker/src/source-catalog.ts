@@ -74,7 +74,7 @@ export const approvedEditorialSources: EditorialSourceDefinition[] = [
   {
     name: 'GitHub Engineering',
     url: 'https://github.blog/engineering/',
-    feedUrl: 'https://github.blog/engineering/feed',
+    feedUrl: 'https://github.blog/engineering.atom',
     categories: ['developer-tools', 'cloud-infrastructure', 'ai-ml'],
   },
   {
