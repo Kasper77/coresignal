@@ -72,12 +72,6 @@ export const approvedEditorialSources: EditorialSourceDefinition[] = [
     ],
   },
   {
-    name: 'GitHub Engineering',
-    url: 'https://github.blog/engineering/',
-    feedUrl: 'https://github.blog/engineering.atom',
-    categories: ['developer-tools', 'cloud-infrastructure', 'ai-ml'],
-  },
-  {
     name: 'Anthropic Research',
     url: 'https://www.anthropic.com/research',
     feedUrl:
