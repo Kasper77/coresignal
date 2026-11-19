@@ -71,4 +71,17 @@ export const approvedEditorialSources: EditorialSourceDefinition[] = [
       'software-architecture',
     ],
   },
+  {
+    name: 'GitHub Engineering',
+    url: 'https://github.blog/engineering/',
+    feedUrl: 'https://github.blog/engineering/feed',
+    categories: ['developer-tools', 'cloud-infrastructure', 'ai-ml'],
+  },
+  {
+    name: 'Anthropic Research',
+    url: 'https://www.anthropic.com/research',
+    feedUrl:
+      'https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_research.xml',
+    categories: ['ai-ml', 'software-architecture', 'cybersecurity'],
+  },
 ];
