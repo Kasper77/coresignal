@@ -71,4 +71,11 @@ export const approvedEditorialSources: EditorialSourceDefinition[] = [
       'software-architecture',
     ],
   },
+  {
+    name: 'Anthropic Research',
+    url: 'https://www.anthropic.com/research',
+    feedUrl:
+      'https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_research.xml',
+    categories: ['ai-ml', 'software-architecture', 'cybersecurity'],
+  },
 ];
