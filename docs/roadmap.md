@@ -54,8 +54,10 @@
 **Proposed architecture**
 1. After an article passes editorial validation, an LLM produces a structured storyboard: scenes, timings, on-screen text, visual elements and transitions.
 2. A renderer turns the storyboard into a video using a controlled library of reusable animation components.
-3. Store the rendered video as an independent asset linked to its article, with generation status and failure handling.
-4. Generate videos asynchronously; video generation must never block or delay publication of the daily edition.
+3. Store the rendered video as an independent asset linked to its article, with generation status, creation/expiry timestamps and failure handling.
+4. Apply a 60-day TTL to each video; automatically delete the object when it expires.
+5. Keep video availability separate from article availability. If a video is expired, missing or fails to load, omit or remove the player cleanly so the article remains readable and no broken-player UI or visible media error is shown.
+6. Generate videos asynchronously; video generation must never block or delay publication of the daily edition.
 
 **MVP scope**
 - Build one end-to-end vertical slice using one real, validated article.
@@ -67,6 +69,8 @@
 - The video is no longer than 30 seconds and communicates the article's central idea accurately.
 - The storyboard and rendered asset are associated with the correct article.
 - A failed or delayed video does not prevent the article or daily edition from being published.
+- Each video has a 60-day TTL and is automatically deleted after expiry.
+- Expired or missing media is not presented as a broken player: the article page gracefully omits/removes the video component without a visible playback error.
 - The renderer produces consistent CoreSignal styling and can be tested independently from LLM storyboard generation.
 
 ## Deferred
