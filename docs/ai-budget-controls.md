@@ -31,10 +31,10 @@ Store `OPENAI_API_KEY` as a GitHub Actions secret. Pricing and budget settings a
 
 The successful single-article preview workflow run exposed these configured models and EUR rates:
 
-| Model           | Input EUR / 1M tokens | Output EUR / 1M tokens |
-| --------------- | --------------------: | ---------------------: |
-| `gpt-6.1-terra` |                  0.95 |                   4.75 |
-| `gpt-6.1-sol`   |                  1.90 |                   9.50 |
+| Model | Input EUR / 1M tokens | Output EUR / 1M tokens |
+|---|---:|---:|
+| `gpt-6.1-terra` | 0.95 | 4.75 |
+| `gpt-6.1-sol` | 1.90 | 9.50 |
 
 OpenAI's standard global rates on 15 November 2026 were USD 1.00 / 5.00 for Terra and USD 2.00 / 10.00 for Sol per million input/output tokens. Using the ECB reference rate of EUR 1 = USD 1.1052 on 13 November 2026, the configured EUR rates are approximately 5% above the converted standard rates. This is a deliberate buffer, not a provider quote in EUR. Sources: [OpenAI API pricing](https://developers.openai.com/api/docs/pricing) and [ECB USD reference rate](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-usd.en.html).
 
@@ -56,6 +56,21 @@ A retained reservation is deliberately conservative: it protects the ceiling but
 When a reservation would exceed the monthly allocation, `AiMonthlyBudgetExceededError` stops the editorial cycle and is propagated to the CLI. The workflow should fail rather than publish a partially processed new edition. If provider-reported actual cost exceeds the estimate, the actual amount is still recorded because the provider cost has already been incurred; subsequent reservations then see that amount and are blocked if the allocation is exhausted or exceeded.
 
 **Important limitation:** this is a conservative application-level spend guard, not an absolute provider-enforced billing cap. A provider request can cost more than its estimate after it has already been accepted, and that overrun cannot be undone. Keep request/output limits conservative, use provider-side billing alerts or limits where available, and inspect actual provider billing as a secondary control. Do not describe the EUR 35 allocation as an absolute hard cap.
+
+## Video rendering budget — separate from AI tokens
+
+The proposed animated article briefings use OpenAI only to create a structured storyboard. A separate renderer (initially evaluating Shotstack) converts that storyboard into an MP4. Rendering is not an OpenAI video-generation request and its charges do not appear in the OpenAI token-usage ledger described above.
+
+Planning estimate from the provider pricing discussed for the M8 prototype (not a verified or guaranteed quote):
+
+- Approximately USD $10 for a 50-minute pay-as-you-go rendering pack.
+- At an assumed linear rate, a 30-second render consumes about USD $0.10 of rendering balance.
+- One 30-second video per day for 30 days consumes 15 minutes, or approximately USD $3 of rendering balance. The minimum upfront purchase discussed was USD $10, with unused balance described as valid for 12 months.
+- These figures depend on the actual rendering profile, provider credit rules, current pricing, taxes and account terms. Verify the provider's current pricing and measure actual credit consumption with a test render before authorising paid use.
+- OpenAI storyboard tokens, Cloudflare R2 storage/delivery, and other infrastructure are additional costs.
+- Track rendering and storage as separate operating expenses. The existing EUR 50/month overall validation ceiling includes costs beyond OpenAI; review the combined forecast and actual bills before enabling paid video generation.
+
+Do not assume trial credits recur monthly. Confirm the provider's current free-trial terms and avoid paid rendering until the MVP has explicit approval.
 
 ## Ledger inspection
 
