@@ -40,6 +40,25 @@
 
 ## Planned product milestone
 
+### M7.x: AI article selection priority
+
+**Status:** Product decision captured; implementation status must be verified separately. Do not assume the production selector already enforces this rule.
+
+**Selection rule:**
+- Publish exactly five independently validated articles per daily edition, subject to there being at least five eligible candidates.
+- If at least one eligible AI-related article exists among the crawled/scanned candidates, include at least one in the five selected articles.
+- If no eligible AI-related article exists, publish the five best eligible articles under the existing ranking and editorial rules.
+- Do not impose a fixed AI quota beyond the minimum-one preference; additional AI-related articles may be selected naturally when they rank well.
+- Determine whether an article is AI-related from its content and subject matter, not merely from the publisher's identity or reputation.
+- Preserve the fourteen-day freshness window, canonical-URL deduplication, independent editorial validation and existing quality gates.
+- Do not change ranking weights or pad an edition with low-quality articles to satisfy the AI preference.
+
+**Acceptance criteria:**
+- The selector includes at least one eligible AI-related article whenever one is available in the eligible candidate pool.
+- The selector falls back to the normal best-ranked eligible articles when no eligible AI-related candidate exists.
+- The edition contains no more than five articles and every published article passes existing validation.
+- Tests cover AI candidate available, no AI candidate available, multiple AI candidates, and insufficient eligible candidates.
+
 ### M8: Animated article briefings
 
 **Status:** Planned — not implemented.
@@ -50,20 +69,30 @@
 - Motion graphics built from reusable elements such as boxes, nodes, arrows, icons, labels, counters and highlights.
 - A consistent CoreSignal visual identity across all five videos.
 - Short scenes that explain the development, how it works and why it matters.
+- No talking-avatar format or AI-generated cinematic footage is required for the initial MVP.
 
 **Proposed architecture**
-1. After an article passes editorial validation, an LLM produces a structured storyboard: scenes, timings, on-screen text, visual elements and transitions.
-2. A renderer turns the storyboard into a video using a controlled library of reusable animation components.
-3. Store the rendered video as an independent asset linked to its article, with generation status, creation/expiry timestamps and failure handling.
+1. After an article passes editorial validation, an LLM produces a structured storyboard: scenes, timings, on-screen text, visual elements and transitions. This is a text/JSON generation request, not a request for OpenAI to generate the MP4.
+2. Submit the storyboard to a programmatic video-rendering provider. Evaluate a hosted rendering API such as Shotstack first; keep a self-managed renderer such as Remotion/FFmpeg as a later option if provider cost, control or dependency becomes unacceptable.
+3. The renderer returns the MP4. Store the video bytes in Cloudflare R2 and store a separate video metadata record linked to the article (article ID, object key, status, duration, created time and expiry). Store the object key, not a short-lived signed URL; generate the delivery URL when serving the article.
 4. Apply a 60-day TTL to each video; automatically delete the object when it expires.
 5. Keep video availability separate from article availability. If a video is expired, missing or fails to load, omit or remove the player cleanly so the article remains readable and no broken-player UI or visible media error is shown.
 6. Generate videos asynchronously; video generation must never block or delay publication of the daily edition.
+
+**Rendering cost assumptions — planning estimate, verify before purchase**
+- The pricing discussed for Shotstack pay-as-you-go was approximately USD $10 for 50 minutes of rendering, equivalent to an indicative $0.10 for a 30-second render, assuming linear credit consumption and a straightforward render.
+- At one 30-second video per day for 30 days: 15 total rendering minutes and approximately $3 of rendering consumption.
+- A $10 pack would be an upfront purchase, not a $3 monthly subscription; unused balance was described as valid for 12 months. Confirm current provider terms, credit rules, tax and actual render consumption before enabling paid rendering.
+- These estimates cover rendering only. OpenAI storyboard usage, Cloudflare storage/delivery and any other infrastructure are separate.
+- Video rendering is not part of the OpenAI AI-token budget. Track it as a separate operating expense and ensure the overall €50/month validation ceiling is reviewed before paid rollout.
+- Treat free credits/allowances as a one-time trial unless the provider's current terms explicitly say otherwise.
 
 **MVP scope**
 - Build one end-to-end vertical slice using one real, validated article.
 - Produce one explainer of 30 seconds or less.
 - Start with predefined animation components; do not build a general-purpose video platform.
-- Evaluate visual clarity, factual accuracy, rendering reliability and per-video cost before scaling to all five articles.
+- Use the provider's free/test allowance first, if currently available, and avoid enabling paid usage until actual credit consumption and output quality are measured.
+- Evaluate visual clarity, factual accuracy, rendering reliability, provider dependency, data handling and per-video cost before scaling to all five articles.
 
 **Acceptance criteria**
 - The video is no longer than 30 seconds and communicates the article's central idea accurately.
@@ -72,6 +101,7 @@
 - Each video has a 60-day TTL and is automatically deleted after expiry.
 - Expired or missing media is not presented as a broken player: the article page gracefully omits/removes the video component without a visible playback error.
 - The renderer produces consistent CoreSignal styling and can be tested independently from LLM storyboard generation.
+- The article page streams the MP4 from object storage/CDN rather than embedding video bytes in the database or application bundle.
 
 ## Deferred
 
