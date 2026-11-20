@@ -8,7 +8,8 @@
 | M6: GCP/Temporal production infrastructure | Deferred; retain the code, but do not provision it during low-cost validation |
 | M7: low-cost validation and public launch | End-to-end implementation deployed; first one-action production run succeeded on 2026-11-18; reader validation remains in progress |
 | First successful one-action production run | Complete — daily pipeline run #8 succeeded on 2026-11-18 |
-| Cloudflare Pages deployment | Complete — run #8 built and deployed the static publication successfully |\n| Independent live-site and reader validation | Pending — inspect the public pages and gather reader feedback |
+| Cloudflare Pages deployment | Complete — run #8 built and deployed the static publication successfully |
+| Independent live-site and reader validation | Pending — inspect the public pages and gather reader feedback |
 
 ## Product capabilities delivered
 
@@ -36,6 +37,37 @@
 3. Verify the workflow summary, published edition, static build and live Cloudflare site; inspect costs and quality.
 4. Keep scheduling disabled until that verification is successful and explicitly approved.
 5. Operate the lean M7 setup for the reader-validation period; revisit M6 only when evidence justifies the cost.
+
+## Planned product milestone
+
+### M8: Animated article briefings
+
+**Status:** Planned — not implemented.
+
+**Product outcome:** Each of the five articles in a daily edition can have its own animated explainer, no longer than 30 seconds. The video should make the article's central idea understandable through motion graphics rather than simply reading or paraphrasing the article.
+
+**Visual format**
+- Motion graphics built from reusable elements such as boxes, nodes, arrows, icons, labels, counters and highlights.
+- A consistent CoreSignal visual identity across all five videos.
+- Short scenes that explain the development, how it works and why it matters.
+
+**Proposed architecture**
+1. After an article passes editorial validation, an LLM produces a structured storyboard: scenes, timings, on-screen text, visual elements and transitions.
+2. A renderer turns the storyboard into a video using a controlled library of reusable animation components.
+3. Store the rendered video as an independent asset linked to its article, with generation status and failure handling.
+4. Generate videos asynchronously; video generation must never block or delay publication of the daily edition.
+
+**MVP scope**
+- Build one end-to-end vertical slice using one real, validated article.
+- Produce one explainer of 30 seconds or less.
+- Start with predefined animation components; do not build a general-purpose video platform.
+- Evaluate visual clarity, factual accuracy, rendering reliability and per-video cost before scaling to all five articles.
+
+**Acceptance criteria**
+- The video is no longer than 30 seconds and communicates the article's central idea accurately.
+- The storyboard and rendered asset are associated with the correct article.
+- A failed or delayed video does not prevent the article or daily edition from being published.
+- The renderer produces consistent CoreSignal styling and can be tested independently from LLM storyboard generation.
 
 ## Deferred
 
