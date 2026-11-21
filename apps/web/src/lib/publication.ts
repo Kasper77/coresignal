@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, max, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, max, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import type {
@@ -7,9 +7,16 @@ import type {
   EditorialPracticalTakeaway,
   EditorialSource,
 } from '@coresignal/domain';
+import { MAX_BRIEFING_DURATION_SECONDS } from '../../../../packages/domain/src/article-briefing';
 import * as schema from '../../../../packages/database/src/schema';
 
-const { editorialArticles, publications, rawArticles, sources } = schema;
+const {
+  articleBriefings,
+  editorialArticles,
+  publications,
+  rawArticles,
+  sources,
+} = schema;
 
 function createWebDatabase(connectionString: string) {
   // Reuse one bounded pool per process. Static generation can request many
@@ -111,13 +118,85 @@ export function parseEditionDate(value: string): Date | null {
   return date;
 }
 
-function toPublishedArticle(row: PublishedArticleRow): PublishedArticle {
+function toPublishedArticle(article: PublishedArticleRow): PublishedArticle {
   return {
-    ...row,
-    keyInsights: row.keyInsights as EditorialKeyInsight[],
-    practicalTakeaways: row.practicalTakeaways as EditorialPracticalTakeaway[],
-    originalSource: row.originalSource as EditorialSource,
+    ...article,
+    keyInsights: article.keyInsights as EditorialKeyInsight[],
+    practicalTakeaways:
+      article.practicalTakeaways as EditorialPracticalTakeaway[],
+    originalSource: article.originalSource as EditorialSource,
   };
+}
+
+export interface ArticleBriefing {
+  playbackUrl: string;
+  durationSeconds: number;
+  expiresAtMs: number;
+}
+
+export async function getPublishedArticleBriefing(
+  id: string,
+): Promise<ArticleBriefing | null> {
+  const configuredBase = process.env.R2_PUBLIC_BASE_URL;
+  if (!configuredBase || !URL.canParse(configuredBase)) return null;
+  const base = new URL(configuredBase);
+  if (
+    base.protocol !== 'https:' ||
+    base.username ||
+    base.password ||
+    base.search ||
+    base.hash
+  ) {
+    return null;
+  }
+  if (!base.pathname.endsWith('/')) base.pathname += '/';
+
+  try {
+    return await withDatabase(async (db) => {
+      const [briefing] = await db
+        .select({
+          objectKey: articleBriefings.objectKey,
+          durationSeconds: articleBriefings.durationSeconds,
+          expiresAt: articleBriefings.expiresAt,
+        })
+        .from(articleBriefings)
+        .where(
+          and(
+            eq(articleBriefings.editorialArticleId, id),
+            eq(articleBriefings.status, 'ready'),
+            gt(articleBriefings.expiresAt, new Date()),
+          ),
+        )
+        .limit(1);
+      if (
+        !briefing ||
+        !briefing.objectKey ||
+        !briefing.expiresAt ||
+        !briefing.durationSeconds ||
+        briefing.durationSeconds < 1 ||
+        briefing.durationSeconds > MAX_BRIEFING_DURATION_SECONDS
+      ) {
+        return null;
+      }
+
+      const parts = briefing.objectKey.split('/');
+      if (parts.some((part) => !part || part === '.' || part === '..'))
+        return null;
+      const playbackUrl = new URL(
+        parts.map(encodeURIComponent).join('/'),
+        base,
+      );
+      return {
+        playbackUrl: playbackUrl.href,
+        durationSeconds: briefing.durationSeconds,
+        expiresAtMs: briefing.expiresAt.getTime(),
+      };
+    });
+  } catch {
+    // An unavailable briefing table or lookup must not hide the article.
+    console.warn('Unable to load article briefing metadata.');
+    return null;
+  }
 }
 
 async function getEditionFromDatabase(

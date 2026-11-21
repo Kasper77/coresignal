@@ -5,3 +5,4 @@ export * from './ingestion-repository.js';
 export * from './ranking-repository.js';
 export * from './schema.js';
 export * from './ai-usage-repository.js';
+export * from './article-briefing-repository.js';

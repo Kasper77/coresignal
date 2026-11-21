@@ -91,3 +91,89 @@ jobs:
       - name: Validate Terraform
         working-directory: infrastructure/terraform
         run: terraform validate
+
+  m8-staging:
+    name: M8 Sandbox preview
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/m8-animated-briefings' }}
+    environment: m8-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: coresignal
+          POSTGRES_PASSWORD: coresignal
+          POSTGRES_DB: coresignal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U coresignal -d coresignal"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://coresignal:coresignal@localhost:5432/coresignal
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+      OPENAI_VALIDATION_MODEL: ${{ vars.OPENAI_VALIDATION_MODEL }}
+      AI_MODEL_PRICING_EUR_PER_MILLION: ${{ vars.AI_MODEL_PRICING_EUR_PER_MILLION }}
+      AI_MONTHLY_BUDGET_EUR: '1'
+      EDITORIAL_BATCH_SIZE: '1'
+      EDITORIAL_VALIDATION_BATCH_SIZE: '1'
+      R2_PUBLIC_BASE_URL: https://pub-4702d500b83c43898507b65f3d702370.r2.dev
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.22.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @coresignal/database db:migrate
+      - name: Check Sandbox configuration before metered calls
+        env:
+          SHOTSTACK_API_KEY: ${{ secrets.SHOTSTACK_API_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          for name in OPENAI_API_KEY OPENAI_MODEL AI_MODEL_PRICING_EUR_PER_MILLION SHOTSTACK_API_KEY R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY; do
+            if [[ -z "${!name}" ]]; then echo "::error::Missing $name"; exit 1; fi
+          done
+      - name: Produce one editorial article in temporary PostgreSQL
+        run: |
+          export EDITION_DATE="$(date -u +%F)"
+          echo "EDITION_DATE=$EDITION_DATE" >> "$GITHUB_ENV"
+          pnpm --filter @coresignal/worker sources:register
+          pnpm --filter @coresignal/worker ingest:once
+          pnpm --filter @coresignal/worker rank:once
+          pnpm --filter @coresignal/worker editorial:once
+          pnpm --filter @coresignal/worker publication:once
+      - name: Render one Sandbox video and upload to staging R2
+        env:
+          BRIEFINGS_ENABLED: 'true'
+          SHOTSTACK_ENVIRONMENT: stage
+          SHOTSTACK_API_KEY: ${{ secrets.SHOTSTACK_API_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_BUCKET: coresignal-briefings-staging
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          for attempt in 1 2; do
+            if pnpm --filter @coresignal/worker briefings:edition; then exit 0; fi
+          done
+          exit 1
+      - name: Export the preview site
+        env:
+          CORESIGNAL_REQUIRE_PUBLISHED_EDITION: 'true'
+        run: pnpm --filter @coresignal/web-static build
+      - name: Verify the exported player and download the real video
+        run: node apps/web-static/scripts/assert-briefing-preview.mjs
+      - uses: actions/upload-artifact@v6
+        with:
+          name: m8-sandbox-video
+          path: ${{ runner.temp }}/m8-preview.mp4
+          if-no-files-found: error

@@ -191,3 +191,39 @@ export const aiUsageEvents = pgTable(
     ),
   ],
 );
+
+export const briefingStatusEnum = pgEnum('briefing_status', [
+  'pending',
+  'rendering',
+  'ready',
+  'failed',
+  'expired',
+]);
+export const articleBriefings = pgTable(
+  'article_briefings',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    editorialArticleId: uuid('editorial_article_id')
+      .notNull()
+      .unique()
+      .references(() => editorialArticles.id, { onDelete: 'cascade' }),
+    status: briefingStatusEnum('status').notNull().default('pending'),
+    storyboard: jsonb('storyboard'),
+    provider: varchar('provider', { length: 64 }),
+    providerRenderId: varchar('provider_render_id', { length: 255 }),
+    objectKey: text('object_key'),
+    durationSeconds: integer('duration_seconds'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    readyAt: timestamp('ready_at', { withTimezone: true }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    lastErrorCode: varchar('last_error_code', { length: 64 }),
+  },
+  (table) => [
+    index('article_briefings_status_expires_idx').on(
+      table.status,
+      table.expiresAt,
+    ),
+  ],
+);

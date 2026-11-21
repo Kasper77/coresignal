@@ -61,7 +61,31 @@
 
 ### M8: Animated article briefings
 
-**Status:** Planned — not implemented.
+**Status:** MVP implementation in draft PR [#65](https://github.com/Kasper77/coresignal/pull/65). The staging render, R2 delivery, and provider cost/quality review remain open.
+
+**Implemented**
+- Link a briefing to a published article with its own lifecycle and a 60-day expiry.
+- Generate a validated 15–30 second storyboard under the existing OpenAI budget. Render article-specific diagrams and animations in a branded Shotstack HTML5 edit.
+- Resume delayed renders by their stored render ID. Download the MP4, upload it to R2, and mark the briefing ready only after the upload succeeds.
+- Expose only a ready, unexpired briefing through an HTTPS media base URL. The static and dynamic article routes hide the player until video metadata loads and remove it if the media fails or expires.
+- Delete expired R2 objects before marking their records expired. Failed deletes remain eligible for cleanup.
+
+**Guardrails**
+- Processing requires explicit `BRIEFINGS_ENABLED=true` and submits or reconciles at most one article per invocation. The worker checks an outstanding render before selecting an article from the newest published edition.
+- Shotstack stage is the default. Production rendering requires explicit approval and a credit/cost review. Keep staging credentials, database, media bucket, and static export separate from production.
+- Persist the R2 object key and disable Shotstack's permanent hosting for new renders.
+- Run the briefing worker independently from publication. A missing briefing migration or media lookup must leave the article readable.
+
+**Staging verification**
+1. Apply migration `0007` to the staging database and provide a published, validated article. Export the stage Shotstack key, scoped R2 credentials, and metered OpenAI model pricing using the variable names in `.env.example`. Use an HTTPS delivery endpoint on the staging bucket.
+2. Run `pnpm --filter @coresignal/worker briefings:once` with `BRIEFINGS_ENABLED=true`. The worker polls in a bounded loop. If a render stays in progress or the download/upload fails, rerun with the same configuration to resume the stored render ID. An unconfirmed submission needs provider-account reconciliation before retry.
+3. Build the static export with `R2_PUBLIC_BASE_URL` set to that bucket's HTTPS delivery URL. Check the article using the exported site and review the MP4's duration, factual accuracy, legibility, and credit use. The export picks up newly ready videos on subsequent builds.
+4. Configure the bucket to expire objects under `briefings/` after 60 days, including objects left behind by an interrupted upload/DB update. Run `pnpm --filter @coresignal/worker briefings:once --cleanup-only` independently to synchronize expired database records. Use the same database, bucket, and Shotstack environment as the generator. The cleanup command needs R2 and PostgreSQL credentials and does not call Shotstack or OpenAI.
+
+**GitHub Actions**
+- For the staging preview, dispatch **CI** on `feat/m8-animated-briefings`. The `m8-staging` environment supplies `SHOTSTACK_API_KEY` (Sandbox), `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`. The job reuses the repository's OpenAI and Cloudflare account configuration, creates a temporary database, and publishes the MP4 link and artifact in the run summary.
+- For the live edition, apply migration `0007` and configure a separate production bucket and its HTTPS delivery URL. Set repository variables `M8_PRODUCTION_R2_BUCKET` and `M8_PRODUCTION_R2_PUBLIC_BASE_URL` and secrets `M8_PRODUCTION_SHOTSTACK_API_KEY`, `M8_PRODUCTION_R2_ACCESS_KEY_ID`, and `M8_PRODUCTION_R2_SECRET_ACCESS_KEY`.
+- Dispatch **CoreSignal M7 — Daily editorial pipeline** on `main` with both `confirm_run` and `generate_briefings` enabled. It attempts a video for each article in that day's edition before the static export. Video failures leave the article eligible for deployment. Check the briefing step for coverage and failures.
 
 **Product outcome:** Each of the five articles in a daily edition can have its own animated explainer, no longer than 30 seconds. The video should make the article's central idea understandable through motion graphics rather than simply reading or paraphrasing the article.
 

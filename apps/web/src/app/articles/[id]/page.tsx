@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import BriefingPlayer from '../../../components/briefing-player';
 import SiteFooter from '../../../components/site-footer';
 import SiteHeader from '../../../components/site-header';
-import { getPublishedArticle } from '../../../lib/publication';
+import {
+  getPublishedArticle,
+  getPublishedArticleBriefing,
+} from '../../../lib/publication';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,6 +52,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   const { id } = await params;
   const article = await getPublishedArticle(id);
   if (!article) notFound();
+  const briefing = await getPublishedArticleBriefing(article.id);
 
   return (
     <>
@@ -86,6 +91,13 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           </header>
 
           <div className="article-body">
+            {briefing ? (
+              <BriefingPlayer
+                key={briefing.playbackUrl}
+                briefing={briefing}
+                headline={article.headline}
+              />
+            ) : null}
             <section className="article-big-idea">
               <p className="eyebrow">The big idea</p>
               <p>{article.bigIdea}</p>

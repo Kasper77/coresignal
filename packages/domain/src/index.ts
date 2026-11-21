@@ -76,3 +76,5 @@ export interface EditorialArticle extends GeneratedEditorialContent {
   status: EditorialStatus;
   createdAt: Date;
 }
+
+export * from './article-briefing';

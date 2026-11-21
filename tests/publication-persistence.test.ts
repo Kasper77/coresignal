@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
+  createArticleBriefingRepository,
   createDatabase,
   createEditorialRepository,
   createIngestionRepository,
@@ -15,6 +16,10 @@ import {
 import { scoreArticle } from '../packages/ranking/src/index';
 import type { Logger } from 'pino';
 import { runPublicationCycle } from '../apps/worker/src/publication';
+import {
+  getPublishedArticle,
+  getPublishedArticleBriefing,
+} from '../apps/web/src/lib/publication';
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -207,12 +212,18 @@ describe.skipIf(!databaseUrl)('PostgreSQL daily publication', () => {
     await database?.client.end({ timeout: 5 });
   });
 
-  it('publishes a validated article once and exposes it through public queries', async () => {
+  it('publishes a validated article independently of the briefing lifecycle', async () => {
     if (!database || !editorialArticleId) {
       throw new Error('Integration test setup failed.');
     }
 
     const publication = createPublicationRepository(database.db);
+    const briefings = createArticleBriefingRepository(database.db);
+    const record = await briefings.createPendingBriefing(editorialArticleId);
+    if (!record) throw new Error('Briefing claim failed.');
+    expect(
+      await briefings.createPendingBriefing(editorialArticleId),
+    ).toBeNull();
     const candidates = await publication.listCandidatesForEdition(0, 20);
 
     expect(
@@ -287,5 +298,74 @@ describe.skipIf(!databaseUrl)('PostgreSQL daily publication', () => {
     ).toBe(testDay.toISOString());
 
     expect(await publication.listEditionDates(10)).toContainEqual(testDay);
+
+    vi.stubEnv('R2_PUBLIC_BASE_URL', 'https://media.example.test/cdn');
+    try {
+      expect(await getPublishedArticleBriefing(editorialArticleId)).toBeNull();
+      const provider = 'test-shotstack-' + testId;
+      const storyboard = { durationSeconds: 22 };
+      const objectKey = `briefings/${record.id}.mp4`;
+      const readyAt = new Date();
+
+      expect(
+        await briefings.markRendering(
+          record.id,
+          provider,
+          'render-id',
+          storyboard,
+        ),
+      ).toBe(true);
+      expect(await briefings.findRendering(provider)).toMatchObject({
+        id: record.id,
+        providerRenderId: 'render-id',
+        storyboard,
+      });
+      expect(await getPublishedArticleBriefing(editorialArticleId)).toBeNull();
+
+      const ready = { id: record.id, objectKey, durationSeconds: 22, readyAt };
+      expect(await briefings.markReady(ready)).toBe(true);
+      expect(await briefings.markReady(ready)).toBe(false);
+      expect(
+        await briefings.markFailed(record.id, 'rendering', 'LATE_FAILURE'),
+      ).toBe(false);
+      const expiryTime = readyAt.getTime() + 60 * 86_400_000;
+      expect(await getPublishedArticleBriefing(editorialArticleId)).toEqual({
+        playbackUrl: `https://media.example.test/cdn/${objectKey}`,
+        durationSeconds: 22,
+        expiresAtMs: expiryTime,
+      });
+      expect(
+        await briefings.listExpired(provider, new Date(expiryTime - 1)),
+      ).toEqual([]);
+      expect(
+        await briefings.listExpired(provider, new Date(expiryTime)),
+      ).toEqual([{ id: record.id, objectKey }]);
+      expect(
+        await briefings.markExpired(
+          record.id,
+          objectKey,
+          new Date(expiryTime - 1),
+        ),
+      ).toBe(false);
+
+      vi.stubEnv('R2_PUBLIC_BASE_URL', 'malformed');
+      expect(await getPublishedArticleBriefing(editorialArticleId)).toBeNull();
+      vi.stubEnv('R2_PUBLIC_BASE_URL', 'https://media.example.test/cdn');
+      await database.client`
+        UPDATE article_briefings
+        SET expires_at = now() - interval '1 second'
+        WHERE id = ${record.id}
+      `;
+      expect(await getPublishedArticleBriefing(editorialArticleId)).toBeNull();
+      expect(
+        await briefings.markExpired(record.id, objectKey, new Date()),
+      ).toBe(true);
+      expect(await getPublishedArticleBriefing(editorialArticleId)).toBeNull();
+      expect(await getPublishedArticle(editorialArticleId)).toMatchObject({
+        headline: draft.headline,
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
