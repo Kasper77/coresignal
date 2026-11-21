@@ -151,7 +151,7 @@ async function main() {
     }
 
     // A later invocation resumes this render ID if the provider is still busy.
-    const waitMs = environment === 'stage' ? 300_000 : 180_000;
+    const waitMs = 300_000;
     const deadline = performance.now() + waitMs;
     const { id: briefingId, providerRenderId } = briefing;
     let lastProviderStatus: string | undefined;
