@@ -9,7 +9,13 @@ import type {
 } from '@coresignal/domain';
 import * as schema from '../../../../packages/database/src/schema';
 
-const { articleBriefings, editorialArticles, publications, rawArticles, sources } = schema;
+const {
+  articleBriefings,
+  editorialArticles,
+  publications,
+  rawArticles,
+  sources,
+} = schema;
 
 function createWebDatabase(connectionString: string) {
   // Reuse one bounded pool per process. Static generation can request many
@@ -130,7 +136,8 @@ function toPublishedArticle(row: BriefingRow): PublishedArticle {
   const result: PublishedArticle = {
     ...article,
     keyInsights: article.keyInsights as EditorialKeyInsight[],
-    practicalTakeaways: article.practicalTakeaways as EditorialPracticalTakeaway[],
+    practicalTakeaways:
+      article.practicalTakeaways as EditorialPracticalTakeaway[],
     originalSource: article.originalSource as EditorialSource,
   };
   const publicBase = process.env.R2_PUBLIC_BASE_URL;
@@ -147,7 +154,10 @@ function toPublishedArticle(row: BriefingRow): PublishedArticle {
   ) {
     const baseUrl = new URL(publicBase);
     if (baseUrl.protocol === 'https:') {
-      const key = briefingObjectKey.split('/').map(encodeURIComponent).join('/');
+      const key = briefingObjectKey
+        .split('/')
+        .map(encodeURIComponent)
+        .join('/');
       const normalizedBase = baseUrl.toString().endsWith('/')
         ? baseUrl.toString()
         : baseUrl.toString() + '/';
@@ -193,7 +203,10 @@ async function getEditionFromDatabase(
     )
     .innerJoin(rawArticles, eq(editorialArticles.rawArticleId, rawArticles.id))
     .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
-    .leftJoin(articleBriefings, eq(articleBriefings.editorialArticleId, editorialArticles.id))
+    .leftJoin(
+      articleBriefings,
+      eq(articleBriefings.editorialArticleId, editorialArticles.id),
+    )
     .where(
       and(
         eq(publications.editionDate, editionDate),
@@ -303,7 +316,10 @@ export async function getPublishedArticle(
         eq(editorialArticles.rawArticleId, rawArticles.id),
       )
       .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
-      .leftJoin(articleBriefings, eq(articleBriefings.editorialArticleId, editorialArticles.id))
+      .leftJoin(
+        articleBriefings,
+        eq(articleBriefings.editorialArticleId, editorialArticles.id),
+      )
       .where(
         and(
           eq(editorialArticles.id, id),

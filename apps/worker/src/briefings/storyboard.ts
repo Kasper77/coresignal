@@ -1,21 +1,28 @@
 import OpenAI from 'openai';
 import { z } from 'zod';
-import type { ArticleBriefingStoryboard, BriefingScene } from '@coresignal/domain';
+import type {
+  ArticleBriefingStoryboard,
+  BriefingScene,
+} from '@coresignal/domain';
 
-const Scene = z.object({
-  start: z.number().min(0).max(29),
-  duration: z.number().positive().max(12),
-  kicker: z.string().trim().min(2).max(48),
-  headline: z.string().trim().min(4).max(92),
-  detail: z.string().trim().min(8).max(150),
-  visual: z.enum(['nodes', 'flow', 'comparison', 'metric']),
-  accent: z.enum(['blue', 'mint', 'amber']),
-}).strict();
+const Scene = z
+  .object({
+    start: z.number().min(0).max(29),
+    duration: z.number().positive().max(12),
+    kicker: z.string().trim().min(2).max(48),
+    headline: z.string().trim().min(4).max(92),
+    detail: z.string().trim().min(8).max(150),
+    visual: z.enum(['nodes', 'flow', 'comparison', 'metric']),
+    accent: z.enum(['blue', 'mint', 'amber']),
+  })
+  .strict();
 
-const Input = z.object({
-  title: z.string().trim().min(4).max(100),
-  scenes: z.array(Scene).min(3).max(5),
-}).strict();
+const Input = z
+  .object({
+    title: z.string().trim().min(4).max(100),
+    scenes: z.array(Scene).min(3).max(5),
+  })
+  .strict();
 
 export interface StoryboardInput {
   headline: string;
@@ -43,10 +50,21 @@ const schema = {
           kicker: { type: 'string' },
           headline: { type: 'string' },
           detail: { type: 'string' },
-          visual: { type: 'string', enum: ['nodes', 'flow', 'comparison', 'metric'] },
+          visual: {
+            type: 'string',
+            enum: ['nodes', 'flow', 'comparison', 'metric'],
+          },
           accent: { type: 'string', enum: ['blue', 'mint', 'amber'] },
         },
-        required: ['start', 'duration', 'kicker', 'headline', 'detail', 'visual', 'accent'],
+        required: [
+          'start',
+          'duration',
+          'kicker',
+          'headline',
+          'detail',
+          'visual',
+          'accent',
+        ],
       },
     },
   },
@@ -60,7 +78,10 @@ function words(value: string): number {
 export function validateStoryboard(value: unknown): ArticleBriefingStoryboard {
   const parsed = Input.parse(value);
   const scenes = [...parsed.scenes].sort((a, b) => a.start - b.start);
-  const end = scenes.reduce((latest, scene) => Math.max(latest, scene.start + scene.duration), 0);
+  const end = scenes.reduce(
+    (latest, scene) => Math.max(latest, scene.start + scene.duration),
+    0,
+  );
   const firstScene = scenes[0];
 
   if (end < 15 || end > 30) {
@@ -79,7 +100,13 @@ export function validateStoryboard(value: unknown): ArticleBriefingStoryboard {
       throw new Error('Storyboard scenes overlap.');
     }
   }
-  if (scenes.reduce((count, scene) => count + words(scene.kicker + ' ' + scene.headline + ' ' + scene.detail), 0) > 90) {
+  if (
+    scenes.reduce(
+      (count, scene) =>
+        count + words(scene.kicker + ' ' + scene.headline + ' ' + scene.detail),
+      0,
+    ) > 90
+  ) {
     throw new Error('On-screen copy exceeds 90 words.');
   }
 
