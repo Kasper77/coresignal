@@ -54,7 +54,7 @@ const schema = {
 } as const;
 
 function words(value: string): number {
-  return value.trim().split(/\\s+/).filter(Boolean).length;
+  return value.trim().split(/\s+/).filter(Boolean).length;
 }
 
 export function validateStoryboard(value: unknown): ArticleBriefingStoryboard {
@@ -79,7 +79,7 @@ export function validateStoryboard(value: unknown): ArticleBriefingStoryboard {
       throw new Error('Storyboard scenes overlap.');
     }
   }
-  if (scenes.reduce((count, scene) => count + words(`${scene.kicker} ${scene.headline} ${scene.detail}`), 0) > 90) {
+  if (scenes.reduce((count, scene) => count + words(\`\${scene.kicker} \${scene.headline} \${scene.detail}\`), 0) > 90) {
     throw new Error('On-screen copy exceeds 90 words.');
   }
 
