@@ -61,14 +61,17 @@ async function main() {
     if (cleanup.errors.length) process.exitCode = 1;
     if (cleanupOnly) return;
 
-    let briefing = await repository.findRendering(providerName);
+    const articleId = process.env.BRIEFING_ARTICLE_ID;
+    let briefing = await repository.findRendering(providerName, articleId);
     const provider = new ShotstackClient(
       required('SHOTSTACK_API_KEY'),
       environment,
     );
     if (!briefing) {
-      const [article] =
-        await repository.listPublishedArticlesMissingBriefings(1);
+      const [article] = await repository.listPublishedArticlesMissingBriefings(
+        1,
+        articleId,
+      );
       if (!article) return;
 
       const model =

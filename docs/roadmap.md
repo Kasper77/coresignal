@@ -82,6 +82,11 @@
 3. Build the static export with `R2_PUBLIC_BASE_URL` set to that bucket's HTTPS delivery URL. Check the article using the exported site and review the MP4's duration, factual accuracy, legibility, and credit use. The export picks up newly ready videos on subsequent builds.
 4. Configure the bucket to expire objects under `briefings/` after 60 days, including objects left behind by an interrupted upload/DB update. Run `pnpm --filter @coresignal/worker briefings:once --cleanup-only` independently to synchronize expired database records. Use the same database, bucket, and Shotstack environment as the generator. The cleanup command needs R2 and PostgreSQL credentials and does not call Shotstack or OpenAI.
 
+**GitHub Actions**
+- For the staging preview, dispatch **CI** on `feat/m8-animated-briefings`. The `m8-staging` environment supplies `SHOTSTACK_API_KEY` (Sandbox), `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`. The job reuses the repository's OpenAI and Cloudflare account configuration, creates a temporary database, and publishes the MP4 link and artifact in the run summary.
+- For the live edition, apply migration `0007` and configure a separate production bucket and its HTTPS delivery URL. Set repository variables `M8_PRODUCTION_R2_BUCKET` and `M8_PRODUCTION_R2_PUBLIC_BASE_URL` and secrets `M8_PRODUCTION_SHOTSTACK_API_KEY`, `M8_PRODUCTION_R2_ACCESS_KEY_ID`, and `M8_PRODUCTION_R2_SECRET_ACCESS_KEY`.
+- Dispatch **CoreSignal M7 — Daily editorial pipeline** on `main` with both `confirm_run` and `generate_briefings` enabled. It attempts a video for each article in that day's edition before the static export. Video failures leave the article eligible for deployment. Check the briefing step for coverage and failures.
+
 **Product outcome:** Each of the five articles in a daily edition can have its own animated explainer, no longer than 30 seconds. The video should make the article's central idea understandable through motion graphics rather than simply reading or paraphrasing the article.
 
 **Visual format**

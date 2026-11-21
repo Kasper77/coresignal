@@ -8,7 +8,7 @@ import { articleBriefings, editorialArticles, publications } from './schema.js';
 type Database = ReturnType<typeof createDatabase>['db'];
 export function createArticleBriefingRepository(db: Database) {
   return {
-    async listPublishedArticlesMissingBriefings(limit = 1) {
+    async listPublishedArticlesMissingBriefings(limit = 1, articleId?: string) {
       return db
         .select({
           editorialArticleId: editorialArticles.id,
@@ -31,6 +31,7 @@ export function createArticleBriefingRepository(db: Database) {
           and(
             eq(editorialArticles.status, 'published'),
             isNull(articleBriefings.id),
+            articleId ? eq(editorialArticles.id, articleId) : undefined,
           ),
         )
         .orderBy(desc(publications.editionDate), publications.position)
@@ -75,7 +76,7 @@ export function createArticleBriefingRepository(db: Database) {
           ),
         );
     },
-    async findRendering(provider: string) {
+    async findRendering(provider: string, articleId?: string) {
       const [row] = await db
         .select({
           id: articleBriefings.id,
@@ -88,6 +89,9 @@ export function createArticleBriefingRepository(db: Database) {
           and(
             eq(articleBriefings.status, 'rendering'),
             eq(articleBriefings.provider, provider),
+            articleId
+              ? eq(articleBriefings.editorialArticleId, articleId)
+              : undefined,
           ),
         )
         .orderBy(articleBriefings.createdAt, articleBriefings.id)

@@ -21,6 +21,7 @@
     "sources:validate": "tsx src/cli/validate-sources.ts",
     "sources:register": "tsx src/cli/register-sources.ts",
     "publication:first-once": "tsx src/cli/first-publication-once.ts",
+    "briefings:edition": "node --import tsx src/cli/briefings-edition.ts",
     "briefings:once": "tsx src/cli/briefings-once.ts",
     "test": "vitest run src"
   },
