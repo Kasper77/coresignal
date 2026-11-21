@@ -162,7 +162,7 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
-          for attempt in 1 2 3; do
+          for attempt in 1 2; do
             if pnpm --filter @coresignal/worker briefings:edition; then exit 0; fi
           done
           exit 1

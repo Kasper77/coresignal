@@ -25,7 +25,10 @@ async function main() {
         {
           env: { ...process.env, BRIEFING_ARTICLE_ID: editorial_article_id },
           stdio: 'inherit',
-          timeout: 180_000,
+          timeout:
+            process.env.SHOTSTACK_ENVIRONMENT === 'production'
+              ? 330_000
+              : 450_000,
         },
       );
       const [briefing] = await client<{ status: string }[]>`

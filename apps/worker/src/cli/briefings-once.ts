@@ -150,22 +150,52 @@ async function main() {
       };
     }
 
-    // Keep individual invocations bounded. The persisted render ID allows
-    // another invocation to resume a slow or temporarily unavailable render.
-    for (let attempt = 0; attempt < 12; attempt++) {
-      if (attempt > 0) await delay(5_000);
+    // A later invocation resumes this render ID if the provider is still busy.
+    const waitMs = environment === 'stage' ? 300_000 : 180_000;
+    const deadline = performance.now() + waitMs;
+    const { id: briefingId, providerRenderId } = briefing;
+    let lastProviderStatus: string | undefined;
+    while (performance.now() < deadline) {
       const status = await reconcileBriefing(briefing, {
         repository,
-        provider,
+        provider: {
+          async status(id) {
+            const result = await provider.status(id);
+            const observed =
+              result.status === 'done' && !result.url
+                ? 'done-awaiting-media'
+                : result.status;
+            if (observed !== lastProviderStatus) {
+              lastProviderStatus = observed;
+              console.info(
+                JSON.stringify({
+                  briefingId,
+                  providerRenderId,
+                  providerStatus: observed,
+                }),
+              );
+            }
+            return result;
+          },
+        },
         storage,
       });
-      if (status === 'rendering') continue;
-      console.info(JSON.stringify({ briefingId: briefing.id, status }));
-      if (status === 'failed') process.exitCode = 1;
-      return;
+      if (status !== 'rendering') {
+        console.info(JSON.stringify({ briefingId, providerRenderId, status }));
+        if (status === 'failed') process.exitCode = 1;
+        return;
+      }
+      const remaining = deadline - performance.now();
+      if (remaining > 0) await delay(Math.min(5_000, remaining));
     }
-    console.info(
-      JSON.stringify({ briefingId: briefing.id, status: 'rendering' }),
+    console.warn(
+      JSON.stringify({
+        briefingId,
+        providerRenderId,
+        providerStatus: lastProviderStatus,
+        status: 'rendering',
+        waitMs,
+      }),
     );
   } finally {
     storage.close();
