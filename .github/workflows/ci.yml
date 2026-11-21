@@ -168,7 +168,7 @@ jobs:
           exit 1
       - name: Export the preview site
         env:
-          CORESIGNAL_STATIC_EXPORT_CI_FIXTURE: 'true'
+          CORESIGNAL_REQUIRE_PUBLISHED_EDITION: 'true'
         run: pnpm --filter @coresignal/web-static build
       - name: Verify the exported player and download the real video
         run: node apps/web-static/scripts/assert-briefing-preview.mjs
