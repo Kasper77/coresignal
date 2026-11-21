@@ -1,4 +1,3 @@
-import OpenAI from 'openai';
 import { z } from 'zod';
 import type {
   ArticleBriefingStoryboard,
@@ -31,6 +30,21 @@ export interface StoryboardInput {
   whyItMatters: string;
   keyInsights: Array<{ insight: string; explanation: string }>;
 }
+
+const responseSchema = z.object({
+  status: z.literal('completed'),
+  output_text: z.string().optional(),
+  output: z
+    .array(
+      z.object({
+        type: z.string(),
+        content: z
+          .array(z.object({ type: z.string(), text: z.string().optional() }))
+          .optional(),
+      }),
+    )
+    .optional(),
+});
 
 const schema = {
   type: 'object',
@@ -120,11 +134,10 @@ export function validateStoryboard(value: unknown): ArticleBriefingStoryboard {
 
 export async function generateStoryboard(
   input: StoryboardInput,
-  apiKey: string,
+  options: { model: string; request: (payload: unknown) => Promise<unknown> },
 ): Promise<ArticleBriefingStoryboard> {
-  const client = new OpenAI({ apiKey, timeout: 60_000 });
-  const response = await client.responses.create({
-    model: process.env.BRIEFING_STORYBOARD_MODEL ?? 'gpt-6-astra',
+  const response = await options.request({
+    model: options.model,
     input: [
       {
         role: 'system',
@@ -144,8 +157,17 @@ export async function generateStoryboard(
     },
   });
 
-  if (response.status !== 'completed' || !response.output_text) {
+  const parsed = responseSchema.safeParse(response);
+  if (!parsed.success)
     throw new Error('Storyboard generation did not complete.');
-  }
-  return validateStoryboard(JSON.parse(response.output_text));
+  const output =
+    parsed.data.output_text ??
+    parsed.data.output
+      ?.filter((item) => item.type === 'message')
+      .flatMap((item) => item.content ?? [])
+      .filter((item) => item.type === 'output_text')
+      .map((item) => item.text)
+      .join('');
+  if (!output?.trim()) throw new Error('Storyboard response has no text.');
+  return validateStoryboard(JSON.parse(output));
 }

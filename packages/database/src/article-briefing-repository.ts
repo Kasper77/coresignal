@@ -1,4 +1,8 @@
-import { and, eq, isNotNull, isNull, lte, or } from 'drizzle-orm';
+import {
+  BRIEFING_TTL_DAYS,
+  MAX_BRIEFING_DURATION_SECONDS,
+} from '@coresignal/domain';
+import { and, desc, eq, isNotNull, isNull, lte } from 'drizzle-orm';
 import type { createDatabase } from './client.js';
 import { articleBriefings, editorialArticles, publications } from './schema.js';
 type Database = ReturnType<typeof createDatabase>['db'];
@@ -29,12 +33,12 @@ export function createArticleBriefingRepository(db: Database) {
             isNull(articleBriefings.id),
           ),
         )
-        .orderBy(publications.publishedAt)
+        .orderBy(desc(publications.editionDate), publications.position)
         .limit(Math.max(1, Math.min(limit, 5)));
     },
     async createPendingBriefing(
       editorialArticleId: string,
-      storyboard: unknown,
+      storyboard: unknown = null,
     ) {
       const [row] = await db
         .insert(articleBriefings)
@@ -47,21 +51,48 @@ export function createArticleBriefingRepository(db: Database) {
       id: string,
       provider: string,
       providerRenderId: string,
+      storyboard: unknown,
     ) {
       const [row] = await db
         .update(articleBriefings)
-        .set({ status: 'rendering', provider, providerRenderId })
+        .set({ status: 'rendering', provider, providerRenderId, storyboard })
         .where(
           and(
             eq(articleBriefings.id, id),
-            or(
-              eq(articleBriefings.status, 'pending'),
-              eq(articleBriefings.status, 'failed'),
-            ),
+            eq(articleBriefings.status, 'pending'),
           ),
         )
         .returning({ id: articleBriefings.id });
       return Boolean(row);
+    },
+    async discardPending(id: string) {
+      await db
+        .delete(articleBriefings)
+        .where(
+          and(
+            eq(articleBriefings.id, id),
+            eq(articleBriefings.status, 'pending'),
+          ),
+        );
+    },
+    async findRendering(provider: string) {
+      const [row] = await db
+        .select({
+          id: articleBriefings.id,
+          providerRenderId: articleBriefings.providerRenderId,
+          storyboard: articleBriefings.storyboard,
+          createdAt: articleBriefings.createdAt,
+        })
+        .from(articleBriefings)
+        .where(
+          and(
+            eq(articleBriefings.status, 'rendering'),
+            eq(articleBriefings.provider, provider),
+          ),
+        )
+        .orderBy(articleBriefings.createdAt, articleBriefings.id)
+        .limit(1);
+      return row ?? null;
     },
     async markReady(input: {
       id: string;
@@ -73,14 +104,16 @@ export function createArticleBriefingRepository(db: Database) {
         !input.objectKey.trim() ||
         !Number.isInteger(input.durationSeconds) ||
         input.durationSeconds < 1 ||
-        input.durationSeconds > 30
+        input.durationSeconds > MAX_BRIEFING_DURATION_SECONDS
       ) {
         throw new Error(
           'Ready briefing requires an object key and a duration from 1–30 seconds.',
         );
       }
       const readyAt = input.readyAt ?? new Date();
-      const expiresAt = new Date(readyAt.getTime() + 60 * 86400000);
+      const expiresAt = new Date(
+        readyAt.getTime() + BRIEFING_TTL_DAYS * 86_400_000,
+      );
       const [row] = await db
         .update(articleBriefings)
         .set({
@@ -91,19 +124,30 @@ export function createArticleBriefingRepository(db: Database) {
           expiresAt,
           lastErrorCode: null,
         })
-        .where(eq(articleBriefings.id, input.id))
+        .where(
+          and(
+            eq(articleBriefings.id, input.id),
+            eq(articleBriefings.status, 'rendering'),
+          ),
+        )
         .returning({ id: articleBriefings.id });
       return Boolean(row);
     },
-    async markFailed(id: string, errorCode: string) {
+    async markFailed(
+      id: string,
+      status: 'pending' | 'rendering',
+      errorCode: string,
+    ) {
       const [row] = await db
         .update(articleBriefings)
         .set({ status: 'failed', lastErrorCode: errorCode.slice(0, 64) })
-        .where(eq(articleBriefings.id, id))
+        .where(
+          and(eq(articleBriefings.id, id), eq(articleBriefings.status, status)),
+        )
         .returning({ id: articleBriefings.id });
       return Boolean(row);
     },
-    async listExpired(now = new Date(), limit = 100) {
+    async listExpired(provider: string, now: Date, limit = 100) {
       return db
         .select({
           id: articleBriefings.id,
@@ -113,17 +157,26 @@ export function createArticleBriefingRepository(db: Database) {
         .where(
           and(
             eq(articleBriefings.status, 'ready'),
+            eq(articleBriefings.provider, provider),
             isNotNull(articleBriefings.objectKey),
             lte(articleBriefings.expiresAt, now),
           ),
         )
+        .orderBy(articleBriefings.expiresAt, articleBriefings.id)
         .limit(limit);
     },
-    async markExpired(id: string) {
+    async markExpired(id: string, objectKey: string, now: Date) {
       const [row] = await db
         .update(articleBriefings)
         .set({ status: 'expired', objectKey: null })
-        .where(eq(articleBriefings.id, id))
+        .where(
+          and(
+            eq(articleBriefings.id, id),
+            eq(articleBriefings.status, 'ready'),
+            eq(articleBriefings.objectKey, objectKey),
+            lte(articleBriefings.expiresAt, now),
+          ),
+        )
         .returning({ id: articleBriefings.id });
       return Boolean(row);
     },

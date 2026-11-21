@@ -3,7 +3,7 @@ import type {
   BriefingScene,
 } from '@coresignal/domain';
 interface Response {
-  response?: { id?: string; status?: string; url?: string };
+  response?: { id?: string; status?: string; url?: string; duration?: number };
 }
 function esc(s: string) {
   return s
@@ -57,6 +57,7 @@ export function createShotstackEdit(storyboard: ArticleBriefingStoryboard) {
       aspectRatio: '16:9',
       fps: 30,
       quality: 'medium',
+      destinations: [{ provider: 'shotstack', exclude: true }],
     },
   };
 }
@@ -78,23 +79,34 @@ export class ShotstackClient {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': this.key },
       body: JSON.stringify(createShotstackEdit(storyboard)),
+      signal: AbortSignal.timeout(15_000),
     });
     const payload = (await response.json()) as Response;
     if (!response.ok || !payload.response?.id)
       throw new Error(`Shotstack submit failed (HTTP ${response.status}).`);
     return payload.response.id;
   }
-  async status(id: string): Promise<{ status: string; url?: string }> {
+  async status(
+    id: string,
+  ): Promise<{ status: string; url?: string; duration?: number }> {
     const response = await this.fetcher(
       `${this.base}/render/${encodeURIComponent(id)}`,
-      { headers: { 'x-api-key': this.key } },
+      {
+        headers: { 'x-api-key': this.key },
+        signal: AbortSignal.timeout(15_000),
+      },
     );
+    if (response.status === 404) return { status: 'not-found' };
     const payload = (await response.json()) as Response;
     if (!response.ok || !payload.response?.status)
       throw new Error(`Shotstack status failed (HTTP ${response.status}).`);
-    const url = payload.response.url;
+    const { url, duration } = payload.response;
     if (url && new URL(url).protocol !== 'https:')
       throw new Error('Provider returned non-HTTPS URL.');
-    return { status: payload.response.status, ...(url ? { url } : {}) };
+    return {
+      status: payload.response.status,
+      ...(url ? { url } : {}),
+      ...(duration === undefined ? {} : { duration }),
+    };
   }
 }
