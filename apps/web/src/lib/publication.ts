@@ -112,13 +112,50 @@ export function parseEditionDate(value: string): Date | null {
   return date;
 }
 
-type BriefingRow = PublishedArticleRow & { briefingStatus?: string | null; briefingObjectKey?: string | null; briefingDurationSeconds?: number | null; briefingExpiresAt?: Date | null; };
+type BriefingRow = PublishedArticleRow & {
+  briefingStatus?: string | null;
+  briefingObjectKey?: string | null;
+  briefingDurationSeconds?: number | null;
+  briefingExpiresAt?: Date | null;
+};
+
 function toPublishedArticle(row: BriefingRow): PublishedArticle {
-  const {briefingStatus,briefingObjectKey,briefingDurationSeconds,briefingExpiresAt,...article}=row;
-  const result:PublishedArticle={...article,keyInsights:article.keyInsights as EditorialKeyInsight[],practicalTakeaways:article.practicalTakeaways as EditorialPracticalTakeaway[],originalSource:article.originalSource as EditorialSource};
-  const base=process.env.R2_PUBLIC_BASE_URL;
-  if(briefingStatus==='ready'&&briefingObjectKey&&briefingDurationSeconds&&briefingDurationSeconds<=30&&briefingExpiresAt&&briefingExpiresAt.getTime()>Date.now()&&base){
-    const url=new URL(base);if(url.protocol==='https:'){const key=briefingObjectKey.split('/').map(encodeURIComponent).join('/');result.briefing={playbackUrl:new URL(key,url.toString().replace(/\\/?$/,'/')).toString(),durationSeconds:briefingDurationSeconds};}
+  const {
+    briefingStatus,
+    briefingObjectKey,
+    briefingDurationSeconds,
+    briefingExpiresAt,
+    ...article
+  } = row;
+  const result: PublishedArticle = {
+    ...article,
+    keyInsights: article.keyInsights as EditorialKeyInsight[],
+    practicalTakeaways: article.practicalTakeaways as EditorialPracticalTakeaway[],
+    originalSource: article.originalSource as EditorialSource,
+  };
+  const publicBase = process.env.R2_PUBLIC_BASE_URL;
+  if (
+    briefingStatus === 'ready' &&
+    briefingObjectKey &&
+    briefingDurationSeconds !== null &&
+    briefingDurationSeconds !== undefined &&
+    briefingDurationSeconds > 0 &&
+    briefingDurationSeconds <= 30 &&
+    briefingExpiresAt &&
+    briefingExpiresAt.getTime() > Date.now() &&
+    publicBase
+  ) {
+    const baseUrl = new URL(publicBase);
+    if (baseUrl.protocol === 'https:') {
+      const key = briefingObjectKey.split('/').map(encodeURIComponent).join('/');
+      const normalizedBase = baseUrl.toString().endsWith('/')
+        ? baseUrl.toString()
+        : baseUrl.toString() + '/';
+      result.briefing = {
+        playbackUrl: new URL(key, normalizedBase).toString(),
+        durationSeconds: briefingDurationSeconds,
+      };
+    }
   }
   return result;
 }
@@ -251,10 +288,10 @@ export async function getPublishedArticle(
         canonicalUrl: rawArticles.canonicalUrl,
         editionDate: publications.editionDate,
         publishedAt: publications.publishedAt,
-      briefingStatus: articleBriefings.status,
-      briefingObjectKey: articleBriefings.objectKey,
-      briefingDurationSeconds: articleBriefings.durationSeconds,
-      briefingExpiresAt: articleBriefings.expiresAt,
+        briefingStatus: articleBriefings.status,
+        briefingObjectKey: articleBriefings.objectKey,
+        briefingDurationSeconds: articleBriefings.durationSeconds,
+        briefingExpiresAt: articleBriefings.expiresAt,
       })
       .from(publications)
       .innerJoin(
