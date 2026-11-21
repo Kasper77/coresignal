@@ -7,6 +7,7 @@ export interface BriefingScene {
   headline: string;
   detail: string;
   visual: 'nodes' | 'flow' | 'comparison' | 'metric';
+  labels: string[];
   accent: 'blue' | 'mint' | 'amber';
 }
 export interface ArticleBriefingStoryboard {

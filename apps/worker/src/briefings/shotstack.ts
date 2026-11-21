@@ -1,6 +1,7 @@
-import type {
-  ArticleBriefingStoryboard,
-  BriefingScene,
+import {
+  MAX_BRIEFING_DURATION_SECONDS,
+  type ArticleBriefingStoryboard,
+  type BriefingScene,
 } from '@coresignal/domain';
 interface Response {
   response?: { id?: string; status?: string; url?: string; duration?: number };
@@ -13,30 +14,97 @@ function esc(s: string) {
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
 }
+const WIDTH = 1280;
+const HEIGHT = 720;
+
+function diagram(scene: BriefingScene): string {
+  const [first, second, third] = scene.labels.map(esc);
+  const node = (label: string | undefined, step: number) =>
+    `<span class="node step-${step}">${label ?? ''}</span>`;
+  const link = '<i class="link" aria-hidden="true"></i>';
+
+  switch (scene.visual) {
+    case 'nodes':
+      return `${node(first, 1)}<i class="fork" aria-hidden="true"></i><div class="branches">${node(second, 2)}${node(third, 3)}</div>`;
+    case 'flow':
+      return `${node(first, 1)}${link}${node(second, 2)}${link}${node(third, 3)}`;
+    case 'comparison':
+      return `${node(first, 1)}${link}${node(second, 2)}`;
+    case 'metric':
+      return `<i class="signal" aria-hidden="true"></i>${node(first, 1)}${link}${node(second, 2)}`;
+  }
+}
+
 function clip(scene: BriefingScene) {
-  const accent = { blue: '#3158B7', mint: '#61D4B5', amber: '#E7B35C' }[
+  const accent = { blue: '#8EABF0', mint: '#61D4B5', amber: '#E7B35C' }[
     scene.accent
   ];
-  const visual = {
-    nodes: 'CONNECTED SYSTEM',
-    flow: 'END-TO-END FLOW',
-    comparison: 'BEFORE / AFTER',
-    metric: 'MEASURE THE SIGNAL',
-  }[scene.visual];
-  const html = `<!doctype html><html><head><style>
- *{box-sizing:border-box}body{margin:0;width:1920px;height:1080px;background:#101A29;color:#F4F2EC;font-family:Arial,sans-serif;overflow:hidden}
- .frame{height:100%;padding:100px 130px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
- .brand{font-size:28px;letter-spacing:5px;font-weight:800}.brand b{color:${accent}}
- .kicker{color:${accent};font-size:25px;letter-spacing:6px;text-transform:uppercase}
- h1{font-size:84px;line-height:1.02;max-width:1500px;margin:28px 0 20px;letter-spacing:-3px}
- p{font-size:38px;line-height:1.35;color:#BFC8D4;max-width:1400px;margin:0}
- .visual{display:flex;align-items:center;gap:26px}.node{border:2px solid ${accent};padding:22px 34px;border-radius:18px;font-size:25px;background:#17273B}
- .line{width:110px;height:3px;background:${accent};position:relative}.line:after{content:'';position:absolute;right:0;top:-8px;border:9px solid transparent;border-left-color:${accent}}
- .tag{position:absolute;right:130px;bottom:100px;color:#8292A8;font-size:20px;letter-spacing:5px}</style></head><body>
- <div class="frame"><div class="brand">CORE<b>SIGNAL</b></div><div><div class="kicker">${esc(scene.kicker)} · ${visual}</div><h1>${esc(scene.headline)}</h1><p>${esc(scene.detail)}</p></div>
- <div class="visual"><span class="node">INPUT</span><i class="line"></i><span class="node">${visual}</span><i class="line"></i><span class="node">OUTCOME</span></div><div class="tag">ENGINEERING SIGNAL. ZERO NOISE.</div></div></body></html>`;
+  const html = `<div class="frame">
+    <div class="brand">CORE<b>SIGNAL</b></div>
+    <div class="copy">
+      <div class="kicker">${esc(scene.kicker)}</div>
+      <h1>${esc(scene.headline)}</h1>
+      <p>${esc(scene.detail)}</p>
+    </div>
+    <div class="visual ${scene.visual}">${diagram(scene)}</div>
+  </div>`;
+  const css = `
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: ${WIDTH}px; height: ${HEIGHT}px; overflow: hidden;
+      background: #101A29; color: #F4F2EC; font-family: Arial, sans-serif;
+    }
+    .frame { position: absolute; inset: 0; padding: 60px 86px; }
+    .brand { font-size: 21px; letter-spacing: 5px; font-weight: 800; }
+    .brand b, .kicker { color: ${accent}; }
+    .copy { position: absolute; top: 144px; left: 86px; right: 86px; overflow-wrap: anywhere; }
+    .kicker { font-size: 19px; letter-spacing: 4px; text-transform: uppercase; }
+    h1 { font-size: 56px; line-height: 1.04; margin: 20px 0 16px; letter-spacing: -1px; }
+    p { font-size: 29px; line-height: 1.3; color: #C3CCD8; margin: 0; max-width: 1010px; }
+    .visual {
+      position: absolute; top: 496px; left: 86px; right: 86px; height: 140px;
+      display: flex; align-items: center; gap: 24px;
+    }
+    .node {
+      border: 2px solid ${accent}; padding: 14px 23px; border-radius: 12px;
+      background: #17273B; min-width: 164px; max-width: 312px; text-align: center; overflow-wrap: anywhere;
+      font-size: 21px; line-height: 1.15; font-weight: 700;
+      animation: reveal 0.35s ease-out both;
+    }
+    .step-1 { animation-delay: 0.13s; }
+    .step-2 { animation-delay: 0.45s; }
+    .step-3 { animation-delay: 0.77s; }
+    .link, .fork {
+      display: block; flex: 0 0 62px; position: relative;
+      animation: connect 0.3s ease-out 0.28s both; transform-origin: left;
+    }
+    .link { height: 2px; background: ${accent}; }
+    .link::after {
+      content: ''; position: absolute; top: -5px; right: 0; width: 10px; height: 10px;
+      border-right: 2px solid ${accent}; border-top: 2px solid ${accent}; transform: rotate(45deg);
+    }
+    .link:nth-of-type(2) { animation-delay: 0.6s; }
+    .fork { height: 64px; border: solid ${accent}; border-width: 2px 0 2px 2px; }
+    .fork::before { content: ''; position: absolute; top: 29px; left: -24px; width: 24px; height: 2px; background: ${accent}; }
+    .branches { display: flex; flex-direction: column; gap: 10px; }
+    .branches .node { padding-top: 10px; padding-bottom: 10px; }
+    .comparison .step-1 { border-color: #8292A8; }
+    .comparison .step-2, .metric .step-1 { background: ${accent}; color: #101A29; }
+    .signal {
+      flex: 0 0 20px; height: 20px; border-radius: 50%; background: ${accent};
+      box-shadow: 0 0 0 8px #FFFFFF19; animation: pulse 0.65s ease-out 0.2s 2;
+    }
+    @keyframes reveal {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes connect { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: scaleX(1); } }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 16px #FFFFFF19; } }
+  `;
   return {
-    asset: { type: 'html', html, css: '', width: 1920, height: 1080 },
+    asset: { type: 'html5', html, css },
+    width: WIDTH,
+    height: HEIGHT,
     start: scene.start,
     length: scene.duration,
     fit: 'contain',
@@ -44,7 +112,7 @@ function clip(scene: BriefingScene) {
   };
 }
 export function createShotstackEdit(storyboard: ArticleBriefingStoryboard) {
-  if (storyboard.durationSeconds > 30)
+  if (storyboard.durationSeconds > MAX_BRIEFING_DURATION_SECONDS)
     throw new Error('Briefing exceeds 30 seconds.');
   return {
     timeline: {
