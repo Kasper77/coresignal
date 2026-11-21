@@ -61,7 +61,20 @@
 
 ### M8: Animated article briefings
 
-**Status:** Planned — not implemented.
+**Status:** Foundation in progress — branch `feat/m8-animated-briefings`.
+
+**Initial implementation slice**
+- Add article-linked briefing metadata with lifecycle states and a 60-day expiry.
+- Generate a validated 15–30 second structured storyboard from a published article.
+- Submit a branded motion-graphics edit to Shotstack (stage by default); generation remains outside the publication path.
+- Display a native video player only when a ready, non-expired object key resolves against an HTTPS media base URL.
+- Render polling, R2 upload, expiry deletion and final production validation remain required before enabling rollout.
+
+**Guardrails**
+- Generation requires explicit `BRIEFINGS_ENABLED=true` and processes at most one article.
+- Shotstack stage is default; production rendering requires explicit approval and credit/cost review.
+- Persist an R2 object key, never a temporary provider URL. A storage adapter is not yet enabled.
+- Rendering failures must not affect publication.
 
 **Product outcome:** Each of the five articles in a daily edition can have its own animated explainer, no longer than 30 seconds. The video should make the article's central idea understandable through motion graphics rather than simply reading or paraphrasing the article.
 

@@ -787,3 +787,9 @@ select {
     padding: 20px;
   }
 }
+
+.article-briefing{margin:0 0 44px;border:1px solid var(--rule);background:var(--night);padding:18px}
+.briefing-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;color:#aab6c7;font-family:'Courier New',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.briefing-heading .eyebrow{color:#8eabf0}
+.briefing-player{display:block;width:100%;aspect-ratio:16/9;background:#101A29;object-fit:contain}
+.briefing-caption{margin:12px 0 0;color:#aab6c7;font-size:12px;line-height:1.5}

@@ -9,7 +9,7 @@ import type {
 } from '@coresignal/domain';
 import * as schema from '../../../../packages/database/src/schema';
 
-const { editorialArticles, publications, rawArticles, sources } = schema;
+const { articleBriefings, editorialArticles, publications, rawArticles, sources } = schema;
 
 function createWebDatabase(connectionString: string) {
   // Reuse one bounded pool per process. Static generation can request many
@@ -55,6 +55,7 @@ export interface PublishedArticle {
   canonicalUrl: string;
   editionDate: Date;
   publishedAt: Date;
+  briefing?: { playbackUrl: string; durationSeconds: number };
 }
 
 export interface PublishedEdition {
@@ -111,13 +112,15 @@ export function parseEditionDate(value: string): Date | null {
   return date;
 }
 
-function toPublishedArticle(row: PublishedArticleRow): PublishedArticle {
-  return {
-    ...row,
-    keyInsights: row.keyInsights as EditorialKeyInsight[],
-    practicalTakeaways: row.practicalTakeaways as EditorialPracticalTakeaway[],
-    originalSource: row.originalSource as EditorialSource,
-  };
+type BriefingRow = PublishedArticleRow & { briefingStatus?: string | null; briefingObjectKey?: string | null; briefingDurationSeconds?: number | null; briefingExpiresAt?: Date | null; };
+function toPublishedArticle(row: BriefingRow): PublishedArticle {
+  const {briefingStatus,briefingObjectKey,briefingDurationSeconds,briefingExpiresAt,...article}=row;
+  const result:PublishedArticle={...article,keyInsights:article.keyInsights as EditorialKeyInsight[],practicalTakeaways:article.practicalTakeaways as EditorialPracticalTakeaway[],originalSource:article.originalSource as EditorialSource};
+  const base=process.env.R2_PUBLIC_BASE_URL;
+  if(briefingStatus==='ready'&&briefingObjectKey&&briefingDurationSeconds&&briefingDurationSeconds<=30&&briefingExpiresAt&&briefingExpiresAt.getTime()>Date.now()&&base){
+    const url=new URL(base);if(url.protocol==='https:'){const key=briefingObjectKey.split('/').map(encodeURIComponent).join('/');result.briefing={playbackUrl:new URL(key,url.toString().replace(/\\/?$/,'/')).toString(),durationSeconds:briefingDurationSeconds};}
+  }
+  return result;
 }
 
 async function getEditionFromDatabase(
@@ -141,6 +144,10 @@ async function getEditionFromDatabase(
       canonicalUrl: rawArticles.canonicalUrl,
       editionDate: publications.editionDate,
       publishedAt: publications.publishedAt,
+      briefingStatus: articleBriefings.status,
+      briefingObjectKey: articleBriefings.objectKey,
+      briefingDurationSeconds: articleBriefings.durationSeconds,
+      briefingExpiresAt: articleBriefings.expiresAt,
     })
     .from(publications)
     .innerJoin(
@@ -149,6 +156,7 @@ async function getEditionFromDatabase(
     )
     .innerJoin(rawArticles, eq(editorialArticles.rawArticleId, rawArticles.id))
     .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
+    .leftJoin(articleBriefings, eq(articleBriefings.editorialArticleId, editorialArticles.id))
     .where(
       and(
         eq(publications.editionDate, editionDate),
@@ -243,6 +251,10 @@ export async function getPublishedArticle(
         canonicalUrl: rawArticles.canonicalUrl,
         editionDate: publications.editionDate,
         publishedAt: publications.publishedAt,
+      briefingStatus: articleBriefings.status,
+      briefingObjectKey: articleBriefings.objectKey,
+      briefingDurationSeconds: articleBriefings.durationSeconds,
+      briefingExpiresAt: articleBriefings.expiresAt,
       })
       .from(publications)
       .innerJoin(
@@ -254,6 +266,7 @@ export async function getPublishedArticle(
         eq(editorialArticles.rawArticleId, rawArticles.id),
       )
       .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
+      .leftJoin(articleBriefings, eq(articleBriefings.editorialArticleId, editorialArticles.id))
       .where(
         and(
           eq(editorialArticles.id, id),

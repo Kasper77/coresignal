@@ -20,7 +20,8 @@
     "workflow:schedule": "tsx src/cli/temporal-schedule.ts",
     "sources:validate": "tsx src/cli/validate-sources.ts",
     "sources:register": "tsx src/cli/register-sources.ts",
-    "publication:first-once": "tsx src/cli/first-publication-once.ts"
+    "publication:first-once": "tsx src/cli/first-publication-once.ts",
+    "briefings:once": "tsx src/cli/briefings-once.ts"
   },
   "dependencies": {
     "@coresignal/database": "workspace:*",

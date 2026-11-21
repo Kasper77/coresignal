@@ -86,6 +86,13 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           </header>
 
           <div className="article-body">
+            {article.briefing ? (
+              <section className="article-briefing" aria-label="Animated article briefing">
+                <div className="briefing-heading"><span className="eyebrow">THE SIGNAL IN MOTION</span><span>{article.briefing.durationSeconds}s explainer</span></div>
+                <video className="briefing-player" controls playsInline preload="metadata" aria-label={`Animated explainer: ${article.headline}`} src={article.briefing.playbackUrl} />
+                <p className="briefing-caption">A short visual explanation of the central idea.</p>
+              </section>
+            ) : null}
             <section className="article-big-idea">
               <p className="eyebrow">The big idea</p>
               <p>{article.bigIdea}</p>
