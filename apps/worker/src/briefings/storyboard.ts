@@ -54,22 +54,28 @@ const schema = {
 } as const;
 
 function words(value: string): number {
-  return value.trim().split(/\s+/).filter(Boolean).length;
+  return value.trim().split(/\\s+/).filter(Boolean).length;
 }
 
 export function validateStoryboard(value: unknown): ArticleBriefingStoryboard {
   const parsed = Input.parse(value);
   const scenes = [...parsed.scenes].sort((a, b) => a.start - b.start);
   const end = scenes.reduce((latest, scene) => Math.max(latest, scene.start + scene.duration), 0);
+  const firstScene = scenes[0];
 
   if (end < 15 || end > 30) {
     throw new Error('Storyboard duration must be 15–30 seconds.');
   }
-  if (scenes[0].start !== 0) {
+  if (!firstScene || firstScene.start !== 0) {
     throw new Error('First scene must start at zero.');
   }
   for (let index = 1; index < scenes.length; index += 1) {
-    if (scenes[index].start < scenes[index - 1].start + scenes[index - 1].duration) {
+    const previousScene = scenes[index - 1];
+    const currentScene = scenes[index];
+    if (!previousScene || !currentScene) {
+      throw new Error('Storyboard scene sequence is invalid.');
+    }
+    if (currentScene.start < previousScene.start + previousScene.duration) {
       throw new Error('Storyboard scenes overlap.');
     }
   }
