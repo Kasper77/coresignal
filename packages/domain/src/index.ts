@@ -77,4 +77,4 @@ export interface EditorialArticle extends GeneratedEditorialContent {
   createdAt: Date;
 }
 
-export * from './article-briefing.js';
+export * from './article-briefing';
