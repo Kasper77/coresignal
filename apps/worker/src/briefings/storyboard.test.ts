@@ -46,12 +46,14 @@ describe('validateStoryboard', () => {
     })).toThrow(/start at zero/);
   });
 
-  it('rejects excessive on-screen copy', () => {
+  it('rejects excessive on-screen copy after schema validation', () => {
+    const longButValidDetail = Array(29).fill('word').join(' ');
+    expect(longButValidDetail.length).toBeLessThanOrEqual(150);
     expect(() => validateStoryboard({
       ...sample,
       scenes: sample.scenes.map((scene) => ({
         ...scene,
-        detail: 'word '.repeat(60),
+        detail: longButValidDetail,
       })),
     })).toThrow(/90 words/);
   });
