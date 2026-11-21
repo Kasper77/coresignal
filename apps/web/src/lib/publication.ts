@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, max, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, max, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import type {
@@ -7,6 +7,7 @@ import type {
   EditorialPracticalTakeaway,
   EditorialSource,
 } from '@coresignal/domain';
+import { MAX_BRIEFING_DURATION_SECONDS } from '../../../../packages/domain/src/article-briefing';
 import * as schema from '../../../../packages/database/src/schema';
 
 const {
@@ -61,7 +62,6 @@ export interface PublishedArticle {
   canonicalUrl: string;
   editionDate: Date;
   publishedAt: Date;
-  briefing?: { playbackUrl: string; durationSeconds: number };
 }
 
 export interface PublishedEdition {
@@ -118,56 +118,85 @@ export function parseEditionDate(value: string): Date | null {
   return date;
 }
 
-type BriefingRow = PublishedArticleRow & {
-  briefingStatus?: string | null;
-  briefingObjectKey?: string | null;
-  briefingDurationSeconds?: number | null;
-  briefingExpiresAt?: Date | null;
-};
-
-function toPublishedArticle(row: BriefingRow): PublishedArticle {
-  const {
-    briefingStatus,
-    briefingObjectKey,
-    briefingDurationSeconds,
-    briefingExpiresAt,
-    ...article
-  } = row;
-  const result: PublishedArticle = {
+function toPublishedArticle(article: PublishedArticleRow): PublishedArticle {
+  return {
     ...article,
     keyInsights: article.keyInsights as EditorialKeyInsight[],
     practicalTakeaways:
       article.practicalTakeaways as EditorialPracticalTakeaway[],
     originalSource: article.originalSource as EditorialSource,
   };
-  const publicBase = process.env.R2_PUBLIC_BASE_URL;
+}
+
+export interface ArticleBriefing {
+  playbackUrl: string;
+  durationSeconds: number;
+  expiresAtMs: number;
+}
+
+export async function getPublishedArticleBriefing(
+  id: string,
+): Promise<ArticleBriefing | null> {
+  const configuredBase = process.env.R2_PUBLIC_BASE_URL;
+  if (!configuredBase || !URL.canParse(configuredBase)) return null;
+  const base = new URL(configuredBase);
   if (
-    briefingStatus === 'ready' &&
-    briefingObjectKey &&
-    briefingDurationSeconds !== null &&
-    briefingDurationSeconds !== undefined &&
-    briefingDurationSeconds > 0 &&
-    briefingDurationSeconds <= 30 &&
-    briefingExpiresAt &&
-    briefingExpiresAt.getTime() > Date.now() &&
-    publicBase
+    base.protocol !== 'https:' ||
+    base.username ||
+    base.password ||
+    base.search ||
+    base.hash
   ) {
-    const baseUrl = new URL(publicBase);
-    if (baseUrl.protocol === 'https:') {
-      const key = briefingObjectKey
-        .split('/')
-        .map(encodeURIComponent)
-        .join('/');
-      const normalizedBase = baseUrl.toString().endsWith('/')
-        ? baseUrl.toString()
-        : baseUrl.toString() + '/';
-      result.briefing = {
-        playbackUrl: new URL(key, normalizedBase).toString(),
-        durationSeconds: briefingDurationSeconds,
-      };
-    }
+    return null;
   }
-  return result;
+  if (!base.pathname.endsWith('/')) base.pathname += '/';
+
+  try {
+    return await withDatabase(async (db) => {
+      const [briefing] = await db
+        .select({
+          objectKey: articleBriefings.objectKey,
+          durationSeconds: articleBriefings.durationSeconds,
+          expiresAt: articleBriefings.expiresAt,
+        })
+        .from(articleBriefings)
+        .where(
+          and(
+            eq(articleBriefings.editorialArticleId, id),
+            eq(articleBriefings.status, 'ready'),
+            gt(articleBriefings.expiresAt, new Date()),
+          ),
+        )
+        .limit(1);
+      if (
+        !briefing ||
+        !briefing.objectKey ||
+        !briefing.expiresAt ||
+        !briefing.durationSeconds ||
+        briefing.durationSeconds < 1 ||
+        briefing.durationSeconds > MAX_BRIEFING_DURATION_SECONDS
+      ) {
+        return null;
+      }
+
+      const parts = briefing.objectKey.split('/');
+      if (parts.some((part) => !part || part === '.' || part === '..'))
+        return null;
+      const playbackUrl = new URL(
+        parts.map(encodeURIComponent).join('/'),
+        base,
+      );
+      return {
+        playbackUrl: playbackUrl.href,
+        durationSeconds: briefing.durationSeconds,
+        expiresAtMs: briefing.expiresAt.getTime(),
+      };
+    });
+  } catch {
+    // An unavailable briefing table or lookup must not hide the article.
+    console.warn('Unable to load article briefing metadata.');
+    return null;
+  }
 }
 
 async function getEditionFromDatabase(
@@ -191,10 +220,6 @@ async function getEditionFromDatabase(
       canonicalUrl: rawArticles.canonicalUrl,
       editionDate: publications.editionDate,
       publishedAt: publications.publishedAt,
-      briefingStatus: articleBriefings.status,
-      briefingObjectKey: articleBriefings.objectKey,
-      briefingDurationSeconds: articleBriefings.durationSeconds,
-      briefingExpiresAt: articleBriefings.expiresAt,
     })
     .from(publications)
     .innerJoin(
@@ -203,10 +228,6 @@ async function getEditionFromDatabase(
     )
     .innerJoin(rawArticles, eq(editorialArticles.rawArticleId, rawArticles.id))
     .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
-    .leftJoin(
-      articleBriefings,
-      eq(articleBriefings.editorialArticleId, editorialArticles.id),
-    )
     .where(
       and(
         eq(publications.editionDate, editionDate),
@@ -301,10 +322,6 @@ export async function getPublishedArticle(
         canonicalUrl: rawArticles.canonicalUrl,
         editionDate: publications.editionDate,
         publishedAt: publications.publishedAt,
-        briefingStatus: articleBriefings.status,
-        briefingObjectKey: articleBriefings.objectKey,
-        briefingDurationSeconds: articleBriefings.durationSeconds,
-        briefingExpiresAt: articleBriefings.expiresAt,
       })
       .from(publications)
       .innerJoin(
@@ -316,10 +333,6 @@ export async function getPublishedArticle(
         eq(editorialArticles.rawArticleId, rawArticles.id),
       )
       .innerJoin(sources, eq(rawArticles.sourceId, sources.id))
-      .leftJoin(
-        articleBriefings,
-        eq(articleBriefings.editorialArticleId, editorialArticles.id),
-      )
       .where(
         and(
           eq(editorialArticles.id, id),

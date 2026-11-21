@@ -816,9 +816,3 @@ select {
   background: #101a29;
   object-fit: contain;
 }
-.briefing-caption {
-  margin: 12px 0 0;
-  color: #aab6c7;
-  font-size: 12px;
-  line-height: 1.5;
-}
