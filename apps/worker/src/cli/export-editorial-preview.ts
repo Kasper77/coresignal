@@ -58,7 +58,7 @@ async function main(): Promise<void> {
       .orderBy(desc(editorialArticles.createdAt))
       .limit(25);
 
-    if (articles.length === 0) {
+    if (articles.length === 0 && !process.argv.includes('--allow-empty')) {
       throw new Error(
         'No independently validated articles are available for editorial review.',
       );
@@ -125,7 +125,9 @@ async function main(): Promise<void> {
         '',
         `Validated articles ready for publication: ${articles.length}`,
         '',
-        'Every article below passed the independent editorial validation gate. Review the complete editorial output and its source links.',
+        articles.length === 0
+          ? 'No independently validated articles are available for editorial review.'
+          : 'Every article below passed the independent editorial validation gate. Review the complete editorial output and its source links.',
         '',
         ...sections,
       ].join('\n'),

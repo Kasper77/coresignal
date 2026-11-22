@@ -2,6 +2,7 @@ import {
   createDatabase,
   createPublicationRepository,
 } from '@coresignal/database';
+import { appendFile } from 'node:fs/promises';
 import pino from 'pino';
 import { runPublicationCycle } from '../publication.js';
 
@@ -27,6 +28,12 @@ async function main(): Promise<void> {
       },
     );
 
+    if (process.env.GITHUB_OUTPUT) {
+      await appendFile(
+        process.env.GITHUB_OUTPUT,
+        `new_publication=${result.created}\narticle_count=${result.articleCount}\n`,
+      );
+    }
     console.info(JSON.stringify(result, null, 2));
   } finally {
     await client.end({ timeout: 5 });

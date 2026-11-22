@@ -287,6 +287,7 @@ export function createPublicationRepository(db: Database) {
             0,
           ) + 1;
         if (position > 5) return false;
+        const firstAvailablePosition = position;
 
         for (const editorialArticleId of editorialArticleIds.slice(
           0,
@@ -345,7 +346,7 @@ export function createPublicationRepository(db: Database) {
           position += 1;
         }
 
-        return position > 1;
+        return position > firstAvailablePosition;
       });
 
       return {

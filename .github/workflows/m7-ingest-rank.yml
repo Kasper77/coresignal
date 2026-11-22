@@ -97,12 +97,13 @@ jobs:
         run: pnpm --filter @coresignal/worker editorial:once
 
       - name: Export validated editorial review
-        run: pnpm --filter @coresignal/worker editorial:export-preview
+        run: pnpm --filter @coresignal/worker editorial:export-preview --allow-empty
 
       - name: Pin the edition date for publication and video generation
         run: date -u +EDITION_DATE=%F >> "$GITHUB_ENV"
 
       - name: Publish the validated daily edition
+        id: publication
         run: pnpm --filter @coresignal/worker publication:once
 
       - name: Upload editorial review artifact
@@ -133,11 +134,13 @@ jobs:
           pnpm --filter @coresignal/worker briefings:edition
 
       - name: Build static Next.js publication
+        if: github.event_name == 'workflow_dispatch' || steps.publication.outputs.new_publication == 'true'
         env:
           R2_PUBLIC_BASE_URL: ${{ vars.M8_PRODUCTION_R2_PUBLIC_BASE_URL }}
         run: pnpm --filter @coresignal/web-static build
 
       - name: Upload static-site artifact
+        if: github.event_name == 'workflow_dispatch' || steps.publication.outputs.new_publication == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: coresignal-static-site
@@ -146,6 +149,8 @@ jobs:
           retention-days: 7
 
       - name: Deploy publication to Cloudflare Pages
+        id: deploy
+        if: github.event_name == 'workflow_dispatch' || steps.publication.outputs.new_publication == 'true'
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -155,10 +160,23 @@ jobs:
           workingDirectory: ./apps/web-static
           command: pages deploy out --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }} --branch=main
 
-      - name: Report successful publication
+      - name: Summarize publication result
         if: success()
-        run: echo "Editorial generation, independent validation, publication, static build and Cloudflare deployment completed."
+        env:
+          ARTICLE_COUNT: ${{ steps.publication.outputs.article_count }}
+          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
+        run: |
+          if [[ "$DEPLOY_OUTCOME" == success ]]; then
+            message="Deployed the $EDITION_DATE edition ($ARTICLE_COUNT published articles)."
+          else
+            message="No new articles to publish for $EDITION_DATE. Publication completed without changes ($ARTICLE_COUNT articles in this edition). Site deployment was skipped."
+          fi
+          echo "::notice::$message"
+          printf '## CoreSignal daily editorial pipeline\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report pipeline failure
         if: failure()
-        run: echo "::error::CoreSignal end-to-end pipeline failed. Later stages were not run after a failed earlier stage; inspect this workflow log before retrying."
+        run: |
+          message="Pipeline failed. Open the failed step under Editorial, publish and deploy for the error. Later publication or deployment steps may have been skipped."
+          echo "::error::$message"
+          printf '## CoreSignal daily editorial pipeline\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
