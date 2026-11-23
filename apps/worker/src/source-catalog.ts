@@ -78,4 +78,22 @@ export const approvedEditorialSources: EditorialSourceDefinition[] = [
       'https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_research.xml',
     categories: ['ai-ml', 'software-architecture', 'cybersecurity'],
   },
+  {
+    name: 'Simon Willison',
+    url: 'https://simonwillison.net/',
+    feedUrl: 'https://simonwillison.net/atom/entries/',
+    categories: ['ai-ml', 'developer-tools', 'cybersecurity'],
+  },
+  {
+    name: 'Hugging Face Blog',
+    url: 'https://huggingface.co/blog',
+    feedUrl: 'https://huggingface.co/blog/feed.xml',
+    categories: ['ai-ml', 'cloud-infrastructure', 'developer-tools'],
+  },
+  {
+    name: 'Hamel Husain',
+    url: 'https://hamel.dev/',
+    feedUrl: 'https://hamel.dev/index.xml',
+    categories: ['ai-ml', 'software-architecture'],
+  },
 ];
