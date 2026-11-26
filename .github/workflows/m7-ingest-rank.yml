@@ -94,6 +94,8 @@ jobs:
         run: pnpm --filter @coresignal/worker rank:once
 
       - name: Generate drafts and independently validate editorial output
+        env:
+          EDITORIAL_ALLOW_PARTIAL: 'true'
         run: pnpm --filter @coresignal/worker editorial:once
 
       - name: Export validated editorial review

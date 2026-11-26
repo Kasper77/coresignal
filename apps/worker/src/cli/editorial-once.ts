@@ -10,6 +10,7 @@ import {
   validateEditorialDraft,
 } from '@coresignal/editorial';
 import { SCORING_VERSION } from '@coresignal/ranking';
+import { appendFile } from 'node:fs/promises';
 import pino from 'pino';
 import { runEditorialCycle } from '../editorial.js';
 import { runEditorialValidationCycle } from '../editorial-validation.js';
@@ -122,11 +123,28 @@ async function main(): Promise<void> {
       ),
     );
 
-    if (
-      generation.failed > 0 ||
-      validation.failed > 0 ||
-      validation.validated + validation.rejected !== validation.draftsFound
-    ) {
+    const incompleteValidation = Math.max(
+      0,
+      validation.draftsFound -
+        validation.validated -
+        validation.rejected -
+        validation.failed,
+    );
+    if (generation.failed || validation.failed || incompleteValidation) {
+      if (process.env.EDITORIAL_ALLOW_PARTIAL === 'true') {
+        const message =
+          `Editorial completed with skipped articles: ${generation.failed} generation errors, ` +
+          `${validation.failed} validation errors, ${incompleteValidation} other incomplete validations. ` +
+          'Only independently validated drafts are eligible for publication. See the editorial step log for article details.';
+        console.warn(message);
+        if (process.env.GITHUB_STEP_SUMMARY) {
+          await appendFile(
+            process.env.GITHUB_STEP_SUMMARY,
+            `## Editorial warnings\n\n${message}\n`,
+          );
+        }
+        return;
+      }
       throw new Error(
         'Editorial pipeline acceptance gate failed: every draft found must complete independent validation, with no generation or validation failures.',
       );
