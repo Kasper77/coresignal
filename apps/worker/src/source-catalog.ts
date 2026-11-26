@@ -96,4 +96,56 @@ export const approvedEditorialSources: EditorialSourceDefinition[] = [
     feedUrl: 'https://hamel.dev/index.xml',
     categories: ['ai-ml', 'software-architecture'],
   },
+  {
+    name: 'The Pragmatic Engineer',
+    url: 'https://newsletter.pragmaticengineer.com/',
+    feedUrl: 'https://newsletter.pragmaticengineer.com/feed',
+    categories: ['software-architecture', 'developer-tools', 'ai-ml'],
+  },
+  {
+    name: 'ByteByteGo',
+    url: 'https://blog.bytebytego.com/',
+    feedUrl: 'https://blog.bytebytego.com/feed',
+    categories: ['software-architecture', 'distributed-systems', 'ai-ml'],
+  },
+  {
+    name: 'The System Design Newsletter',
+    url: 'https://newsletter.systemdesign.one/',
+    feedUrl: 'https://newsletter.systemdesign.one/feed',
+    categories: ['software-architecture', 'distributed-systems', 'ai-ml'],
+  },
+  {
+    name: 'Latent Space',
+    url: 'https://www.latent.space/',
+    feedUrl: 'https://www.latent.space/feed',
+    categories: ['ai-ml', 'developer-tools', 'cloud-infrastructure'],
+  },
+  {
+    name: 'The New Stack',
+    url: 'https://thenewstack.io/',
+    feedUrl: 'https://thenewstack.io/feed/',
+    categories: ['cloud-infrastructure', 'developer-tools', 'ai-ml'],
+  },
+  {
+    name: 'Cloudflare Blog',
+    url: 'https://blog.cloudflare.com/',
+    feedUrl: 'https://blog.cloudflare.com/rss/',
+    categories: [
+      'cloud-infrastructure',
+      'distributed-systems',
+      'cybersecurity',
+    ],
+  },
+  {
+    name: 'OpenAI News',
+    url: 'https://openai.com/news/',
+    feedUrl: 'https://openai.com/news/rss.xml',
+    categories: ['ai-ml', 'cloud-infrastructure', 'developer-tools'],
+  },
+  {
+    name: 'Google DeepMind',
+    url: 'https://deepmind.google/blog/',
+    feedUrl: 'https://deepmind.google/blog/rss.xml',
+    categories: ['ai-ml'],
+  },
 ];
