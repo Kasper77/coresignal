@@ -7,10 +7,12 @@ import {
   isNotNull,
   lte,
   notInArray,
+  or,
 } from 'drizzle-orm';
 import type { GeneratedEditorialContent } from '@coresignal/domain';
 import { SCORING_VERSION } from '@coresignal/ranking';
 import type { createDatabase } from './client.js';
+import { priorityEditorialSource } from './editorial-source-priority.js';
 import {
   articleScores,
   editorialArticles,
@@ -74,7 +76,10 @@ export function createEditorialRepository(db: Database) {
           and(
             eq(sources.enabled, true),
             eq(articleScores.scoringVersion, scoringVersion),
-            gte(articleScores.total, minimumScore),
+            or(
+              priorityEditorialSource(),
+              gte(articleScores.total, minimumScore),
+            ),
             isNotNull(rawArticles.publishedAt),
             gte(rawArticles.publishedAt, cutoff),
             lte(rawArticles.publishedAt, now),
@@ -85,7 +90,11 @@ export function createEditorialRepository(db: Database) {
               : undefined,
           ),
         )
-        .orderBy(desc(articleScores.total), desc(rawArticles.publishedAt))
+        .orderBy(
+          desc(priorityEditorialSource()),
+          desc(articleScores.total),
+          desc(rawArticles.publishedAt),
+        )
         .limit(limit);
     },
 
@@ -205,7 +214,10 @@ export function createEditorialRepository(db: Database) {
               : undefined,
           ),
         )
-        .orderBy(asc(editorialArticles.createdAt))
+        .orderBy(
+          desc(priorityEditorialSource()),
+          asc(editorialArticles.createdAt),
+        )
         .limit(limit);
     },
 

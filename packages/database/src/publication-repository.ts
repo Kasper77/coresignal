@@ -8,6 +8,7 @@ import {
   lte,
   max,
   notInArray,
+  or,
   sql,
 } from 'drizzle-orm';
 import type {
@@ -18,6 +19,7 @@ import type {
 } from '@coresignal/domain';
 import { SCORING_VERSION } from '@coresignal/ranking';
 import type { createDatabase } from './client.js';
+import { priorityEditorialSource } from './editorial-source-priority.js';
 import {
   articleScores,
   editorialArticles,
@@ -33,6 +35,7 @@ export interface PublicationCandidate {
   headline: string;
   category: Category;
   sourceId: string;
+  prioritySource?: boolean;
   score: number;
   publishedAt: Date | null;
 }
@@ -159,6 +162,7 @@ export function createPublicationRepository(db: Database) {
           headline: editorialArticles.headline,
           category: editorialArticles.category,
           sourceId: rawArticles.sourceId,
+          prioritySource: priorityEditorialSource(),
           score: articleScores.total,
           publishedAt: rawArticles.publishedAt,
         })
@@ -179,7 +183,10 @@ export function createPublicationRepository(db: Database) {
           and(
             eq(editorialArticles.status, 'validated'),
             eq(sources.enabled, true),
-            gte(articleScores.total, minimumScore),
+            or(
+              priorityEditorialSource(),
+              gte(articleScores.total, minimumScore),
+            ),
             isNotNull(rawArticles.publishedAt),
             gte(rawArticles.publishedAt, cutoff),
             lte(rawArticles.publishedAt, now),
@@ -188,6 +195,7 @@ export function createPublicationRepository(db: Database) {
           ),
         )
         .orderBy(
+          desc(priorityEditorialSource()),
           desc(articleScores.total),
           desc(rawArticles.publishedAt),
           asc(editorialArticles.createdAt),

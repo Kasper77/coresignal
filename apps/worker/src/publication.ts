@@ -40,6 +40,10 @@ export function selectEditionCandidates(
 
   while (remaining.length > 0 && selected.length < limit) {
     remaining.sort((left, right) => {
+      if (Boolean(left.prioritySource) !== Boolean(right.prioritySource)) {
+        return left.prioritySource ? -1 : 1;
+      }
+
       const leftDiversity =
         (categoryCounts.get(left.category) ?? 0) * 2 +
         (sourceCounts.get(left.sourceId) ?? 0);

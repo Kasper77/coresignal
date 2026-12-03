@@ -79,6 +79,17 @@ describe('daily edition publication', () => {
     expect(new Set(selected.map((item) => item.sourceId)).size).toBe(4);
   });
 
+  it('gives a validated priority source the last available slot', () => {
+    const regular = candidate('regular', 'ai-ml', 'other', 95);
+    const priority = {
+      ...candidate('priority', 'ai-ml', 'deepmind', 20),
+      prioritySource: true,
+    };
+
+    const selected = selectEditionCandidates([regular, priority], 1);
+    expect(selected).toEqual([priority]);
+  });
+
   it('returns no articles when the configured maximum is zero', () => {
     expect(
       selectEditionCandidates(
