@@ -162,7 +162,7 @@ export function createPublicationRepository(db: Database) {
           headline: editorialArticles.headline,
           category: editorialArticles.category,
           sourceId: rawArticles.sourceId,
-          prioritySource: priorityEditorialSource(),
+          prioritySource: sql<boolean>`${priorityEditorialSource()}`,
           score: articleScores.total,
           publishedAt: rawArticles.publishedAt,
         })
