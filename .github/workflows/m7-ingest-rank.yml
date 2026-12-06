@@ -1,9 +1,7 @@
 name: CoreSignal M7 — Daily editorial pipeline
 
 on:
-  schedule:
-    # Daily at 06:17 UTC, away from the top of the hour; scheduled runs require CORESIGNAL_M7_ENABLED=true.
-    - cron: '17 6 * * *'
+  # Scheduled by the coresignal-editorial-scheduler Cloudflare Worker.
   workflow_dispatch:
     inputs:
       confirm_run:
@@ -28,7 +26,7 @@ concurrency:
 jobs:
   pipeline:
     name: Editorial, publish and deploy
-    if: ${{ (github.event_name == 'schedule' && vars.CORESIGNAL_M7_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_run == true) }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_run == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
