@@ -4,10 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-  pull_request:
 
 concurrency:
-  group: coresignal-${{ github.event.pull_request.number || github.ref }}
+  group: coresignal-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
