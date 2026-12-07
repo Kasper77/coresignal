@@ -69,7 +69,7 @@ describe('RSS ingestion cycle', () => {
     } as unknown as IngestionRepository;
     const fetchFeed = vi
       .fn()
-      .mockRejectedValueOnce(new Error('Feed unavailable'))
+      .mockRejectedValueOnce(new Error('Private feed token (fixture)'))
       .mockResolvedValueOnce([article]);
     const logger = createLogger();
 
@@ -83,7 +83,10 @@ describe('RSS ingestion cycle', () => {
       duplicates: 0,
     });
     expect(repository.saveArticles).toHaveBeenCalledOnce();
-    expect(logger.warn).toHaveBeenCalledOnce();
+    expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
+      { sourceId: 'source-1', sourceName: 'Broken' },
+      'RSS source fetch failed',
+    );
   });
 
   it('fails the cycle when the source registry cannot be read', async () => {

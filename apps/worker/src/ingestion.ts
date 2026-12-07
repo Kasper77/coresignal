@@ -33,10 +33,11 @@ export async function runIngestionCycle(
     let articles: ParsedFeedArticle[];
     try {
       articles = await fetchFeed(source.feedUrl);
-    } catch (error) {
+    } catch {
+      // Feed errors can include credentials or private URLs. Log only source metadata.
       summary.failedSources += 1;
       logger.warn(
-        { err: error, sourceId: source.id, sourceName: source.name },
+        { sourceId: source.id, sourceName: source.name },
         'RSS source fetch failed',
       );
       continue;

@@ -392,7 +392,7 @@ export async function fetchAndParseFeed(
   try {
     initialUrl = new URL(feedUrl);
   } catch {
-    throw new Error(`Invalid feed URL: ${feedUrl}`);
+    throw new Error('Invalid feed URL.');
   }
 
   const { response, finalUrl } = await fetchFeedResponse(initialUrl);
