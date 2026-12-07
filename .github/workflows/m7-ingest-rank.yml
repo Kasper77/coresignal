@@ -39,7 +39,6 @@ jobs:
       AI_MODEL_PRICING_EUR_PER_MILLION: ${{ vars.AI_MODEL_PRICING_EUR_PER_MILLION }}
       EDITORIAL_BATCH_SIZE: '5'
       EDITORIAL_VALIDATION_BATCH_SIZE: '5'
-      EDITORIAL_PREVIEW_OUTPUT: editorial-review.md
       RANKING_MINIMUM_SCORE: '30'
       LOG_LEVEL: info
       NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
@@ -67,6 +66,8 @@ jobs:
 
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
@@ -96,23 +97,12 @@ jobs:
           EDITORIAL_ALLOW_PARTIAL: 'true'
         run: pnpm --filter @coresignal/worker editorial:once
 
-      - name: Export validated editorial review
-        run: pnpm --filter @coresignal/worker editorial:export-preview --allow-empty
-
       - name: Pin the edition date for publication and video generation
         run: date -u +EDITION_DATE=%F >> "$GITHUB_ENV"
 
       - name: Publish the validated daily edition
         id: publication
         run: pnpm --filter @coresignal/worker publication:once
-
-      - name: Upload editorial review artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: coresignal-editorial-review
-          path: apps/worker/editorial-review.md
-          if-no-files-found: error
-          retention-days: 14
 
       - name: Generate videos for the published edition
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.generate_briefings && github.ref == 'refs/heads/main' }}

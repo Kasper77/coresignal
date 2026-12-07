@@ -34,6 +34,8 @@ jobs:
       DATABASE_URL: postgresql://coresignal:coresignal@localhost:5432/coresignal
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v6
         with:
           version: 10.22.0
@@ -68,6 +70,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Build public web image
         run: docker build --file apps/web/Dockerfile --tag coresignal-web:${GITHUB_SHA} .
       - name: Build Temporal worker image
@@ -77,6 +81,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Set up Terraform
         uses: hashicorp/setup-terraform@v3
         with:
@@ -124,6 +130,8 @@ jobs:
       R2_PUBLIC_BASE_URL: https://pub-4702d500b83c43898507b65f3d702370.r2.dev
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v6
         with:
           version: 10.22.0
