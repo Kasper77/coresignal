@@ -158,6 +158,52 @@ describe.skipIf(!databaseUrl)('PostgreSQL editorial persistence', () => {
     await database?.client.end({ timeout: 5 });
   });
 
+  it('fills a batch slot past higher-ranked short summaries', async () => {
+    if (!database || !rawArticleId || !sourceId)
+      throw new Error('Missing fixture');
+    const ranking = createRankingRepository(database.db);
+    const score = scoreArticle(
+      { title: 'Replication', summary },
+      'distributed-systems',
+    );
+    const scoringVersion = randomUUID();
+    await ranking.saveScore(rawArticleId, {
+      ...score,
+      scoringVersion,
+      total: 50,
+    });
+    const [short] = await database.client`
+      INSERT INTO raw_articles (source_id, canonical_url, title, feed_summary, published_at, content_fingerprint)
+      VALUES (${sourceId}, ${articleUrl + '/short'}, 'Short', repeat('word  ', 99), now(), ${randomUUID()})
+      RETURNING id`;
+    const shortId = short!.id as string;
+    try {
+      await ranking.saveScore(shortId, { ...score, scoringVersion, total: 90 });
+      const candidates = await createEditorialRepository(
+        database.db,
+      ).listCandidatesWithoutDraft(
+        EDITORIAL_PROMPT_VERSION,
+        scoringVersion,
+        30,
+        1,
+      );
+      expect(candidates.map((item) => item.id)).toEqual([rawArticleId]);
+      await database.client`UPDATE raw_articles SET feed_summary = repeat('word  ',100) WHERE id = ${shortId}`;
+      const boundary = await createEditorialRepository(
+        database.db,
+      ).listCandidatesWithoutDraft(
+        EDITORIAL_PROMPT_VERSION,
+        scoringVersion,
+        30,
+        1,
+      );
+      expect(boundary.map((item) => item.id)).toEqual([shortId]);
+    } finally {
+      await database.client`DELETE FROM article_scores WHERE scoring_version = ${scoringVersion}`;
+      await database.client`DELETE FROM raw_articles WHERE id = ${shortId}`;
+    }
+  });
+
   it('retrieves a ranked article, persists one draft, and suppresses duplicate drafts', async () => {
     if (!database || !rawArticleId) {
       throw new Error('Integration test setup failed.');

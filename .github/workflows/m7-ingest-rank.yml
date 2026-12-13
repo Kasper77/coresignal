@@ -168,9 +168,15 @@ jobs:
         if: success()
         env:
           ARTICLE_COUNT: ${{ steps.publication.outputs.article_count }}
+          NEW_PUBLICATION: ${{ steps.publication.outputs.new_publication }}
           DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
         run: |
-          if [[ "$DEPLOY_OUTCOME" == success ]]; then
+          if [[ "$ARTICLE_COUNT" == 0 ]]; then
+            message="No articles published for $EDITION_DATE. Check the editorial counts and AI budget."
+            echo "::warning::$message"
+          elif [[ "$NEW_PUBLICATION" != true ]]; then
+            message="No new articles added for $EDITION_DATE. Existing edition contains $ARTICLE_COUNT articles."
+          elif [[ "$DEPLOY_OUTCOME" == success ]]; then
             message="Deployed the $EDITION_DATE edition ($ARTICLE_COUNT published articles)."
           else
             message="No new articles to publish for $EDITION_DATE. Publication completed without changes ($ARTICLE_COUNT articles in this edition). Site deployment was skipped."

@@ -1,3 +1,5 @@
+export const MIN_SOURCE_WORDS = 100;
+
 export const categories = [
   'distributed-systems',
   'cybersecurity',
