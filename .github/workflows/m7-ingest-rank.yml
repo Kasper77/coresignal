@@ -31,8 +31,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
       OPENAI_VALIDATION_MODEL: ${{ vars.OPENAI_VALIDATION_MODEL }}
       AI_MONTHLY_BUDGET_EUR: '35'
@@ -49,6 +47,8 @@ jobs:
       - name: Check required configuration before any model call
         shell: bash
         env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_PAGES_PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
@@ -85,16 +85,24 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Register approved editorial sources (idempotent)
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
         run: pnpm --filter @coresignal/worker sources:register >/dev/null 2>&1
 
       - name: Ingest publisher feeds
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
         run: pnpm --filter @coresignal/worker ingest:once >/dev/null 2>&1
 
       - name: Rank articles privately
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
         run: pnpm --filter @coresignal/worker rank:once >/dev/null 2>&1
 
       - name: Generate drafts and independently validate editorial output
         env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           EDITORIAL_ALLOW_PARTIAL: 'true'
         run: pnpm --filter @coresignal/worker editorial:once >/dev/null 2>&1
 
@@ -103,12 +111,16 @@ jobs:
 
       - name: Publish the validated daily edition
         id: publication
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
         run: pnpm --filter @coresignal/worker publication:once >/dev/null 2>&1
 
       - name: Generate videos for the published edition
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.generate_briefings && github.ref == 'refs/heads/main' }}
         continue-on-error: true
         env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           BRIEFINGS_ENABLED: 'true'
           SHOTSTACK_ENVIRONMENT: production
           SHOTSTACK_API_KEY: ${{ secrets.M8_PRODUCTION_SHOTSTACK_API_KEY }}
@@ -127,6 +139,7 @@ jobs:
       - name: Build static Next.js publication
         if: github.event_name == 'workflow_dispatch' || steps.publication.outputs.new_publication == 'true'
         env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
           R2_PUBLIC_BASE_URL: ${{ vars.M8_PRODUCTION_R2_PUBLIC_BASE_URL }}
         run: pnpm --filter @coresignal/web-static build
 

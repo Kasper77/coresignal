@@ -119,7 +119,6 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql://coresignal:coresignal@localhost:5432/coresignal
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
       OPENAI_VALIDATION_MODEL: ${{ vars.OPENAI_VALIDATION_MODEL }}
       AI_MODEL_PRICING_EUR_PER_MILLION: ${{ vars.AI_MODEL_PRICING_EUR_PER_MILLION }}
@@ -142,6 +141,7 @@ jobs:
       - run: pnpm --filter @coresignal/database db:migrate
       - name: Check Sandbox configuration before metered calls
         env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           SHOTSTACK_API_KEY: ${{ secrets.SHOTSTACK_API_KEY }}
           R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -151,16 +151,19 @@ jobs:
             if [[ -z "${!name}" ]]; then echo "::error::Missing $name"; exit 1; fi
           done
       - name: Produce one editorial article in temporary PostgreSQL
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           export EDITION_DATE="$(date -u +%F)"
           echo "EDITION_DATE=$EDITION_DATE" >> "$GITHUB_ENV"
-          pnpm --filter @coresignal/worker sources:register
-          pnpm --filter @coresignal/worker ingest:once
-          pnpm --filter @coresignal/worker rank:once
-          pnpm --filter @coresignal/worker editorial:once
-          pnpm --filter @coresignal/worker publication:once
+          pnpm --filter @coresignal/worker sources:register >/dev/null 2>&1
+          pnpm --filter @coresignal/worker ingest:once >/dev/null 2>&1
+          pnpm --filter @coresignal/worker rank:once >/dev/null 2>&1
+          pnpm --filter @coresignal/worker editorial:once >/dev/null 2>&1
+          pnpm --filter @coresignal/worker publication:once >/dev/null 2>&1
       - name: Render one Sandbox video and upload to staging R2
         env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           BRIEFINGS_ENABLED: 'true'
           SHOTSTACK_ENVIRONMENT: stage
           SHOTSTACK_API_KEY: ${{ secrets.SHOTSTACK_API_KEY }}
@@ -170,7 +173,7 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
           for attempt in 1 2; do
-            if pnpm --filter @coresignal/worker briefings:edition; then exit 0; fi
+            if pnpm --filter @coresignal/worker briefings:edition >/dev/null 2>&1; then exit 0; fi
           done
           exit 1
       - name: Export the preview site

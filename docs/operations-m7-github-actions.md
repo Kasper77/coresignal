@@ -53,3 +53,18 @@ Check the published edition after a successful deployment. Treat logs and artifa
 - Only independently validated articles can be published; pending or rejected drafts are never eligible.
 - The existing 14-day publisher-publication-date freshness filter and previously-published canonical URL exclusion remain in force.
 - No GCP infrastructure or Temporal Cloud is used during M7. Do not enable M6 Temporal workflows: those Activities are not integrated with the M7 usage ledger.
+
+## Maintainer setup
+
+Review [the owner setup script](../scripts/configure-github.py) from a trusted checkout. It requires Python 3 and GitHub CLI authenticated as the repository owner.
+
+```sh
+python3 scripts/configure-github.py
+python3 scripts/configure-github.py --apply
+```
+
+The first command previews the changes. The second updates repository metadata, restricts Actions and attempts to protect main and the production environment. It never changes visibility or moves secrets. Run it outside the publication window while the external scheduler is paused. Review any partial failures before resuming the scheduler. If the private plan lacks branch protection, repeat after publication. The public pass also requests approval for all external contributors, private vulnerability reporting, secret scanning and push protection.
+
+Verify each setting in GitHub. Keep the owner as the only writer and audit deploy keys, installed apps and webhooks. Require a pull request with resolved conversations for main, block force pushes and deletion, and leave the approval count at zero while there is only one maintainer. A sole author cannot approve their own PR. Do not require checks that run only after merge.
+
+Keep provider credentials in the appropriate environment. Move database, OpenAI, Cloudflare and production video credentials to production. Use separate credentials for staging. Verify names and access before removing old repository credentials. Review the external Worker's routes and cron settings in Cloudflare. Do not expose a public dispatch endpoint.
