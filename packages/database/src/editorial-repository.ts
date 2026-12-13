@@ -8,8 +8,12 @@ import {
   lte,
   notInArray,
   or,
+  sql,
 } from 'drizzle-orm';
-import type { GeneratedEditorialContent } from '@coresignal/domain';
+import {
+  MIN_SOURCE_WORDS,
+  type GeneratedEditorialContent,
+} from '@coresignal/domain';
 import { SCORING_VERSION } from '@coresignal/ranking';
 import type { createDatabase } from './client.js';
 import { priorityEditorialSource } from './editorial-source-priority.js';
@@ -75,6 +79,8 @@ export function createEditorialRepository(db: Database) {
         .where(
           and(
             eq(sources.enabled, true),
+            // Short summaries would otherwise occupy the same limited slots on every run.
+            sql`regexp_count(${rawArticles.feedSummary}, '[^[:space:]]+') >= ${MIN_SOURCE_WORDS}`,
             eq(articleScores.scoringVersion, scoringVersion),
             or(
               priorityEditorialSource(),

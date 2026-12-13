@@ -1,10 +1,11 @@
+import { MIN_SOURCE_WORDS } from '@coresignal/domain';
 import OpenAI from 'openai';
 import { z } from 'zod';
 import type { Category, GeneratedEditorialContent } from '@coresignal/domain';
 
 export const EDITORIAL_PROMPT_VERSION = 'coresignal-editorial-v1';
 export const DEFAULT_EDITORIAL_MODEL = 'gpt-6-astra';
-export const MIN_SOURCE_WORDS = 100;
+export { MIN_SOURCE_WORDS };
 export const MAX_EDITORIAL_WORDS = 1000;
 
 export interface EditorialGenerationInput {

@@ -123,6 +123,12 @@ async function main(): Promise<void> {
       ),
     );
 
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      await appendFile(
+        process.env.GITHUB_STEP_SUMMARY,
+        `## Editorial results\n\nCandidates: ${generation.candidatesFound} · Drafts saved: ${generation.draftsCreated} · Validated: ${validation.validated} · Rejected: ${validation.rejected} · Generation errors: ${generation.failed} · Validation errors: ${validation.failed}\n`,
+      );
+    }
     const incompleteValidation = Math.max(
       0,
       validation.draftsFound -
@@ -135,7 +141,7 @@ async function main(): Promise<void> {
         const message =
           `Editorial completed with skipped articles: ${generation.failed} generation errors, ` +
           `${validation.failed} validation errors, ${incompleteValidation} other incomplete validations. ` +
-          'Only independently validated drafts are eligible for publication. See the editorial step log for article details.';
+          'Only independently validated drafts are eligible for publication.';
         console.warn(message);
         if (process.env.GITHUB_STEP_SUMMARY) {
           await appendFile(
