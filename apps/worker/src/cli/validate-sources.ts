@@ -10,7 +10,7 @@ async function main(): Promise<void> {
       if (articles.length === 0) {
         failures += 1;
         console.error(
-          `FAIL ${source.name}: feed parsed but contained no usable articles (${source.feedUrl})`,
+          `FAIL ${source.name}: feed parsed but contained no usable articles`,
         );
         continue;
       }
@@ -27,18 +27,14 @@ async function main(): Promise<void> {
         JSON.stringify({
           status: 'PASS',
           source: source.name,
-          feedUrl: source.feedUrl,
           articleCount: articles.length,
-          latestTitle: latest?.title,
           latestPublishedAt: latest?.publishedAt?.toISOString(),
           categoryPriors: source.categories,
         }),
       );
-    } catch (error) {
+    } catch {
       failures += 1;
-      console.error(
-        `FAIL ${source.name}: ${error instanceof Error ? error.message : String(error)} (${source.feedUrl})`,
-      );
+      console.error(`FAIL ${source.name}: feed validation failed`);
     }
   }
 
@@ -48,7 +44,7 @@ async function main(): Promise<void> {
   if (failures > 0) process.exitCode = 1;
 }
 
-main().catch((error: unknown) => {
-  console.error(error);
+main().catch(() => {
+  console.error('Source validation failed.');
   process.exitCode = 1;
 });

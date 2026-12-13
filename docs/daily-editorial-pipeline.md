@@ -11,7 +11,7 @@ The workflow entry point is `.github/workflows/m7-ingest-rank.yml`. A manually c
 5. **Rank and select candidates** — Apply the deterministic weighted relevance/applicability/novelty/depth/impact score, minimum score of 45 and diversity limits to select a bounded batch.
 6. **Generate editorial drafts (OpenAI)** — Use the configured `OPENAI_MODEL` through the Responses API and Structured Outputs to create source-grounded engineering articles with the required sections, evidence anchors and practical takeaways.
 7. **Independently validate drafts (OpenAI)** — Use `OPENAI_VALIDATION_MODEL` for a separate structured review of factual support and actionability; only passing drafts become publishable, with at most one bounded regeneration attempt.
-8. **Export and publish** — Produce the downloadable Markdown editorial-review artifact, then publish only validated articles into the idempotent daily edition, with a maximum of five articles.
+8. **Publish** — Publish only validated articles. Keep draft previews private.
 9. **Build and deploy the website** — Build the static Next.js export from the published edition and deploy the generated files to the configured Cloudflare Pages project.
 
 ## OpenAI model configuration
@@ -29,7 +29,7 @@ The workflow reads model identifiers from GitHub repository variables; the workf
 - The editorial batch and validation batch are capped at five; publication never exceeds five articles.
 - No pending or rejected draft can be published.
 - A failed stage prevents downstream publication/build/deployment.
-- Manual dispatch requires `confirm_run=true`; scheduled execution remains disabled unless `CORESIGNAL_M7_ENABLED=true`.
+- The Cloudflare Worker dispatches the daily workflow on `main` with `confirm_run=true`. Pause the Worker trigger to suspend scheduled publication. GitHub has no cron trigger for this workflow.
 - A successful CI run is not proof of a successful live publication or deployment; verify the actual end-to-end run and public site.
 
 ## Related workflows

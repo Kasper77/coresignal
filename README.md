@@ -10,7 +10,15 @@ article distils the core idea, explains why it matters, highlights the key
 insights, and gives practical takeaways while linking and crediting the original
 source.
 
+[Read CoreSignal](https://coresignal.pages.dev) · [Contribute](CONTRIBUTING.md) · [Report a vulnerability](SECURITY.md) · [MIT license](LICENSE)
+
+The live publication uses the [daily editorial pipeline](docs/daily-editorial-pipeline.md) and a static Cloudflare Pages deployment. For local development, start with a disposable database and the [development guide](docs/development.md). Commands that call AI or media providers may incur charges.
+
+The MIT license covers the project code. Linked articles, feed content, trademarks and third-party media remain subject to their own terms. Check publisher permissions before republishing content or using it in generated videos.
+
 ## Repository structure
+
+- `apps/web-static` — public static site built from published editions
 
 - `apps/web` — Next.js public site and future admin surface
 - `apps/worker` — background processing worker and RSS ingestion
@@ -26,7 +34,7 @@ source.
 
 ## Getting started
 
-Requirements: Node.js 22+ and pnpm 10+.
+Use Node.js 24 and pnpm 10.22.0.
 
 ```bash
 cp .env.example .env

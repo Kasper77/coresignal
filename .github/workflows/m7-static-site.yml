@@ -14,6 +14,8 @@ permissions:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
+    environment: production
     name: Build static publication
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -32,13 +34,15 @@ jobs:
             test -n "$NEXT_PUBLIC_SITE_URL" || { echo "::error::Missing NEXT_PUBLIC_SITE_URL repository variable."; exit 1; }
           fi
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Set up pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 10.22.0
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: pnpm
@@ -47,7 +51,7 @@ jobs:
       - name: Build static Next.js export
         run: pnpm --filter @coresignal/web-static build
       - name: Upload static-site artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: coresignal-static-site
           path: apps/web-static/out/
@@ -55,9 +59,10 @@ jobs:
           retention-days: 7
 
   deploy:
+    environment: production
     name: Deploy to Cloudflare Pages
     needs: build
-    if: ${{ inputs.deploy == true }}
+    if: ${{ github.ref == 'refs/heads/main' && inputs.deploy == true }}
     permissions:
       contents: read
       deployments: write
@@ -79,18 +84,20 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID secret."; exit 1; }
           test -n "$CLOUDFLARE_PAGES_PROJECT_NAME" || { echo "::error::Missing CLOUDFLARE_PAGES_PROJECT_NAME repository variable."; exit 1; }
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Download static-site artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: coresignal-static-site
           path: apps/web-static/out/
       - name: Set up pnpm for Wrangler installation
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 10.22.0
       - name: Deploy static files
-        uses: cloudflare/wrangler-action@v4
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
