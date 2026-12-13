@@ -1,32 +1,28 @@
 # M7 GitHub Actions operations
 
-The M7 validation pipeline uses GitHub Actions for scheduled batch execution. It does not use Temporal Cloud or an always-on worker.
+The daily publication uses GitHub Actions and an external Cloudflare Worker.
 
 ## Workflows
 
-- `.github/workflows/m7-ingest-rank.yml` — the single end-to-end daily pipeline: register sources, ingest, rank, generate, independently validate, export the editorial review, publish the edition, build the static website and deploy it to Cloudflare Pages.
+- `.github/workflows/m7-ingest-rank.yml` registers feeds, ingests and ranks candidates, validates generated drafts, publishes eligible articles and deploys a static site.
 - `.github/workflows/m7-static-site.yml` — retained for the special manually confirmed first-publication workflow and emergency standalone static rebuilds. It is no longer triggered by the daily editorial pipeline.
 - `.github/workflows/m7-database-migrate.yml` — manually triggered, explicitly confirmed application of committed Drizzle migrations.
 
 ## One-action daily publication
 
-The daily pipeline runs at 06:17 UTC as a best-effort schedule and also supports manual execution. It uses non-interactive worker package scripts directly; do not use repository root scripts that call `dotenv -e .env`, because GitHub Actions supplies configuration through environment variables and does not have a local `.env` file.
+The Cloudflare Worker dispatches the daily workflow on `main` with `confirm_run=true`. Pause the Worker trigger to suspend scheduled publication. GitHub has no cron trigger for this workflow.
 
 For a manual end-to-end run, open **CoreSignal M7 — Daily editorial pipeline**, select the `main` branch, and set `confirm_run=true`. That single confirmation authorises metered editorial generation, validation, publication, static export and Cloudflare Pages deployment. No second workflow dispatch or deployment confirmation is required.
 
-Scheduled execution remains disabled unless `CORESIGNAL_M7_ENABLED=true`. When enabled, the scheduled run performs the same complete sequence, including deployment. Keep this variable false until a successful manual end-to-end run has been reviewed.
+Use a scheduled handler with no public HTTP route. Keep the dispatch token in Worker secrets, scope it to this repository and restrict access to the Worker. Verify the trigger and recent invocations in Cloudflare after configuration changes.
 
 The editorial CLI already runs draft generation followed by independent validation. The daily workflow therefore calls `editorial:once` exactly once; do not add a redundant `validate:once` call for the same batch. Publication runs only after ingestion, ranking, generation and validation complete successfully. The static website build runs only after publication, and Cloudflare deployment runs only after the static build succeeds.
 
 ## Required repository configuration
 
-Keep the scheduled workflow disabled until all credentials, model pricing, database setup and Cloudflare configuration are complete.
+Use the production environment for deployment credentials. Restrict its deployment branches to main and remove duplicate repository secrets after verifying the migration. Keep staging credentials separate.
 
-Set the repository variable:
-
-- `CORESIGNAL_M7_ENABLED` — literal string `true` enables the full scheduled pipeline, including Cloudflare deployment. Unset/false keeps scheduled runs skipped.
-
-Set the following repository secrets:
+Configure these secrets in the production environment.
 
 - `SUPABASE_DATABASE_URL` — SSL-enabled Supabase PostgreSQL connection string suitable for GitHub-hosted runners. Confirm whether the chosen Supabase endpoint is reachable over IPv4 and use the appropriate connection pooler/session mode for both Drizzle migrations and worker clients.
 - `OPENAI_API_KEY` — OpenAI API key for editorial generation and independent validation.
@@ -47,9 +43,9 @@ The workflow fixes `AI_MONTHLY_BUDGET_EUR=35`, `AI_BUDGET_TIME_ZONE=Europe/Dubli
 
 The pipeline uses one repository-level concurrency group and does not cancel an active run. Individual pipeline commands must remain idempotent. A failed step stops all later steps; inspect the run logs before manually retrying.
 
-The static website is built from the newly published database edition in the same workflow run. The generated static-site artifact is retained for seven days and the editorial-review artifact for fourteen days. Cloudflare Pages deployment uses the existing Wrangler action from the `apps/web-static` workspace, with the project production branch set to `main`.
+Only published content belongs in the static site artifact. The workflow retains it for seven days. It does not upload editorial drafts.
 
-GitHub Actions schedules can be delayed or missed; do not promise an exact publication minute. A successful workflow means the editorial pipeline, static build and Cloudflare deployment all completed successfully.
+Check the published edition after a successful deployment. Treat logs and artifacts as public.
 
 ## Spend and safety boundaries
 
@@ -57,4 +53,18 @@ GitHub Actions schedules can be delayed or missed; do not promise an exact publi
 - Only independently validated articles can be published; pending or rejected drafts are never eligible.
 - The existing 14-day publisher-publication-date freshness filter and previously-published canonical URL exclusion remain in force.
 - No GCP infrastructure or Temporal Cloud is used during M7. Do not enable M6 Temporal workflows: those Activities are not integrated with the M7 usage ledger.
-- `CORESIGNAL_M7_STATIC_DEPLOY_ENABLED` is no longer needed for the daily editorial pipeline. The daily manual confirmation or the scheduled-run gate controls its integrated deployment. The variable remains relevant only to the retained standalone static workflow's first-publication trigger.
+
+## Maintainer setup
+
+Review [the owner setup script](../scripts/configure-github.py) from a trusted checkout. It requires Python 3 and GitHub CLI authenticated as the repository owner.
+
+```sh
+python3 scripts/configure-github.py
+python3 scripts/configure-github.py --apply
+```
+
+The first command previews the changes. The second updates repository metadata, restricts Actions and attempts to protect main and the production environment. It never changes visibility or moves secrets. Run it outside the publication window while the external scheduler is paused. Review any partial failures before resuming the scheduler. If the private plan lacks branch protection, repeat after publication. The public pass also requests approval for all external contributors, private vulnerability reporting, secret scanning and push protection.
+
+Verify each setting in GitHub. Keep the owner as the only writer and audit deploy keys, installed apps and webhooks. Require a pull request with resolved conversations for main, block force pushes and deletion, and leave the approval count at zero while there is only one maintainer. A sole author cannot approve their own PR. Do not require checks that run only after merge.
+
+Keep provider credentials in the appropriate environment. Move database, OpenAI, Cloudflare and production video credentials to production. Use separate credentials for staging. Verify names and access before removing old repository credentials. Review the external Worker's routes and cron settings in Cloudflare. Do not expose a public dispatch endpoint.

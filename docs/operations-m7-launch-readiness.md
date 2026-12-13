@@ -1,55 +1,10 @@
 # M7 launch-readiness runbook
 
-## Current boundary
+Use this checklist for a fresh deployment. Check current provider settings before running any paid job. See [production operations](operations-m7-github-actions.md).
 
-This runbook describes the owner-operated steps after the M7 code is reviewed and merged. It does not mean the product is deployed.
+## 1. Prepare the deployment
 
-### Verified environment state — 15 November 2026
-
-This snapshot supersedes older setup-status statements in the historical procedure below:
-
-<!-- prettier-ignore -->
-- PRs #17, #23, #24, #25, #26, #29, #43 and #44 are merged into `main`. PR #44 is merge commit `9f95d68cc0b4d3f99f5264a9cf4df0956fa5a70b`; its CI passed all jobs.
-- Supabase Free project `coresignal` exists in France. The six Drizzle migrations were applied successfully. Seven approved feeds are registered; 74 article records have been ingested and ranked.
-- One Netflix TimeSeries article has a saved draft that passed independent validation. The read-only Markdown export workflow completed successfully after PR #44 fixed its artifact path. The exported artifact was downloaded and reviewed.
-- Cloudflare Pages project `coresignal` exists, but it has not received a deployment. No custom domain is attached.
-- Supabase Free does not include automatic database backups or point-in-time recovery. The owner must maintain an encrypted off-site logical export and verify a restore into a separate database before public launch ([Supabase backup documentation](https://supabase.com/docs/guides/platform/backups), [plan comparison](https://supabase.com/pricing)).
-- Supabase Free projects may be paused after one week of inactivity. Check the project is active before a manual pipeline or static build, and resume it in the dashboard if necessary ([Supabase plan comparison](https://supabase.com/pricing)).
-- The owner previously confirmed the required repository secrets and variables for the validation setup. The last successful preview run exposed configured models `gpt-6.1-terra` and `gpt-6.1-sol` with EUR rates of 0.95/4.75 and 1.90/9.50 per million input/output tokens; these are approximately 5% above standard USD prices converted at the 13 November 2026 ECB rate. The OpenAI project residency region and provider-side billing controls remain unverified. The application currently calls the global `api.openai.com` endpoint; if the project is configured for Europe processing, the endpoint and rates must be changed for EU processing and its 10% uplift before another metered run. See [AI budget controls](ai-budget-controls.md) for the pricing snapshot and sources.
-- `CORESIGNAL_M7_ENABLED=false` and `CORESIGNAL_M7_STATIC_DEPLOY_ENABLED=false` remain the required safe settings. No scheduled daily pipeline, public publication or deployment is authorised by this status update.
-- M6 GCP/Temporal infrastructure remains deferred and must not be provisioned under the current €50/month ceiling.
-
-The remaining launch gates include a reviewed real-content static build, an explicitly approved first publication/deployment, visual and accessibility review against deployed output, backup encryption and a successful restore test, rollback verification, cost/account-control verification, and operational failure-path evidence. The procedural sections below are a checklist: skip setup actions already completed, and do not interpret them as approval to incur usage or deploy.
-
-At the time this runbook was written:
-
-- PR #17 (AI usage ledger), PR #23 (AI settlement serialisation) and PR #24 (daily workflow) are merged into `main`.
-- PR #25 is the active static-publication PR based on `main`; its full CI run passed, including static route generation, container builds and Terraform validation.
-- PR #21 is the editorial redesign PR, stacked on PR #25. Its previous implementation passed CI, but the clean rebase still needs a fresh full CI run and visual QA with real published content.
-- No Supabase project, Cloudflare Pages project, production domain, GitHub secret, provider variable or public deployment has been configured.
-- The scheduled daily workflow and automatic Cloudflare deployment are disabled by default.
-- The M6 GCP/Temporal production architecture remains deferred.
-
-Do not enable schedules, migrate a hosted database, incur OpenAI usage, create a provider resource, attach a domain or deploy to production until the relevant review and approval steps below are complete.
-
-## 1. Merge and release order
-
-Merge the code in dependency order, with CI green on the exact head being merged:
-
-The following are already merged into `main`:
-
-- PR #17 — AI usage ledger and application-level budget guard.
-- PR #23 — serialise actual-cost settlement with monthly budget reservations.
-- PR #24 — daily GitHub Actions workflow and separately confirmed migration workflow. The schedule/manual execution gates remain disabled until configured and approved.
-
-The remaining code-review and release order is:
-
-1. PR #25 — static publication target, ISO edition-date fix/regression tests, production-output checks, and gated Cloudflare Pages workflow.
-2. PR #21 — editorial redesign and M7.5 launch-readiness runbook, based directly on PR #25.
-
-Merge PR #25 before PR #21. Re-run CI after any retarget or conflict resolution.
-
-Retarget stacked PRs to `main` only after the parent PR has merged. Re-run CI after any retarget or conflict resolution. A green PR check verifies repository code; it does not verify a hosted Supabase database, a Cloudflare project, real provider pricing, a live daily run or a public deployment.
+Review the commit on main, configure production access and keep the external scheduler paused through the first deployment.
 
 ## 2. Configure the Supabase validation database
 
@@ -104,14 +59,9 @@ Before starting the daily workflow, confirm:
 - No pending, rejected or unvalidated draft can be published.
 - The current monthly AI budget ledger has the expected starting balance.
 
-The workflow `CoreSignal M7 — Daily publication` has two safe entry paths:
+The Cloudflare Worker dispatches the daily workflow on `main` with `confirm_run=true`. Pause the Worker trigger to suspend scheduled publication. GitHub has no cron trigger for this workflow.
 
-- Scheduled runs are skipped unless the repository variable `CORESIGNAL_M7_ENABLED` is the literal string `true`.
-- Manual runs default to `run_pipeline=false`. A manual execution requires the operator to set `run_pipeline=true` and can incur real OpenAI usage.
-
-There is no zero-cost “dry run” that exercises model generation. Treat the first manual execution as a real metered run. Inspect ingestion, ranking, generation, independent validation, publication count and the final edition before enabling the schedule.
-
-Do not enable `CORESIGNAL_M7_ENABLED=true` until at least one manual run has been reviewed end to end and the cost controls have been verified. The scheduled workflow is best-effort; it is not an exact-time publishing SLA.
+A confirmed run can incur provider charges and deploy to production. Verify a manual run before enabling scheduled dispatch.
 
 ## 5. Build and inspect the static site before deploying
 
@@ -234,8 +184,8 @@ Do not store the private age identity beside the encrypted backup. Do not upload
 
 Before opening the publication to readers, demonstrate these behaviours:
 
-- With `CORESIGNAL_M7_ENABLED` unset or false, a scheduled daily run is skipped.
-- A manual daily run with `run_pipeline=false` does not execute the editorial pipeline.
+- Check that the Worker has no public HTTP trigger.
+- A daily dispatch without confirmation skips publication.
 - Missing database credentials, model credentials or model-pricing configuration fail before model calls.
 - Exhausting the application AI allowance blocks further model calls; no fallback bypasses the guard.
 - A failed generation or validation stage does not run publication.

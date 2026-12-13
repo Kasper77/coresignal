@@ -19,7 +19,7 @@ The current production deployment is a GitHub Actions-driven batch pipeline. A G
 
 ## End-to-end release flow
 
-1. **Trigger:** `.github/workflows/m7-ingest-rank.yml` runs manually after explicit confirmation or on its schedule when `CORESIGNAL_M7_ENABLED=true`.
+1. **Trigger** — The Cloudflare Worker dispatches the daily workflow on `main` with `confirm_run=true`. Pause the Worker trigger to suspend scheduled publication. GitHub has no cron trigger for this workflow.
 2. **Preflight:** the runner validates required secrets and variables, model identifiers/pricing, and deployment configuration before metered AI work.
 3. **Ingest:** approved sources are registered and their feeds fetched, parsed, normalized, deduplicated, and persisted to PostgreSQL.
 4. **Rank:** candidates are filtered by freshness and publication history, then scored and selected.
@@ -40,7 +40,7 @@ The production website is static. PostgreSQL is used during the build to retriev
 ## Artifacts and recovery
 
 - The static-site build artifact is retained by GitHub Actions for seven days.
-- The editorial-review artifact is retained for fourteen days.
+- Editorial review files stay private. The static site artifact expires after seven days.
 - The static build must complete before deployment begins.
 - Cloudflare Pages retains prior deployments, which can be used for rollback.
 - A failed pipeline must not be treated as a successful publication. Inspect the failed stage before retrying; ingestion and publication operations are designed to be idempotent.

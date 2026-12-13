@@ -20,7 +20,7 @@
 <rect x="415" y="215" width="345" height="75" rx="15" fill="url(#violet)" stroke="#aa8bff" stroke-width="2"/>
 <text x="587" y="246" text-anchor="middle" class="head">GitHub Actions runner</text><text x="587" y="271" text-anchor="middle" class="small muted">m7-ingest-rank.yml • single run</text>
 <rect x="800" y="215" width="320" height="75" rx="15" fill="#24203f" stroke="#aa8bff" stroke-width="2"/>
-<text x="960" y="246" text-anchor="middle" class="head">Run authorization</text><text x="960" y="271" text-anchor="middle" class="small muted">Manual confirm • schedule gate</text>
+<text x="960" y="246" text-anchor="middle" class="head">Run authorization</text><text x="960" y="271" text-anchor="middle" class="small muted">Main branch • confirmed dispatch</text>
 <rect x="1160" y="215" width="355" height="75" rx="15" fill="#173c39" stroke="#51d8b7" stroke-width="2"/>
 <text x="1337" y="246" text-anchor="middle" class="head">GitHub secrets &amp; variables</text><text x="1337" y="271" text-anchor="middle" class="small muted">DB • OpenAI • Cloudflare • config</text>
 <path d="M587 320 V355" class="flow"/>

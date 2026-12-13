@@ -25,13 +25,12 @@ concurrency:
 
 jobs:
   pipeline:
+    environment: production
     name: Editorial, publish and deploy
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_run == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
       OPENAI_VALIDATION_MODEL: ${{ vars.OPENAI_VALIDATION_MODEL }}
       AI_MONTHLY_BUDGET_EUR: '35'
@@ -48,6 +47,8 @@ jobs:
       - name: Check required configuration before any model call
         shell: bash
         env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_PAGES_PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
@@ -65,17 +66,17 @@ jobs:
           echo "Required database, AI, pricing, site and Cloudflare configuration is present. The application enforces the EUR 35 monthly AI budget."
 
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 10.22.0
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: pnpm
@@ -84,30 +85,42 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Register approved editorial sources (idempotent)
-        run: pnpm --filter @coresignal/worker sources:register
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+        run: pnpm --filter @coresignal/worker sources:register >/dev/null 2>&1
 
       - name: Ingest publisher feeds
-        run: pnpm --filter @coresignal/worker ingest:once
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+        run: pnpm --filter @coresignal/worker ingest:once >/dev/null 2>&1
 
-      - name: Rank articles and print the candidate shortlist
-        run: pnpm --filter @coresignal/worker rank:once
+      - name: Rank articles privately
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+        run: pnpm --filter @coresignal/worker rank:once >/dev/null 2>&1
 
       - name: Generate drafts and independently validate editorial output
         env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           EDITORIAL_ALLOW_PARTIAL: 'true'
-        run: pnpm --filter @coresignal/worker editorial:once
+        run: pnpm --filter @coresignal/worker editorial:once >/dev/null 2>&1
 
       - name: Pin the edition date for publication and video generation
         run: date -u +EDITION_DATE=%F >> "$GITHUB_ENV"
 
       - name: Publish the validated daily edition
         id: publication
-        run: pnpm --filter @coresignal/worker publication:once
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+        run: pnpm --filter @coresignal/worker publication:once >/dev/null 2>&1
 
       - name: Generate videos for the published edition
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.generate_briefings && github.ref == 'refs/heads/main' }}
         continue-on-error: true
         env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           BRIEFINGS_ENABLED: 'true'
           SHOTSTACK_ENVIRONMENT: production
           SHOTSTACK_API_KEY: ${{ secrets.M8_PRODUCTION_SHOTSTACK_API_KEY }}
@@ -121,17 +134,18 @@ jobs:
             echo "::error::An HTTPS production R2 delivery URL is required."
             exit 1
           fi
-          pnpm --filter @coresignal/worker briefings:edition
+          pnpm --filter @coresignal/worker briefings:edition >/dev/null 2>&1
 
       - name: Build static Next.js publication
         if: github.event_name == 'workflow_dispatch' || steps.publication.outputs.new_publication == 'true'
         env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
           R2_PUBLIC_BASE_URL: ${{ vars.M8_PRODUCTION_R2_PUBLIC_BASE_URL }}
         run: pnpm --filter @coresignal/web-static build
 
       - name: Upload static-site artifact
         if: github.event_name == 'workflow_dispatch' || steps.publication.outputs.new_publication == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: coresignal-static-site
           path: apps/web-static/out/
@@ -141,7 +155,7 @@ jobs:
       - name: Deploy publication to Cloudflare Pages
         id: deploy
         if: github.event_name == 'workflow_dispatch' || steps.publication.outputs.new_publication == 'true'
-        uses: cloudflare/wrangler-action@v4
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -167,6 +181,6 @@ jobs:
       - name: Report pipeline failure
         if: failure()
         run: |
-          message="Pipeline failed. Open the failed step under Editorial, publish and deploy for the error. Later publication or deployment steps may have been skipped."
+          message="Pipeline failed. Check the failed step and investigate privately. Later publication or deployment steps may have been skipped."
           echo "::error::$message"
           printf '## CoreSignal daily editorial pipeline\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
