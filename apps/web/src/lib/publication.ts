@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, max, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, lt, max, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import type {
@@ -231,6 +231,7 @@ async function getEditionFromDatabase(
     .where(
       and(
         eq(publications.editionDate, editionDate),
+        gt(publications.position, 0),
         eq(editorialArticles.status, 'published'),
       ),
     )
@@ -248,7 +249,8 @@ export async function getLatestEdition(): Promise<PublishedEdition | null> {
   return withDatabase(async (db) => {
     const [latest] = await db
       .select({ editionDate: max(publications.editionDate) })
-      .from(publications);
+      .from(publications)
+      .where(gt(publications.position, 0));
 
     return latest?.editionDate
       ? getEditionFromDatabase(db, latest.editionDate)
@@ -288,6 +290,7 @@ export async function getEditionDates(): Promise<Date[]> {
     const rows = await db
       .selectDistinct({ editionDate: publications.editionDate })
       .from(publications)
+      .where(gt(publications.position, 0))
       .orderBy(desc(publications.editionDate))
       .limit(50);
 
@@ -343,4 +346,31 @@ export async function getPublishedArticle(
 
     return row ? toPublishedArticle(row) : null;
   });
+}
+
+export async function getStandaloneArticles(limit = 50) {
+  return (
+    (await withDatabase((db) =>
+      db
+        .select({
+          id: editorialArticles.id,
+          headline: editorialArticles.headline,
+          bigIdea: editorialArticles.bigIdea,
+          publishedAt: publications.publishedAt,
+        })
+        .from(publications)
+        .innerJoin(
+          editorialArticles,
+          eq(publications.editorialArticleId, editorialArticles.id),
+        )
+        .where(
+          and(
+            lt(publications.position, 0),
+            eq(editorialArticles.status, 'published'),
+          ),
+        )
+        .orderBy(desc(publications.publishedAt), asc(editorialArticles.id))
+        .limit(limit),
+    )) ?? []
+  );
 }

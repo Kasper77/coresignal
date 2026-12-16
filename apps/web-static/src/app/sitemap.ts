@@ -30,6 +30,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'yearly',
       priority: 0.4,
     },
+    {
+      url: new URL('/standalone/', siteUrl).toString(),
+      changeFrequency: 'weekly',
+      priority: 0.7,
+    },
     ...editionDates.map((date) => ({
       url: new URL(
         `/editions/${date.toISOString().slice(0, 10)}/`,

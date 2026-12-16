@@ -21,7 +21,7 @@ permissions:
 
 concurrency:
   group: coresignal-m7-daily-editorial-pipeline
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   pipeline:

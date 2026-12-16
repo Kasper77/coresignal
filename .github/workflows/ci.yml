@@ -52,6 +52,13 @@ jobs:
         run: pnpm typecheck
       - name: Test
         run: pnpm test
+      - name: Test standalone HTML and PDF extraction
+        run: |
+          command -v pdftotext >/dev/null || {
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y poppler-utils
+          }
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p test_fetch_standalone.py
       - name: Seed a published fixture for static export
         run: node apps/web-static/scripts/seed-ci-fixture.mjs
       - name: Build

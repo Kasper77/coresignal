@@ -200,3 +200,19 @@ article pages are not fetched or copied.
 See the [delivery roadmap](docs/roadmap.md), [software architecture](docs/architecture.md),
 [production deployment architecture](docs/deployment-architecture.md),
 [ingestion documentation](docs/ingestion.md), and [ADRs](docs/adr/).
+
+## Publish a standalone article
+
+Use **Actions → CoreSignal — Standalone article → Run workflow** on `main`.
+Provide a public HTTPS article or direct PDF link, select a category, and
+confirm you have permission to fetch and process the source. Override the source title if needed.
+Scanned PDFs, signed URLs, paywalls, and sign-in pages are unsupported.
+
+Leave **publish** off to check extraction and editorial validation without
+saving an article or deploying. Both validation and publishing use the existing
+metered AI budget. Turn **publish** on to publish a passing article under
+`/standalone/` and deploy; the workflow summary links to the article. A repeat
+run for an already-published standalone URL rebuilds if needed without making a
+second article. Input links and titles should be public, as the repository is
+public. No source extracts or drafts are uploaded as Actions artifacts.
+Standalone articles do not use slots in the daily edition or change its schedule.

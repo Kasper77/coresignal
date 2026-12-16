@@ -2,7 +2,7 @@ import {
   BRIEFING_TTL_DAYS,
   MAX_BRIEFING_DURATION_SECONDS,
 } from '@coresignal/domain';
-import { and, desc, eq, isNotNull, isNull, lte } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, isNull, lte } from 'drizzle-orm';
 import type { createDatabase } from './client.js';
 import { articleBriefings, editorialArticles, publications } from './schema.js';
 type Database = ReturnType<typeof createDatabase>['db'];
@@ -30,6 +30,7 @@ export function createArticleBriefingRepository(db: Database) {
         .where(
           and(
             eq(editorialArticles.status, 'published'),
+            gt(publications.position, 0),
             isNull(articleBriefings.id),
             articleId ? eq(editorialArticles.id, articleId) : undefined,
           ),

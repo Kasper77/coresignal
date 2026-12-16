@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import SiteFooter from '../components/site-footer';
 import SiteHeader from '../components/site-header';
-import { getLatestEdition } from '../lib/publication';
+import { getLatestEdition, getStandaloneArticles } from '../lib/publication';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +17,10 @@ function formatCategory(category: string): string {
 }
 
 export default async function HomePage() {
-  const edition = await getLatestEdition();
+  const [edition, standalone] = await Promise.all([
+    getLatestEdition(),
+    getStandaloneArticles(3),
+  ]);
   const lead = edition?.articles[0];
   const supportingArticles = edition?.articles.slice(1) ?? [];
   const categories = [
@@ -153,6 +156,32 @@ export default async function HomePage() {
             </div>
           )}
         </section>
+
+        {standalone.length ? (
+          <section
+            className="edition-section"
+            aria-labelledby="standalone-stories"
+          >
+            <div className="edition-heading">
+              <h2 id="standalone-stories">Standalone articles</h2>
+              <Link href="/standalone/" className="editorial-link">
+                Browse standalone articles →
+              </Link>
+            </div>
+            <ul className="edition-index-list">
+              {standalone.map((article) => (
+                <li key={article.id}>
+                  <Link
+                    href={'/articles/' + article.id + '/'}
+                    className="index-title"
+                  >
+                    {article.headline}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section className="about-grid" aria-label="About the publication">
           <div className="about-copy">
