@@ -138,6 +138,7 @@ export const publications = pgTable(
       .unique()
       .references(() => editorialArticles.id),
     editionDate: timestamp('edition_date', { withTimezone: true }).notNull(),
+    // Positive positions belong to daily editions; negative ones are standalone.
     position: integer('position').notNull(),
     publishedAt: timestamp('published_at', { withTimezone: true })
       .notNull()

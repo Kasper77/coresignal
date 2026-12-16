@@ -3,6 +3,7 @@ import {
   asc,
   desc,
   eq,
+  gt,
   gte,
   isNotNull,
   lte,
@@ -125,6 +126,7 @@ export function createPublicationRepository(db: Database) {
       .where(
         and(
           eq(publications.editionDate, editionDate),
+          gt(publications.position, 0),
           eq(editorialArticles.status, 'published'),
         ),
       )
@@ -210,7 +212,8 @@ export function createPublicationRepository(db: Database) {
     async getLatestEdition(): Promise<PublishedEdition | null> {
       const [latest] = await db
         .select({ editionDate: max(publications.editionDate) })
-        .from(publications);
+        .from(publications)
+        .where(gt(publications.position, 0));
 
       return latest?.editionDate ? getEdition(latest.editionDate) : null;
     },
@@ -219,6 +222,7 @@ export function createPublicationRepository(db: Database) {
       const rows = await db
         .selectDistinct({ editionDate: publications.editionDate })
         .from(publications)
+        .where(gt(publications.position, 0))
         .orderBy(desc(publications.editionDate))
         .limit(Math.min(Math.max(Math.floor(limit), 1), 100));
 
@@ -288,7 +292,12 @@ export function createPublicationRepository(db: Database) {
         const existingPositions = await tx
           .select({ position: publications.position })
           .from(publications)
-          .where(eq(publications.editionDate, editionDate));
+          .where(
+            and(
+              eq(publications.editionDate, editionDate),
+              gt(publications.position, 0),
+            ),
+          );
         let position =
           existingPositions.reduce(
             (highest, row) => Math.max(highest, row.position),

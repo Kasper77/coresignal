@@ -28,15 +28,23 @@ try {
     throw new Error('The category enum has no values for the CI fixture.');
   }
 
-  const sourceId = randomUUID();
-  const rawArticleId = randomUUID();
-  const editorialArticleId = randomUUID();
-  const editionDate = new Date('2000-01-01T00:00:00.000Z');
-  const sourceUrl = `https://example.com/ci/${sourceId}`;
-  const articleUrl = `https://example.com/ci/article/${rawArticleId}`;
+  for (const { position, headline, day } of [
+    { position: 1, headline: 'Static export build fixture', day: '2000-01-01' },
+    {
+      position: -1,
+      headline: 'Standalone article CI fixture',
+      day: '2000-01-02',
+    },
+  ]) {
+    const sourceId = randomUUID();
+    const rawArticleId = randomUUID();
+    const editorialArticleId = randomUUID();
+    const editionDate = new Date(day + 'T00:00:00.000Z');
+    const sourceUrl = `https://example.com/ci/${sourceId}`;
+    const articleUrl = `https://example.com/ci/article/${rawArticleId}`;
 
-  await sql.begin(async (transaction) => {
-    await transaction`
+    await sql.begin(async (transaction) => {
+      await transaction`
       INSERT INTO sources (id, name, url, categories)
       VALUES (
         ${sourceId},
@@ -46,7 +54,7 @@ try {
       )
     `;
 
-    await transaction`
+      await transaction`
       INSERT INTO raw_articles (
         id,
         source_id,
@@ -63,7 +71,7 @@ try {
       )
     `;
 
-    await transaction`
+      await transaction`
       INSERT INTO editorial_articles (
         id,
         raw_article_id,
@@ -83,7 +91,7 @@ try {
       VALUES (
         ${editorialArticleId},
         ${rawArticleId},
-        'Static export build fixture',
+        ${headline},
         ${category}::category,
         'Published content drives static route generation.',
         'The CI build exercises generated article and edition routes.',
@@ -113,13 +121,13 @@ try {
       )
     `;
 
-    await transaction`
+      await transaction`
       INSERT INTO publications (editorial_article_id, edition_date, position)
-      VALUES (${editorialArticleId}, ${editionDate}, 1)
+      VALUES (${editorialArticleId}, ${editionDate}, ${position})
     `;
-  });
-
-  console.info('Seeded temporary static-export article fixture.');
+    });
+  }
+  console.info('Seeded temporary daily and standalone fixtures.');
 } finally {
   await sql.end({ timeout: 5 });
 }

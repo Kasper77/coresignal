@@ -1,0 +1,136 @@
+name: CoreSignal — Standalone article
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: 'Public HTTPS article or direct PDF URL (no credentials, signed links, or tracking query)'
+        required: true
+        type: string
+      source_title:
+        description: 'Original title (optional override)'
+        required: false
+        type: string
+      category:
+        description: 'CoreSignal category'
+        required: true
+        type: choice
+        default: software-architecture
+        options:
+          - distributed-systems
+          - cybersecurity
+          - software-architecture
+          - ai-ml
+          - data-engineering
+          - cloud-infrastructure
+          - developer-tools
+      rights_confirmed:
+        description: 'I have checked permission to fetch and process this public source'
+        required: true
+        type: boolean
+        default: false
+      publish:
+        description: 'Publish and deploy if independently validated (unchecked: validation only; AI usage is metered either way)'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  deployments: write
+
+# Serialize builds with the scheduled edition so an older export cannot deploy last.
+concurrency:
+  group: coresignal-m7-daily-editorial-pipeline
+  queue: max
+
+jobs:
+  process:
+    if: github.ref == 'refs/heads/main' && inputs.rights_confirmed == true
+    name: Validate and optionally publish one source
+    environment: production
+    timeout-minutes: 35
+    runs-on: ubuntu-latest
+    env:
+      AI_MONTHLY_BUDGET_EUR: '35'
+      AI_BUDGET_TIME_ZONE: Europe/Dublin
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      CORESIGNAL_REQUIRE_SITE_URL: 'true'
+      CORESIGNAL_REQUIRE_PUBLISHED_EDITION: 'true'
+    steps:
+      - name: Check out reviewed code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 10.22.0
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Ensure the PDF text extractor is available
+        run: |
+          command -v pdftotext >/dev/null || {
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y poppler-utils
+          }
+      - name: Fetch and extract public source
+        timeout-minutes: 2
+        run: |
+          umask 077
+          timeout 90s python3 scripts/fetch-standalone.py "$RUNNER_TEMP/coresignal-standalone.json"
+      - name: Check deploy configuration before writing
+        if: inputs.publish == true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$CLOUDFLARE_PAGES_PROJECT_NAME"
+          [[ "$NEXT_PUBLIC_SITE_URL" == https://* ]]
+      - name: Generate, validate and publish if confirmed
+        id: editorial
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+          OPENAI_VALIDATION_MODEL: ${{ vars.OPENAI_VALIDATION_MODEL }}
+          AI_MODEL_PRICING_EUR_PER_MILLION: ${{ vars.AI_MODEL_PRICING_EUR_PER_MILLION }}
+        run: pnpm --filter @coresignal/worker exec tsx src/cli/standalone-once.ts "$RUNNER_TEMP/coresignal-standalone.json"
+      - name: Discard extracted evidence
+        if: always()
+        run: rm -f "$RUNNER_TEMP/coresignal-standalone.json"
+      - name: Build static site
+        if: inputs.publish == true && steps.editorial.outputs.article_id != ''
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+          R2_PUBLIC_BASE_URL: ${{ vars.M8_PRODUCTION_R2_PUBLIC_BASE_URL }}
+          ARTICLE_ID: ${{ steps.editorial.outputs.article_id }}
+        run: |
+          pnpm --filter @coresignal/web-static build
+          test -s "apps/web-static/out/articles/$ARTICLE_ID/index.html"
+      - name: Deploy static site to Cloudflare Pages
+        if: inputs.publish == true && steps.editorial.outputs.article_id != ''
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          packageManager: pnpm
+          workingDirectory: ./apps/web-static
+          command: pages deploy out --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }} --branch=main
+      - name: Report deployed article
+        if: inputs.publish == true && steps.editorial.outputs.article_id != ''
+        env:
+          ARTICLE_ID: ${{ steps.editorial.outputs.article_id }}
+        run: |
+          article="${NEXT_PUBLIC_SITE_URL%/}/articles/$ARTICLE_ID/"
+          curl --fail --silent --show-error --retry 4 --retry-all-errors --max-time 15 "$article" -o /dev/null
+          printf '\nPublished: <%s>\n' "$article" >> "$GITHUB_STEP_SUMMARY"

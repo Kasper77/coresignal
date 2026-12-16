@@ -8,6 +8,7 @@ const requiredFiles = [
   'index.html',
   'archive/index.html',
   'about/index.html',
+  'standalone/index.html',
   'feed.xml',
   'robots.txt',
   'sitemap.xml',
@@ -95,7 +96,28 @@ if (requirePublishedContent) {
 
     assert.ok(articleId, 'The CI fixture article was not exported.');
     assert.ok(editionDate, 'The CI fixture edition was not exported.');
+
     assert.ok(homepage.includes('Static export build fixture'));
+    const standaloneHeadline = 'Standalone article CI fixture';
+    const standaloneId = articleIds.find((id) =>
+      readOutput(`articles/${id}/index.html`).includes(standaloneHeadline),
+    );
+    assert.ok(standaloneId, 'The standalone fixture article was not exported.');
+    assert.ok(homepage.includes(standaloneHeadline));
+    assert.ok(readOutput('standalone/index.html').includes(standaloneHeadline));
+    assert.ok(
+      readOutput(`articles/${standaloneId}/index.html`).includes(
+        '/standalone/',
+      ),
+    );
+    assert.ok(sitemap.includes(standaloneId));
+    assert.ok(!editionDates.includes('2000-01-02'));
+    assert.ok(
+      !readOutput(`editions/${editionDate}/index.html`).includes(
+        standaloneHeadline,
+      ),
+    );
+    assert.ok(!rss.includes(standaloneHeadline));
   } else {
     editionDate = [...editionDates].sort().at(-1);
     assert.ok(editionDate, 'No published edition date was exported.');

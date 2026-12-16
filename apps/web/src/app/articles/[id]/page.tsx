@@ -52,7 +52,13 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   const { id } = await params;
   const article = await getPublishedArticle(id);
   if (!article) notFound();
-  const briefing = await getPublishedArticleBriefing(article.id);
+  const standalone = article.position < 0;
+  const parentHref = standalone
+    ? '/standalone/'
+    : '/editions/' + article.editionDate.toISOString().slice(0, 10) + '/';
+  const briefing = standalone
+    ? null
+    : await getPublishedArticleBriefing(article.id);
 
   return (
     <>
@@ -61,14 +67,10 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         <nav aria-label="Breadcrumb" className="article-crumbs">
           <Link href="/">Home</Link>
           <span aria-hidden="true"> / </span>
-          <Link
-            href={
-              '/editions/' +
-              article.editionDate.toISOString().slice(0, 10) +
-              '/'
-            }
-          >
-            {formatEditionDate(article.editionDate)}
+          <Link href={parentHref}>
+            {standalone
+              ? 'Standalone articles'
+              : formatEditionDate(article.editionDate)}
           </Link>
           <span aria-hidden="true"> / </span>
           <span>{formatCategory(article.category)}</span>
@@ -158,15 +160,10 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
             </aside>
 
             <div className="article-section">
-              <Link
-                href={
-                  '/editions/' +
-                  article.editionDate.toISOString().slice(0, 10) +
-                  '/'
-                }
-                className="editorial-link"
-              >
-                ← Return to this edition
+              <Link href={parentHref} className="editorial-link">
+                {standalone
+                  ? '← Standalone articles'
+                  : '← Return to this edition'}
               </Link>
             </div>
           </div>
