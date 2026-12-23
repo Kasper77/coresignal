@@ -36,6 +36,8 @@ The MIT license covers the project code. Linked articles, feed content, trademar
 
 Use Node.js 24 and pnpm 10.22.0.
 
+`pnpm install` also enables the repository's Prettier pre-commit hook. See the [development workflow](docs/development-workflow.md) for formatting and commit checks.
+
 ```bash
 cp .env.example .env
 pnpm install
