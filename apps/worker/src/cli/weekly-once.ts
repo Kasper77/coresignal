@@ -191,7 +191,7 @@ async function main() {
           headline: draft.headline,
           summary: draft.bigIdea,
           takeaway: draft.whyItMatters,
-          nextStep: draft.practicalTakeaways[0]?.action,
+          nextStep: draft.practicalTakeaways[0]?.action ?? '',
           ...(published ? { existingArticleId: published.id } : {}),
         };
         // Discard evidence quotes and private context. Never use private chats as evidence.
