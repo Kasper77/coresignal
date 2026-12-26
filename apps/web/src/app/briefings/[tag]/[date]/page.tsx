@@ -40,6 +40,10 @@ export default async function WeeklyEditionPage({
   }
   if (!edition) notFound();
   const frontier = tag === 'ai-frontier';
+  const displayDate = new Intl.DateTimeFormat('en-IE', {
+    dateStyle: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(date + 'T00:00:00Z'));
   const recentCutoff = new Date(
     new Date(date + 'T00:00:00Z').getTime() - 7 * 86400000,
   )
@@ -48,75 +52,113 @@ export default async function WeeklyEditionPage({
   return (
     <>
       <SiteHeader />
-      <main className="article-shell">
-        <p className="eyebrow">
-          <Link href={'/briefings/' + tag + '/'}>
-            {editorialTagLabels[edition.editorialTag]}
-          </Link>
-        </p>
-        <h1 className="article-title">
-          {editorialTagLabels[edition.editorialTag]} · {date}
-        </h1>
-        <p>
-          Week ending {date}. {edition.items.length} independently reviewed
-          reading recommendations. Published{' '}
-          <time dateTime={edition.publishedAt.toISOString()}>
-            {edition.publishedAt.toISOString().slice(0, 10)}
-          </time>
-          .
-        </p>
-        {tag === 'mit-tech-review' && (
-          <p>
-            MIT Technology Review is credited for the linked reading. Context is
-            independently sourced, not a reproduction or summary of its article.
+      <main className="site-shell weekly-edition">
+        <header className="page-intro">
+          <p className="eyebrow">
+            <Link href={'/briefings/' + tag + '/'}>
+              {editorialTagLabels[edition.editorialTag]}
+            </Link>
+            {' · Weekly briefing'}
           </p>
-        )}
-        {frontier && (
-          <section className="article-section">
-            <h2>Executive summary</h2>
-            <ul>
-              {edition.items.map((item) => (
-                <li key={item.sourceUrl}>{item.headline}</li>
-              ))}
-            </ul>
-          </section>
-        )}
-        <ol className="insight-list weekly-insight-list">
+          <h1 className="page-title editorial-serif">{displayDate}</h1>
+          <p className="page-deck">
+            {edition.items.length}{' '}
+            {edition.items.length === 1 ? 'story' : 'stories'} independently
+            reviewed. Published{' '}
+            <time dateTime={edition.publishedAt.toISOString()}>
+              {edition.publishedAt.toISOString().slice(0, 10)}
+            </time>
+            .
+          </p>
+          {!frontier && (
+            <p className="weekly-edition-note">
+              MIT Technology Review is credited for the linked reading. Context
+              is independently sourced, not a reproduction or summary of its
+              article.
+            </p>
+          )}
+          {frontier && (
+            <details className="weekly-executive-summary">
+              <summary>Executive summary</summary>
+              <ul>
+                {edition.items.map((item) => (
+                  <li key={item.sourceUrl}>{item.headline}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </header>
+        <section
+          aria-label="Stories in this weekly edition"
+          className="edition-list weekly-edition-list"
+        >
           {edition.items.map((item, index) => (
-            <li key={item.sourceUrl}>
-              <span className="insight-index" aria-hidden="true">
+            <article key={item.sourceUrl} className="edition-list-item">
+              <span className="edition-list-number" aria-hidden="true">
                 {String(index + 1).padStart(2, '0')}
               </span>
               <div className="weekly-insight-content">
-                <p className="eyebrow">
-                  {item.category.replaceAll('-', ' ')} · {item.sourceDate}
-                  {!frontier &&
-                    item.sourceDate < recentCutoff &&
-                    ' · Earlier reading (14-day fallback)'}
+                <p className="story-meta">
+                  <span className="story-category">
+                    {item.category.replaceAll('-', ' ')}
+                  </span>
+                  <span aria-hidden="true">/</span>
+                  <span>{item.sourceDate}</span>
+                  {!frontier && item.sourceDate < recentCutoff && (
+                    <span>Earlier reading (14-day fallback)</span>
+                  )}
                 </p>
-                <h2>{item.headline}</h2>
-                <p>{item.summary}</p>
-                <p>
+                <h2 className="edition-list-title">{item.headline}</h2>
+                <p className="edition-list-summary">{item.summary}</p>
+                <p className="weekly-original">
+                  <a
+                    className="editorial-link weekly-source-link"
+                    href={item.sourceUrl}
+                    rel="noreferrer"
+                    aria-label={
+                      (frontier
+                        ? 'Read original source: '
+                        : 'Read original MIT Technology Review article: ') +
+                      item.title
+                    }
+                  >
+                    {frontier
+                      ? 'Read original source'
+                      : 'Read original MIT Technology Review article'}{' '}
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                  <span className="weekly-source-credit">
+                    {item.title} ·{' '}
+                    {frontier
+                      ? new URL(item.sourceUrl).hostname
+                      : 'MIT Technology Review'}
+                  </span>
+                </p>
+                <p className="edition-list-summary">
                   <strong>Why it matters:</strong> {item.takeaway}
                 </p>
-                <p>
-                  <a href={item.sourceUrl} rel="noreferrer">
-                    {item.title}
-                  </a>{' '}
-                  ·{' '}
-                  {frontier
-                    ? new URL(item.sourceUrl).hostname
-                    : 'MIT Technology Review'}
-                </p>
-                <p>
-                  <a href={item.evidenceUrl} rel="noreferrer">
-                    {item.evidenceTitle ?? 'Independent primary evidence'}
-                  </a>{' '}
+                <p className="weekly-evidence">
+                  <strong>Supporting evidence:</strong>{' '}
+                  {item.evidenceUrl === item.sourceUrl ? (
+                    <span>
+                      {item.evidenceTitle ?? 'Original source'}
+                      {' (original source linked above)'}
+                    </span>
+                  ) : (
+                    <a
+                      className="editorial-link weekly-source-link"
+                      href={item.evidenceUrl}
+                      rel="noreferrer"
+                    >
+                      {item.evidenceTitle ?? 'Independent primary evidence'}
+                      <span aria-hidden="true"> ↗</span>
+                    </a>
+                  )}{' '}
                   · {new URL(item.evidenceUrl).hostname}
                   {!!item.evidenceAuthors?.length &&
                     ' · ' + item.evidenceAuthors.join(', ')}
                 </p>
-                <p>
+                <p className="weekly-evidence">
                   <small>
                     Evidence scope: the cited source. This does not imply
                     independent replication or applicability beyond its reported
@@ -124,18 +166,21 @@ export default async function WeeklyEditionPage({
                   </small>
                 </p>
                 {item.existingArticleId && (
-                  <p>
-                    <Link href={'/articles/' + item.existingArticleId + '/'}>
+                  <p className="weekly-evidence">
+                    <Link
+                      className="editorial-link weekly-source-link"
+                      href={'/articles/' + item.existingArticleId + '/'}
+                    >
                       Related CoreSignal article
                     </Link>
                   </p>
                 )}
               </div>
-            </li>
+            </article>
           ))}
-        </ol>
+        </section>
         {frontier && (
-          <section className="article-section">
+          <section className="article-section weekly-endnotes">
             <h2>What to watch next</h2>
             <ul>
               {edition.items
@@ -148,7 +193,11 @@ export default async function WeeklyEditionPage({
             <ol>
               {edition.items.slice(0, 3).map((item) => (
                 <li key={item.sourceUrl}>
-                  <a href={item.sourceUrl} rel="noreferrer">
+                  <a
+                    className="editorial-link weekly-source-link"
+                    href={item.sourceUrl}
+                    rel="noreferrer"
+                  >
                     {item.title}
                   </a>
                 </li>
@@ -156,7 +205,14 @@ export default async function WeeklyEditionPage({
             </ol>
           </section>
         )}
-        <Link href={'/briefings/' + tag + '/'}>Browse past editions →</Link>
+        <p className="weekly-archive-link">
+          <Link
+            className="editorial-link weekly-source-link"
+            href={'/briefings/' + tag + '/'}
+          >
+            Browse past editions →
+          </Link>
+        </p>
       </main>
       <SiteFooter />
     </>
