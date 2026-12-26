@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: coresignal-m7-daily-editorial-pipeline
+  queue: max
+
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
@@ -69,9 +73,6 @@ jobs:
     permissions:
       contents: read
       deployments: write
-    concurrency:
-      group: coresignal-m7-static-production-deploy
-      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

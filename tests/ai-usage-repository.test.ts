@@ -164,3 +164,43 @@ describe.skipIf(!databaseUrl)('PostgreSQL AI usage reservations', () => {
       `;
   });
 });
+
+describe.skipIf(!databaseUrl)('Weekly budget isolation', () => {
+  it('enforces weekly cap but leaves daily allowance intact', async () => {
+    const database = createDatabase(databaseUrl!);
+    const repository = createAiUsageRepository(database.client);
+    const usageMonth = '2098-01';
+    const base = {
+      usageMonth,
+      model: 'test-model',
+      reservedInputTokens: 1,
+      reservedOutputTokens: 1,
+      monthlyBudgetMicrosEur: 35_000_000,
+    };
+    try {
+      await database.client`DELETE FROM ai_usage_events WHERE usage_month=${usageMonth}`;
+      await repository.reserve({
+        ...base,
+        operation: 'weekly-generation',
+        reservedCostMicrosEur: 4_999_999,
+      });
+      await expect(
+        repository.reserve({
+          ...base,
+          operation: 'weekly-validation',
+          reservedCostMicrosEur: 2,
+        }),
+      ).rejects.toBeInstanceOf(AiMonthlyBudgetExceededError);
+      await expect(
+        repository.reserve({
+          ...base,
+          operation: 'generation',
+          reservedCostMicrosEur: 10_000_000,
+        }),
+      ).resolves.toBeTruthy();
+    } finally {
+      await database.client`DELETE FROM ai_usage_events WHERE usage_month=${usageMonth}`;
+      await database.client.end();
+    }
+  });
+});

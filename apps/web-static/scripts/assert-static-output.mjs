@@ -9,6 +9,8 @@ const requiredFiles = [
   'archive/index.html',
   'about/index.html',
   'standalone/index.html',
+  'briefings/mit-tech-review/index.html',
+  'briefings/ai-frontier/index.html',
   'feed.xml',
   'robots.txt',
   'sitemap.xml',
@@ -83,6 +85,18 @@ if (requirePublishedContent) {
   let editionDate;
 
   if (verifyCiFixture) {
+    for (const tag of ['mit-tech-review', 'ai-frontier']) {
+      const path = '/briefings/' + tag + '/2000-01-07/';
+      assert.ok(homepage.includes(path));
+      assert.ok(archive.includes(path));
+      assert.ok(rss.includes(path));
+      assert.ok(sitemap.includes(path));
+      assert.ok(
+        readOutput(path.slice(1) + 'index.html').includes(
+          'Weekly fixture headline',
+        ),
+      );
+    }
     articleId = articleIds.find((id) =>
       readOutput(`articles/${id}/index.html`).includes(
         'Static export build fixture',

@@ -1,7 +1,13 @@
 import Link from 'next/link';
 import SiteFooter from '../components/site-footer';
 import SiteHeader from '../components/site-header';
-import { getLatestEdition, getStandaloneArticles } from '../lib/publication';
+import EditorialFeed, { type FeedEntry } from '../components/editorial-feed';
+import { editorialTagLabels } from '@coresignal/domain';
+import {
+  getLatestEdition,
+  getStandaloneArticles,
+  getWeeklyEditions,
+} from '../lib/publication';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,10 +23,32 @@ function formatCategory(category: string): string {
 }
 
 export default async function HomePage() {
-  const [edition, standalone] = await Promise.all([
+  const [edition, standalone, weekly] = await Promise.all([
     getLatestEdition(),
     getStandaloneArticles(3),
+    getWeeklyEditions(),
   ]);
+  const entries: FeedEntry[] = [
+    ...(edition?.articles ?? []).map((article) => ({
+      href: '/articles/' + article.id + '/',
+      title: article.headline,
+      tag: 'daily-engineering' as const,
+      categories: [article.category],
+      date: article.editionDate.toISOString().slice(0, 10),
+    })),
+    ...weekly
+      .slice(0, 12)
+      .map((e) => ({
+        href: '/briefings/' + e.editorialTag + '/' + e.editionDate + '/',
+        title:
+          editorialTagLabels[e.editorialTag] +
+          ' · Week ending ' +
+          e.editionDate,
+        tag: e.editorialTag,
+        categories: [...new Set(e.items.map((i) => i.category))],
+        date: e.editionDate,
+      })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
   const lead = edition?.articles[0];
   const supportingArticles = edition?.articles.slice(1) ?? [];
   const categories = [
@@ -156,6 +184,8 @@ export default async function HomePage() {
             </div>
           )}
         </section>
+
+        <EditorialFeed entries={entries} />
 
         {standalone.length ? (
           <section
