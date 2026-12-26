@@ -36,18 +36,14 @@ export default async function HomePage() {
       categories: [article.category],
       date: article.editionDate.toISOString().slice(0, 10),
     })),
-    ...weekly
-      .slice(0, 12)
-      .map((e) => ({
-        href: '/briefings/' + e.editorialTag + '/' + e.editionDate + '/',
-        title:
-          editorialTagLabels[e.editorialTag] +
-          ' · Week ending ' +
-          e.editionDate,
-        tag: e.editorialTag,
-        categories: [...new Set(e.items.map((i) => i.category))],
-        date: e.editionDate,
-      })),
+    ...weekly.slice(0, 12).map((e) => ({
+      href: '/briefings/' + e.editorialTag + '/' + e.editionDate + '/',
+      title:
+        editorialTagLabels[e.editorialTag] + ' · Week ending ' + e.editionDate,
+      tag: e.editorialTag,
+      categories: [...new Set(e.items.map((i) => i.category))],
+      date: e.editionDate,
+    })),
   ].sort((a, b) => b.date.localeCompare(a.date));
   const lead = edition?.articles[0];
   const supportingArticles = edition?.articles.slice(1) ?? [];
