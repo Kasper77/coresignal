@@ -95,8 +95,27 @@ if (requirePublishedContent) {
       assert.ok(weekly.includes('Weekly fixture headline'));
       assert.match(
         weekly,
-        /<ol class="insight-list weekly-insight-list"><li><span class="insight-index" aria-hidden="true">01<\/span><div class="weekly-insight-content">/,
+        /<section aria-label="Stories in this weekly edition" class="edition-list weekly-edition-list"><article class="edition-list-item"><span class="edition-list-number" aria-hidden="true">01<\/span><div class="weekly-insight-content">/,
         'Weekly story must occupy the readable content grid track.',
+      );
+      assert.ok(weekly.includes('7 January 2000'));
+      const originalLabel =
+        tag === 'mit-tech-review'
+          ? 'Read original MIT Technology Review article'
+          : 'Read original source';
+      assert.ok(
+        weekly.includes(
+          'class="editorial-link weekly-source-link" href="https://example.com/fixture"',
+        ),
+        'Original source must be a visibly styled link to the original URL.',
+      );
+      assert.ok(weekly.includes(originalLabel));
+      assert.ok(weekly.includes('Supporting evidence:'));
+      assert.ok(
+        weekly.includes(
+          'class="editorial-link weekly-source-link" href="https://example.com/evidence"',
+        ),
+        'Supporting evidence must link separately to its source.',
       );
     }
     articleId = articleIds.find((id) =>
