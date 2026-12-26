@@ -81,10 +81,13 @@ export default async function WeeklyEditionPage({
             </ul>
           </section>
         )}
-        <ol className="insight-list">
-          {edition.items.map((item) => (
+        <ol className="insight-list weekly-insight-list">
+          {edition.items.map((item, index) => (
             <li key={item.sourceUrl}>
-              <div>
+              <span className="insight-index" aria-hidden="true">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <div className="weekly-insight-content">
                 <p className="eyebrow">
                   {item.category.replaceAll('-', ' ')} · {item.sourceDate}
                   {!frontier &&
