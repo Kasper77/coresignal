@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import SiteFooter from '../../components/site-footer';
 import SiteHeader from '../../components/site-header';
-import { getEditionDates } from '../../lib/publication';
+import { editorialTagLabels } from '@coresignal/domain';
+import { getEditionDates, getWeeklyEditions } from '../../lib/publication';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +27,10 @@ function formatMonth(date: Date): string {
 }
 
 export default async function ArchivePage() {
-  const dates = await getEditionDates();
+  const [dates, weekly] = await Promise.all([
+    getEditionDates(),
+    getWeeklyEditions(),
+  ]);
   const editionsByYear = new Map<string, Date[]>();
 
   for (const date of dates) {
@@ -51,6 +55,28 @@ export default async function ArchivePage() {
           </p>
         </header>
 
+        <section>
+          <h2>Weekly briefings</h2>
+          <ul className="edition-index-list">
+            {weekly.map((e) => (
+              <li key={e.editorialTag + e.editionDate}>
+                <Link
+                  href={
+                    '/briefings/' + e.editorialTag + '/' + e.editionDate + '/'
+                  }
+                >
+                  {editorialTagLabels[e.editorialTag]} · {e.editionDate}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p>
+            <Link href="/briefings/mit-tech-review/">
+              MIT Tech Review archive
+            </Link>{' '}
+            · <Link href="/briefings/ai-frontier/">AI Frontier archive</Link>
+          </p>
+        </section>
         {years.length > 0 ? (
           years.map(([year, yearDates]) => {
             const groupedByMonth = new Map<string, Date[]>();

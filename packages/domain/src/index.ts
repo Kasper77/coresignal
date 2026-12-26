@@ -80,3 +80,32 @@ export interface EditorialArticle extends GeneratedEditorialContent {
 }
 
 export * from './article-briefing';
+
+export const weeklyEditorialTags = ['mit-tech-review', 'ai-frontier'] as const;
+export type WeeklyEditorialTag = (typeof weeklyEditorialTags)[number];
+export type EditorialTag = 'daily-engineering' | WeeklyEditorialTag;
+export const editorialTagLabels: Record<EditorialTag, string> = {
+  'daily-engineering': 'Daily Engineering',
+  'mit-tech-review': 'MIT Tech Review',
+  'ai-frontier': 'AI Frontier',
+};
+export interface WeeklyItem {
+  title: string;
+  category: Category;
+  sourceUrl: string;
+  sourceDate: string;
+  evidenceUrl: string;
+  evidenceTitle?: string;
+  evidenceAuthors?: string[];
+  headline: string;
+  summary: string;
+  takeaway: string;
+  nextStep?: string;
+  existingArticleId?: string;
+}
+export interface WeeklyEdition {
+  editorialTag: WeeklyEditorialTag;
+  editionDate: string;
+  publishedAt: Date;
+  items: WeeklyItem[];
+}

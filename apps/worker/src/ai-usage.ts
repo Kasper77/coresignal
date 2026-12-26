@@ -10,7 +10,12 @@ export interface AiModelPrice {
 
 export type AiModelPricing = Record<string, AiModelPrice>;
 export type AiOperation =
-  'generation' | 'validation' | 'regeneration' | 'briefing-storyboard';
+  | 'generation'
+  | 'validation'
+  | 'regeneration'
+  | 'briefing-storyboard'
+  | 'weekly-generation'
+  | 'weekly-validation';
 
 export interface AiBudgetConfig {
   monthlyBudgetEur: number;

@@ -228,3 +228,22 @@ export const articleBriefings = pgTable(
     ),
   ],
 );
+
+export const weeklyEditions = pgTable(
+  'weekly_editions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    editorialTag: varchar('editorial_tag', { length: 32 }).notNull(),
+    editionDate: varchar('edition_date', { length: 10 }).notNull(),
+    items: jsonb('items').notNull(),
+    publishedAt: timestamp('published_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('weekly_edition_tag_date_unique').on(
+      table.editorialTag,
+      table.editionDate,
+    ),
+  ],
+);

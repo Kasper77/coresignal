@@ -1,6 +1,7 @@
 import {
   getEdition,
   getEditionDates,
+  getWeeklyEditions,
 } from '../../../../web/src/lib/publication';
 import { getSiteUrl } from '../../lib/site-url';
 
@@ -33,6 +34,7 @@ export async function GET(): Promise<Response> {
     )
     .slice(0, 50);
 
+  const weekly = await getWeeklyEditions();
   const items = articles
     .map((article) => {
       const articleUrl = new URL(`/articles/${article.id}/`, siteUrl);
@@ -43,6 +45,7 @@ export async function GET(): Promise<Response> {
         `<guid isPermaLink="true">${escapeXml(articleUrl.toString())}</guid>`,
         `<pubDate>${article.publishedAt.toUTCString()}</pubDate>`,
         `<description>${escapeXml(article.bigIdea)}</description>`,
+        `<category>Daily Engineering</category>`,
         `<category>${escapeXml(article.category)}</category>`,
         [
           `<source url="${escapeXml(article.originalSource.url)}">`,
@@ -61,6 +64,35 @@ export async function GET(): Promise<Response> {
     `<link>${escapeXml(new URL('/', siteUrl).toString())}</link>`,
     '<description>A daily, curated engineering briefing.</description>',
     '<language>en-ie</language>',
+    ...weekly.slice(0, 20).map((e) => {
+      const url = new URL(
+        '/briefings/' + e.editorialTag + '/' + e.editionDate + '/',
+        siteUrl,
+      ).toString();
+      const label =
+        e.editorialTag === 'ai-frontier' ? 'AI Frontier' : 'MIT Tech Review';
+      return (
+        '<item><title>' +
+        label +
+        ' · ' +
+        e.editionDate +
+        '</title><link>' +
+        escapeXml(url) +
+        '</link><guid isPermaLink="true">' +
+        escapeXml(url) +
+        '</guid><pubDate>' +
+        e.publishedAt.toUTCString() +
+        '</pubDate><description>' +
+        escapeXml(e.items.map((i) => i.headline).join('; ')) +
+        '</description><category>' +
+        label +
+        '</category>' +
+        [...new Set(e.items.map((i) => i.category))]
+          .map((c) => '<category>' + escapeXml(c) + '</category>')
+          .join('') +
+        '</item>'
+      );
+    }),
     items,
     '</channel></rss>',
   ].join('');

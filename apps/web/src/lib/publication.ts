@@ -374,3 +374,38 @@ export async function getStandaloneArticles(limit = 50) {
     )) ?? []
   );
 }
+
+export async function getWeeklyEditions(): Promise<
+  import('@coresignal/domain').WeeklyEdition[]
+> {
+  // Before the additive migration deploys, preserve existing daily and standalone pages.
+  try {
+    return (
+      (await withDatabase(async (db) => {
+        const rows = await db
+          .select()
+          .from(schema.weeklyEditions)
+          .orderBy(
+            desc(schema.weeklyEditions.editionDate),
+            desc(schema.weeklyEditions.publishedAt),
+          );
+        return rows.map((row) => ({
+          editorialTag:
+            row.editorialTag as import('@coresignal/domain').WeeklyEditorialTag,
+          editionDate: row.editionDate,
+          publishedAt: row.publishedAt,
+          items: row.items as import('@coresignal/domain').WeeklyItem[],
+        }));
+      })) ?? []
+    );
+  } catch (error) {
+    // Only the missing additive table is tolerated during rollout.
+    const cause = (error as { cause?: { code?: string } }).cause;
+    if (
+      cause?.code === '42P01' ||
+      (error as { code?: string }).code === '42P01'
+    )
+      return [];
+    throw error;
+  }
+}

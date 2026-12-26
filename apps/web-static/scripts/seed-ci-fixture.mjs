@@ -128,6 +128,11 @@ try {
     });
   }
   console.info('Seeded temporary daily and standalone fixtures.');
+  for (const tag of ['mit-tech-review', 'ai-frontier']) {
+    await sql`INSERT INTO weekly_editions (editorial_tag, edition_date, items)
+      VALUES (${tag}, '2000-01-07', ${sql.json([{ title: 'Weekly fixture title', category: 'ai-ml', sourceUrl: 'https://example.com/fixture', sourceDate: '2000-01-06', evidenceUrl: 'https://example.com/evidence', headline: 'Weekly fixture headline', summary: 'Fixture summary', takeaway: 'Fixture takeaway' }])})
+      ON CONFLICT DO NOTHING`;
+  }
 } finally {
   await sql.end({ timeout: 5 });
 }

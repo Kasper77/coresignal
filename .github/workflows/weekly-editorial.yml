@@ -1,0 +1,100 @@
+name: CoreSignal — Weekly editorial briefing
+on:
+  workflow_dispatch:
+    inputs:
+      editorial_tag:
+        type: choice
+        options: [mit-tech-review, ai-frontier]
+        required: true
+      edition_date:
+        description: Friday edition date (Europe/Dublin), YYYY-MM-DD
+        type: string
+        required: true
+      candidates:
+        description: JSON array up to five verified public links with title, url, date, evidenceUrl and category
+        type: string
+        required: true
+      rights_confirmed:
+        description: Primary evidence access and processing are permitted; no MIT article text
+        type: boolean
+        default: false
+        required: true
+      publish:
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: read
+  deployments: write
+concurrency:
+  group: coresignal-m7-daily-editorial-pipeline
+  queue: max
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.rights_confirmed == true
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AI_MONTHLY_BUDGET_EUR: '35'
+      AI_BUDGET_TIME_ZONE: Europe/Dublin
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      CORESIGNAL_REQUIRE_SITE_URL: 'true'
+      CORESIGNAL_REQUIRE_PUBLISHED_EDITION: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 10.22.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Fetch approved independent primary evidence
+        run: |
+          umask 077
+          timeout 150s python3 scripts/fetch-weekly.py "$RUNNER_TEMP/weekly.json"
+      - name: Generate and independently validate
+        id: editorial
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+          OPENAI_VALIDATION_MODEL: ${{ vars.OPENAI_VALIDATION_MODEL }}
+          AI_MODEL_PRICING_EUR_PER_MILLION: ${{ vars.AI_MODEL_PRICING_EUR_PER_MILLION }}
+        run: pnpm --filter @coresignal/worker exec tsx src/cli/weekly-once.ts "$RUNNER_TEMP/weekly.json"
+      - name: Discard private evidence
+        if: always()
+        run: rm -f "$RUNNER_TEMP/weekly.json"
+      - name: Build site and verify edition output
+        if: inputs.publish && steps.editorial.outputs.published == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+          R2_PUBLIC_BASE_URL: ${{ vars.M8_PRODUCTION_R2_PUBLIC_BASE_URL }}
+          EDITORIAL_TAG: ${{ inputs.editorial_tag }}
+          EDITION_DATE: ${{ inputs.edition_date }}
+        run: |
+          pnpm --filter @coresignal/web-static build
+          test -s "apps/web-static/out/briefings/$EDITORIAL_TAG/$EDITION_DATE/index.html"
+      - name: Deploy reviewed static publication
+        if: inputs.publish && steps.editorial.outputs.published == 'true'
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          packageManager: pnpm
+          workingDirectory: ./apps/web-static
+          command: pages deploy out --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }} --branch=main
+      - name: Verify live canonical edition
+        if: inputs.publish && steps.editorial.outputs.published == 'true'
+        env:
+          EDITORIAL_TAG: ${{ inputs.editorial_tag }}
+          EDITION_DATE: ${{ inputs.edition_date }}
+        run: |
+          url="https://coresignal.dev/briefings/$EDITORIAL_TAG/$EDITION_DATE/"
+          curl --fail --silent --show-error --retry 4 --retry-all-errors --max-time 15 "$url" -o /dev/null
+          printf 'Published: <%s>\n' "$url" >> "$GITHUB_STEP_SUMMARY"

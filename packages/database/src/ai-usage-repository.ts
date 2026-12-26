@@ -100,6 +100,27 @@ export function createAiUsageRepository(client: PostgresClient) {
           );
         }
 
+        if (input.operation.startsWith('weekly-')) {
+          const [weekly] = await tx`
+            SELECT COALESCE(SUM("budget_cost_micros_eur"),0)::text AS spent
+            FROM "ai_usage_events"
+            WHERE "usage_month" = ${input.usageMonth}
+              AND "operation" LIKE 'weekly-%'
+          `;
+          const weeklySpent = Number(weekly?.spent ?? 0);
+          if (
+            !Number.isSafeInteger(weeklySpent) ||
+            weeklySpent < 0 ||
+            weeklySpent + input.reservedCostMicrosEur > 5_000_000
+          ) {
+            throw new AiMonthlyBudgetExceededError(
+              input.usageMonth,
+              weeklySpent,
+              input.reservedCostMicrosEur,
+              5_000_000,
+            );
+          }
+        }
         const [reservation] = await tx`
           INSERT INTO "ai_usage_events" (
             "usage_month",
