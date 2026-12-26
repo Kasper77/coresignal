@@ -51,11 +51,11 @@ class PinnedHTTPS(http.client.HTTPSConnection):
         self._create_connection = lambda _, timeout, bind=None: socket.create_connection((address, 443), timeout, bind)
 
 
-def download(value, *, allow_host=lambda _host: True):
+def download(value, *, allow_host=lambda _host: True, allow_url=lambda _url: True):
     for _ in range(5):
         url = public_url(value)
         host = url.hostname
-        if not allow_host(host):
+        if not allow_host(host) or not allow_url(value):
             raise SourceError("Restricted evidence host.")
         addresses = public_addresses(host)
         if not addresses:

@@ -33,6 +33,7 @@ const candidateSchema = z.object({
   category: z.enum(categories),
   evidenceUrl: url,
   evidenceTitle: z.string(),
+  evidenceAuthors: z.array(z.string().max(250)).max(10).optional(),
   evidence: z.string().min(100).max(20000),
 });
 async function main() {
@@ -185,9 +186,12 @@ async function main() {
           sourceUrl: candidate.url,
           sourceDate: candidate.date,
           evidenceUrl: candidate.evidenceUrl,
+          evidenceTitle: candidate.evidenceTitle,
+          evidenceAuthors: candidate.evidenceAuthors ?? [],
           headline: draft.headline,
           summary: draft.bigIdea,
           takeaway: draft.whyItMatters,
+          nextStep: draft.practicalTakeaways[0]?.action,
           ...(published ? { existingArticleId: published.id } : {}),
         };
         // Discard evidence quotes and private context. Never use private chats as evidence.

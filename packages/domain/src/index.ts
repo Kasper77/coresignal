@@ -95,9 +95,12 @@ export interface WeeklyItem {
   sourceUrl: string;
   sourceDate: string;
   evidenceUrl: string;
+  evidenceTitle?: string;
+  evidenceAuthors?: string[];
   headline: string;
   summary: string;
   takeaway: string;
+  nextStep?: string;
   existingArticleId?: string;
 }
 export interface WeeklyEdition {

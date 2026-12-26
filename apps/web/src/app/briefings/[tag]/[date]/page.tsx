@@ -1,6 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { editorialTagLabels } from '@coresignal/domain';
+import {
+  editorialTagLabels,
+  weeklyEditorialTags,
+  type WeeklyEditorialTag,
+} from '@coresignal/domain';
 import SiteHeader from '../../../../components/site-header';
 import SiteFooter from '../../../../components/site-footer';
 import { getWeeklyEditions } from '../../../../lib/publication';
@@ -14,7 +18,33 @@ export default async function WeeklyEditionPage({
   const edition = (await getWeeklyEditions()).find(
     (x) => x.editorialTag === tag && x.editionDate === date,
   );
+  if (
+    !edition &&
+    date === 'pending' &&
+    weeklyEditorialTags.includes(tag as WeeklyEditorialTag)
+  ) {
+    return (
+      <>
+        <SiteHeader />
+        <main className="site-shell">
+          <h1>Edition not yet published</h1>
+          <p>
+            <Link href={'/briefings/' + tag + '/'}>
+              Browse published editions
+            </Link>
+          </p>
+        </main>
+        <SiteFooter />
+      </>
+    );
+  }
   if (!edition) notFound();
+  const frontier = tag === 'ai-frontier';
+  const recentCutoff = new Date(
+    new Date(date + 'T00:00:00Z').getTime() - 7 * 86400000,
+  )
+    .toISOString()
+    .slice(0, 10);
   return (
     <>
       <SiteHeader />
@@ -29,7 +59,11 @@ export default async function WeeklyEditionPage({
         </h1>
         <p>
           Week ending {date}. {edition.items.length} independently reviewed
-          reading recommendations.
+          reading recommendations. Published{' '}
+          <time dateTime={edition.publishedAt.toISOString()}>
+            {edition.publishedAt.toISOString().slice(0, 10)}
+          </time>
+          .
         </p>
         {tag === 'mit-tech-review' && (
           <p>
@@ -37,12 +71,25 @@ export default async function WeeklyEditionPage({
             independently sourced, not a reproduction or summary of its article.
           </p>
         )}
+        {frontier && (
+          <section className="article-section">
+            <h2>Executive summary</h2>
+            <ul>
+              {edition.items.map((item) => (
+                <li key={item.sourceUrl}>{item.headline}</li>
+              ))}
+            </ul>
+          </section>
+        )}
         <ol className="insight-list">
           {edition.items.map((item) => (
             <li key={item.sourceUrl}>
               <div>
                 <p className="eyebrow">
                   {item.category.replaceAll('-', ' ')} · {item.sourceDate}
+                  {!frontier &&
+                    item.sourceDate < recentCutoff &&
+                    ' · Earlier reading (14-day fallback)'}
                 </p>
                 <h2>{item.headline}</h2>
                 <p>{item.summary}</p>
@@ -52,12 +99,26 @@ export default async function WeeklyEditionPage({
                 <p>
                   <a href={item.sourceUrl} rel="noreferrer">
                     {item.title}
-                  </a>
+                  </a>{' '}
+                  ·{' '}
+                  {frontier
+                    ? new URL(item.sourceUrl).hostname
+                    : 'MIT Technology Review'}
                 </p>
                 <p>
                   <a href={item.evidenceUrl} rel="noreferrer">
-                    Independent primary evidence
-                  </a>
+                    {item.evidenceTitle ?? 'Independent primary evidence'}
+                  </a>{' '}
+                  · {new URL(item.evidenceUrl).hostname}
+                  {!!item.evidenceAuthors?.length &&
+                    ' · ' + item.evidenceAuthors.join(', ')}
+                </p>
+                <p>
+                  <small>
+                    Evidence scope: the cited source. This does not imply
+                    independent replication or applicability beyond its reported
+                    conditions.
+                  </small>
                 </p>
                 {item.existingArticleId && (
                   <p>
@@ -70,6 +131,28 @@ export default async function WeeklyEditionPage({
             </li>
           ))}
         </ol>
+        {frontier && (
+          <section className="article-section">
+            <h2>What to watch next</h2>
+            <ul>
+              {edition.items
+                .filter((i) => i.nextStep)
+                .map((item) => (
+                  <li key={item.sourceUrl}>{item.nextStep}</li>
+                ))}
+            </ul>
+            <h2>Recommended reading</h2>
+            <ol>
+              {edition.items.slice(0, 3).map((item) => (
+                <li key={item.sourceUrl}>
+                  <a href={item.sourceUrl} rel="noreferrer">
+                    {item.title}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
         <Link href={'/briefings/' + tag + '/'}>Browse past editions →</Link>
       </main>
       <SiteFooter />
