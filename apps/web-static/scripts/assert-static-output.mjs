@@ -91,10 +91,12 @@ if (requirePublishedContent) {
       assert.ok(archive.includes(path));
       assert.ok(rss.includes(path));
       assert.ok(sitemap.includes(path));
-      assert.ok(
-        readOutput(path.slice(1) + 'index.html').includes(
-          'Weekly fixture headline',
-        ),
+      const weekly = readOutput(path.slice(1) + 'index.html');
+      assert.ok(weekly.includes('Weekly fixture headline'));
+      assert.match(
+        weekly,
+        /<ol class="insight-list weekly-insight-list"><li><span class="insight-index" aria-hidden="true">01<\/span><div class="weekly-insight-content">/,
+        'Weekly story must occupy the readable content grid track.',
       );
     }
     articleId = articleIds.find((id) =>
